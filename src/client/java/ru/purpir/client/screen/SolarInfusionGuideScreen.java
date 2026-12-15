@@ -3,6 +3,7 @@ package ru.purpir.client.screen;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.resource.language.I18n;
@@ -14,18 +15,22 @@ import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.client.screen.widget.ScrollableTextPanel;
+import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.item.ModItems;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 public class SolarInfusionGuideScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
     private static final int PANEL_HEIGHT = 250;
     private static final int TAB_WIDTH = 92;
     private static final int ABILITY_BUTTON_SIZE = 24;
-    private static final int ABILITIES_SECTION = 4;
-    private static final int EVENT_ALTAR_SECTION = 5;
+    private static final int INFUSIONS_SECTION = 4;
+    private static final int AWAKENING_SECTION = 5;
+    private static final int EVENT_ALTAR_SECTION = 6;
+    private static final Identifier AWAKENING_PREVIEW = Identifier.of(Caveborn.MOD_ID, "textures/gui/solar_awakening.png");
     private static final Identifier EVENT_ALTAR_PREVIEW = Identifier.of(Caveborn.MOD_ID, "textures/gui/event_altar_preview.png");
     private static final int ABILITY_COLUMNS = 4;
     private static final int ABILITY_ROWS = 5;
@@ -33,9 +38,10 @@ public class SolarInfusionGuideScreen extends Screen {
     private static final Section[] SECTIONS = new Section[] {
         new Section("guide.caveborn.solar.section.basics", "guide.caveborn.solar.content.basics"),
         new Section("guide.caveborn.solar.section.crystal", "guide.caveborn.solar.content.crystal"),
-        new Section("guide.caveborn.solar.section.infusion", "guide.caveborn.solar.content.infusion"),
+        new Section("guide.caveborn.solar.section.crafting", "guide.caveborn.solar.content.infusion"),
         new Section("guide.caveborn.solar.section.indicator", "guide.caveborn.solar.content.indicator"),
-        new Section("guide.caveborn.solar.section.abilities", "guide.caveborn.solar.content.abilities"),
+        new Section("guide.caveborn.solar.section.infusion", "guide.caveborn.solar.content.abilities"),
+        new Section("guide.caveborn.solar.section.awakening", "guide.caveborn.solar.content.awakening"),
         new Section("guide.caveborn.solar.section.event_altar", "guide.caveborn.solar.content.event_altar"),
         new Section("guide.caveborn.solar.section.cooldowns", "guide.caveborn.solar.content.cooldowns")
     };
@@ -68,11 +74,18 @@ public class SolarInfusionGuideScreen extends Screen {
         new AbilityEntry(new ItemStack(ModItems.CRACK_HAMMER), "guide.caveborn.solar.ability.crack_hammer", "guide.caveborn.solar.ability.crack_hammer.content")
     };
 
+    private static final int[] AWAKENABLE = IntStream.range(0, ABILITIES.length)
+        .filter(i -> ABILITIES[i].hasAwakening()).toArray();
+    private static final int[] RANK_COLORS = {0xffffcf58, 0xff7be6ff, 0xffdfabff};
+
     private int selectedSection = 0;
     private int selectedAbility = 0;
     private int abilityPage = 0;
     private final List<ButtonWidget> tabButtons = new ArrayList<>();
     private final List<ButtonWidget> abilityButtons = new ArrayList<>();
+    private final List<ButtonWidget> rankButtons = new ArrayList<>();
+    private final List<ButtonWidget> awakeningLinks = new ArrayList<>();
+    private final int[] rankOffsets = new int[SolarAwakening.MAX_RANK];
     private ButtonWidget previousAbilityPageButton;
     private ButtonWidget nextAbilityPageButton;
     private ScrollableTextPanel abilityTextPanel;
@@ -84,6 +97,9 @@ public class SolarInfusionGuideScreen extends Screen {
     @Override
     protected void init() {
         this.tabButtons.clear();
+        this.abilityButtons.clear();
+        this.rankButtons.clear();
+        this.awakeningLinks.clear();
         int x = (this.width - PANEL_WIDTH) / 2;
         int y = (this.height - PANEL_HEIGHT) / 2;
         this.abilityTextPanel = new ScrollableTextPanel(this.textRenderer);
@@ -102,6 +118,34 @@ public class SolarInfusionGuideScreen extends Screen {
             this.addDrawableChild(button);
         }
 
+        for (int i = 0; i < SolarAwakening.MAX_RANK; i++) {
+            final int rank = i + 1;
+            ButtonWidget button = ButtonWidget.builder(Text.literal(SolarAwakening.numeral(rank)).withColor(RANK_COLORS[i]),
+                    widget -> this.abilityTextPanel.scrollTo(rankOffsets[rank - 1]))
+                .tooltip(Tooltip.of(rankTitle(rank)))
+                .dimensions(x + 306 + i * 36, y + 58, 33, 18)
+                .build();
+            this.rankButtons.add(button);
+            this.addDrawableChild(button);
+        }
+
+        for (int i = 0; i < AWAKENABLE.length; i++) {
+            int index = AWAKENABLE[i];
+            Text name = Text.translatable(ABILITIES[index].titleKey());
+            ButtonWidget button = ButtonWidget.builder(AWAKENABLE.length == 1 ? name : Text.empty(), widget -> {
+                    this.selectedSection = INFUSIONS_SECTION;
+                    this.abilityPage = index / ABILITIES_PER_PAGE;
+                    this.selectedAbility = index;
+                    refreshTabButtons();
+                    this.abilityTextPanel.scrollTo(rankOffsets[0]);
+                })
+                .tooltip(Tooltip.of(name))
+                .dimensions(x + 252 + i % 6 * 27, y + 161 + i / 6 * 25, AWAKENABLE.length == 1 ? 159 : 24, 23)
+                .build();
+            this.awakeningLinks.add(button);
+            this.addDrawableChild(button);
+        }
+
         for (int i = 0; i < ABILITIES_PER_PAGE; i++) {
             final int slotIndex = i;
             int column = i % ABILITY_COLUMNS;
@@ -110,7 +154,6 @@ public class SolarInfusionGuideScreen extends Screen {
                     int abilityIndex = this.abilityPage * ABILITIES_PER_PAGE + slotIndex;
                     if (abilityIndex < ABILITIES.length) {
                         this.selectedAbility = abilityIndex;
-                        this.abilityTextPanel.resetScroll();
                         refreshTabButtons();
                     }
                 })
@@ -123,7 +166,6 @@ public class SolarInfusionGuideScreen extends Screen {
         this.previousAbilityPageButton = ButtonWidget.builder(Text.literal("<"), widget -> {
                 this.abilityPage = Math.max(0, this.abilityPage - 1);
                 this.selectedAbility = this.abilityPage * ABILITIES_PER_PAGE;
-                this.abilityTextPanel.resetScroll();
                 refreshTabButtons();
             })
             .dimensions(x + 150, y + 196, 24, 18)
@@ -133,7 +175,6 @@ public class SolarInfusionGuideScreen extends Screen {
         this.nextAbilityPageButton = ButtonWidget.builder(Text.literal(">"), widget -> {
                 this.abilityPage = Math.min(getMaxAbilityPage(), this.abilityPage + 1);
                 this.selectedAbility = this.abilityPage * ABILITIES_PER_PAGE;
-                this.abilityTextPanel.resetScroll();
                 refreshTabButtons();
             })
             .dimensions(x + 190, y + 196, 24, 18)
@@ -158,11 +199,22 @@ public class SolarInfusionGuideScreen extends Screen {
     }
 
     private void refreshTabButtons() {
+        this.abilityTextPanel.resetScroll();
         for (int i = 0; i < this.tabButtons.size(); i++) {
             this.tabButtons.get(i).active = i != this.selectedSection;
         }
 
-        boolean showAbilities = this.selectedSection == ABILITIES_SECTION;
+        boolean showAbilities = this.selectedSection == INFUSIONS_SECTION;
+        for (ButtonWidget button : this.rankButtons) {
+            button.visible = showAbilities && ABILITIES[selectedAbility].hasAwakening();
+        }
+        for (ButtonWidget button : this.awakeningLinks) {
+            button.visible = this.selectedSection == AWAKENING_SECTION;
+        }
+        if (showAbilities) {
+            updateItemDescription(ABILITIES[selectedAbility]);
+        }
+
         for (int i = 0; i < this.abilityButtons.size(); i++) {
             int abilityIndex = this.abilityPage * ABILITIES_PER_PAGE + i;
             ButtonWidget button = this.abilityButtons.get(i);
@@ -197,10 +249,14 @@ public class SolarInfusionGuideScreen extends Screen {
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, y + 10, 0xfff6f0d8);
         Section section = SECTIONS[this.selectedSection];
-        context.drawTextWithShadow(this.textRenderer, Text.translatable(section.titleKey()), x + 120, y + 34, 0xfffff5c8);
+        if (this.selectedSection != AWAKENING_SECTION) {
+            context.drawText(this.textRenderer, Text.translatable(section.titleKey()), x + 120, y + 34, 0xff124d54, false);
+        }
 
-        if (this.selectedSection == ABILITIES_SECTION) {
-            renderAbilitiesPage(context, x, y, mouseX, mouseY);
+        if (this.selectedSection == INFUSIONS_SECTION) {
+            renderAbilitiesPage(context, x, y);
+        } else if (this.selectedSection == AWAKENING_SECTION) {
+            renderAwakeningPage(context, x, y, section);
         } else if (this.selectedSection == EVENT_ALTAR_SECTION) {
             renderEventAltarPage(context, x, y, section);
         } else {
@@ -209,8 +265,13 @@ public class SolarInfusionGuideScreen extends Screen {
 
         super.render(context, mouseX, mouseY, delta);
 
-        if (this.selectedSection == ABILITIES_SECTION) {
+        if (this.selectedSection == INFUSIONS_SECTION) {
             renderAbilityIcons(context, x, y, mouseX, mouseY);
+        } else if (this.selectedSection == AWAKENING_SECTION) {
+            for (int i = 0; i < awakeningLinks.size(); i++) {
+                ButtonWidget link = awakeningLinks.get(i);
+                context.drawItem(ABILITIES[AWAKENABLE[i]].icon(), link.getX() + 4, link.getY() + 3);
+            }
         }
     }
 
@@ -223,16 +284,67 @@ public class SolarInfusionGuideScreen extends Screen {
         context.fill(x + 110, y + 24, x + 114, y + PANEL_HEIGHT - 34, 0xff8c8778);
     }
 
-    private void renderAbilitiesPage(DrawContext context, int x, int y, int mouseX, int mouseY) {
-        AbilityEntry ability = ABILITIES[this.selectedAbility];
-        int pageX = x + 252;
-        int pageY = y + 54;
-        context.fill(pageX - 8, pageY - 8, x + PANEL_WIDTH - 18, y + PANEL_HEIGHT - 43, 0x22ffffff);
-        context.drawItem(ability.icon(), pageX, pageY - 2);
-        drawWrappedContent(context, translateForBook(ability.titleKey()), pageX + 22, pageY, 123, 0xff3b372d);
-        this.abilityTextPanel.setBounds(pageX, pageY + 28, 148, 102);
+    private static Text rankTitle(int rank) {
+        return Text.translatable("tooltip.caveborn.solar_awakening", SolarAwakening.numeral(rank));
+    }
+
+    private void updateItemDescription(AbilityEntry ability) {
+        int top = ability.hasAwakening() ? 82 : 62;
+        this.abilityTextPanel.setBounds((this.width - PANEL_WIDTH) / 2 + 251,
+            (this.height - PANEL_HEIGHT) / 2 + top, 161, 212 - top);
         this.abilityTextPanel.setText(translateForBook(ability.contentKey()));
+        if (ability.hasAwakening()) {
+            for (int rank = 1; rank <= SolarAwakening.MAX_RANK; rank++) {
+                rankOffsets[rank - 1] = this.abilityTextPanel.appendSection(
+                    rankTitle(rank).copy().withColor(0x875017),
+                    translateForBook(ability.titleKey() + ".awakening." + rank));
+            }
+        }
+    }
+
+    private void renderAbilitiesPage(DrawContext context, int x, int y) {
+        AbilityEntry ability = ABILITIES[this.selectedAbility];
+        int pageX = x + 251;
+        context.fill(x + 244, y + 29, x + 415, y + 214, 0x40ffffff);
+        context.drawItem(ability.icon(), pageX, y + 33);
+        drawWrappedContent(context, translateForBook(ability.titleKey()), pageX + 21, y + 34, 138, 0xff124d54);
+        if (ability.hasAwakening()) {
+            context.drawText(textRenderer, Text.translatable("guide.caveborn.solar.ranks"),
+                pageX, y + 63, 0xff824314, false);
+        }
         this.abilityTextPanel.render(context, 0xff3b372d);
+    }
+
+    private void renderAwakeningPage(DrawContext context, int x, int y, Section section) {
+        context.fill(x + 120, y + 30, x + 244, y + 114, 0xff694720);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, AWAKENING_PREVIEW,
+            x + 122, y + 32, 0, 0, 120, 80, 360, 240, 360, 240);
+        context.drawText(textRenderer, Text.translatable(section.titleKey()), x + 122, y + 120, 0xff824314, false);
+        String intro = Text.translatable(section.contentKey(), SolarAwakening.LEVEL_COST).getString();
+        drawWrappedContent(context, intro, x + 122, y + 133, 122, 0xff3b372d);
+
+        int right = x + 252;
+        context.drawText(textRenderer, Text.translatable("guide.caveborn.solar.awakening.recipe"),
+            right, y + 32, 0xff124d54, false);
+        for (int rank = 1; rank <= SolarAwakening.MAX_RANK; rank++) {
+            int row = y + 46 + (rank - 1) * 21;
+            String input = rank == 1 ? "0" : SolarAwakening.numeral(rank - 1);
+            int color = RANK_COLORS[rank - 1];
+            context.fill(right, row, right + 159, row + 20, 0xff163846);
+            context.fill(right, row, right + 2, row + 20, color);
+            context.drawCenteredTextWithShadow(textRenderer, input + " + " + input + " →", right + 29, row + 6, 0xfff0ead8);
+            context.drawCenteredTextWithShadow(textRenderer, SolarAwakening.numeral(rank), right + 61, row + 6, color);
+            context.drawText(textRenderer, Text.translatable("guide.caveborn.solar.awakening.icon." + rank),
+                right + 79, row + 6, color, false);
+        }
+        drawWrappedContent(context, translateForBook("guide.caveborn.solar.awakening.rules"),
+            right, y + 114, 160, 0xff3b372d);
+        context.drawText(textRenderer, Text.translatable("guide.caveborn.solar.awakening.items"),
+            right, y + 148, 0xff124d54, false);
+        if (AWAKENABLE.length == 1) {
+            drawWrappedContent(context, translateForBook("guide.caveborn.solar.awakening.open"),
+                right, y + 189, 160, 0xff574831);
+        }
     }
 
     private void renderEventAltarPage(DrawContext context, int x, int y, Section section) {
@@ -302,9 +414,13 @@ public class SolarInfusionGuideScreen extends Screen {
         return false;
     }
 
+    private boolean showsTextPanel() {
+        return selectedSection == INFUSIONS_SECTION && abilityTextPanel != null;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (this.selectedSection == ABILITIES_SECTION && this.abilityTextPanel != null &&
+        if (showsTextPanel() &&
             this.abilityTextPanel.mouseScrolled(mouseX, mouseY, verticalAmount)) {
             return true;
         }
@@ -313,7 +429,7 @@ public class SolarInfusionGuideScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubleClick) {
-        if (this.selectedSection == ABILITIES_SECTION && this.abilityTextPanel != null &&
+        if (showsTextPanel() &&
             this.abilityTextPanel.mouseClicked(click)) {
             return true;
         }
@@ -322,7 +438,7 @@ public class SolarInfusionGuideScreen extends Screen {
 
     @Override
     public boolean mouseDragged(Click click, double offsetX, double offsetY) {
-        if (this.selectedSection == ABILITIES_SECTION && this.abilityTextPanel != null &&
+        if (showsTextPanel() &&
             this.abilityTextPanel.mouseDragged(click, offsetY)) {
             return true;
         }
@@ -341,5 +457,8 @@ public class SolarInfusionGuideScreen extends Screen {
     }
 
     private record AbilityEntry(ItemStack icon, String titleKey, String contentKey) {
+        boolean hasAwakening() {
+            return SolarAwakening.supportsItem(icon.getItem());
+        }
     }
 }

@@ -1,122 +1,113 @@
 package ru.purpir.mixin;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.TridentEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ru.purpir.enchantment.SolarInfusionSystem;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import ru.purpir.enchantment.SolarAwakening;
+import ru.purpir.event.SolarTridentHandler;
 
 @Mixin(TridentEntity.class)
 public abstract class TridentEntityMixin {
-
     @Shadow public int returnTimer;
     @Shadow public abstract ItemStack getWeaponStack();
+    @Unique private boolean caveborn$offhandPull;
 
-    @Inject(method = "onEntityHit", at = @At("TAIL"))
-    private void caveborn$applySolarTridentHit(EntityHitResult hitResult, CallbackInfo ci) {
-        TridentEntity trident = (TridentEntity) (Object) this;
-        ItemStack stack = getWeaponStack();
-        if (!stack.isOf(Items.TRIDENT) || !SolarInfusionSystem.isInfused(stack) ||
-                !(trident.getEntityWorld() instanceof ServerWorld serverWorld) ||
-                !(hitResult.getEntity() instanceof LivingEntity target)) {
-            return;
-        }
+    @Inject(method = "<init>(Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;)V",
+        at = @At("RETURN"))
+    private void caveborn$rememberHand(World world, LivingEntity owner, ItemStack stack, CallbackInfo ci) {
+        caveborn$offhandPull = owner.getActiveHand() == Hand.OFF_HAND && SolarAwakening.rank(stack) == 3;
+    }
 
-        if (caveborn$isAquatic(target)) {
-            target.damage(serverWorld, serverWorld.getDamageSources().trident(trident, trident.getOwner()), 3.0F);
-        }
-
-        if (target.isTouchingWaterOrRain()) {
-            caveborn$steamBurst(serverWorld, trident, target);
-        } else {
-            target.setOnFireFor(5.0F);
+    @Inject(method = "writeCustomData", at = @At("TAIL"))
+    private void caveborn$writePull(WriteView view, CallbackInfo ci) {
+        if (caveborn$offhandPull) {
+            view.putBoolean("caveborn:offhand_pull", true);
         }
     }
 
-    @Inject(method = "tick", at = @At("TAIL"))
+    @Inject(method = "readCustomData", at = @At("TAIL"))
+    private void caveborn$readPull(ReadView view, CallbackInfo ci) {
+        caveborn$offhandPull = view.getBoolean("caveborn:offhand_pull", false) && SolarAwakening.rank(getWeaponStack()) == 3;
+    }
+
+    @Inject(method = "onBlockHitEnchantmentEffects", at = @At("TAIL"))
+    private void caveborn$grapple(ServerWorld world, BlockHitResult hit, ItemStack stack, CallbackInfo ci) {
+        TridentEntity trident = (TridentEntity) (Object) this;
+        if (caveborn$offhandPull && trident.getOwner() instanceof ServerPlayerEntity player) {
+            caveborn$offhandPull = false;
+            SolarTridentHandler.grapple(player, hit);
+        }
+    }
+
+    @ModifyArgs(method = "onEntityHit", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/entity/Entity;sidedDamage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
+    private void caveborn$addSolarDamage(Args args, EntityHitResult hit) {
+        ItemStack stack = getWeaponStack();
+        if (SolarAwakening.supports(stack) && hit.getEntity() instanceof LivingEntity target) {
+            // A second damage call would be suppressed by the hit's invulnerability frames.
+            float damage = args.get(1);
+            args.set(1, damage + SolarTridentHandler.bonusDamage(target, SolarAwakening.rank(stack)));
+        }
+    }
+
+    @Inject(method = "onEntityHit", at = @At("TAIL"))
+    private void caveborn$applySolarTridentHit(EntityHitResult hit, CallbackInfo ci) {
+        TridentEntity trident = (TridentEntity) (Object) this;
+        boolean offhand = caveborn$offhandPull;
+        caveborn$offhandPull = false;
+        if (trident.getEntityWorld() instanceof ServerWorld world && SolarAwakening.supports(getWeaponStack())
+                && hit.getEntity() instanceof LivingEntity target) {
+            SolarTridentHandler.onHit(world, trident, target, SolarAwakening.rank(getWeaponStack()), offhand);
+        }
+    }
+
+    @Inject(method = "getLoyalty", at = @At("RETURN"), cancellable = true)
+    private void caveborn$awakenLoyalty(ItemStack stack, CallbackInfoReturnable<Byte> cir) {
+        int rank = SolarAwakening.rank(stack);
+        if (rank > 0) {
+            int loyalty = cir.getReturnValue();
+            int acceleration = rank >= 2 ? Math.max(1, loyalty) * 6 : loyalty * 3;
+            cir.setReturnValue((byte) Math.min(127, acceleration));
+        }
+    }
+
+    @Inject(method = "tick", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/entity/projectile/PersistentProjectileEntity;tick()V"))
     private void caveborn$boostSolarLoyaltyReturn(CallbackInfo ci) {
         TridentEntity trident = (TridentEntity) (Object) this;
-        if (returnTimer <= 0 || !SolarInfusionSystem.isInfused(getWeaponStack())) {
+        if (returnTimer <= 0 || !SolarAwakening.supports(getWeaponStack())) {
             return;
         }
-
         Entity owner = trident.getOwner();
         if (owner == null) {
             return;
         }
 
-        Vec3d pull = owner.getEyePos().subtract(caveborn$pos(trident));
-        if (pull.lengthSquared() > 0.0001D) {
-            trident.setVelocity(trident.getVelocity().add(pull.normalize().multiply(0.08D)));
+        Vec3d pull = owner.getEyePos().subtract(trident.getEntityPos());
+        if (SolarAwakening.rank(getWeaponStack()) == 0) {
+            trident.setVelocity(trident.getVelocity().add(pull.normalize().multiply(0.08)));
+        } else if (pull.lengthSquared() <= trident.getVelocity().lengthSquared()) {
+            // A fast return can otherwise skip the owner's pickup box entirely.
+            trident.setVelocity(pull);
         }
-    }
-
-    @Unique
-    private static void caveborn$steamBurst(ServerWorld world, TridentEntity trident, LivingEntity target) {
-        Vec3d targetPos = caveborn$pos(target);
-        Vec3d center = targetPos.add(0.0D, target.getHeight() * 0.5D, 0.0D);
-        world.spawnParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 36, 1.0D, 0.6D, 1.0D, 0.08D);
-
-        Box box = Box.of(center, 5.0D, 3.0D, 5.0D);
-        for (Entity entity : world.getOtherEntities(trident, box, entity -> entity instanceof LivingEntity)) {
-            if (!(entity instanceof LivingEntity living)) {
-                continue;
-            }
-
-            Vec3d livingPos = caveborn$pos(living);
-            double distance = livingPos.distanceTo(targetPos);
-            if (distance > 2.5D) {
-                continue;
-            }
-
-            if (living != target) {
-                living.damage(world, world.getDamageSources().trident(trident, trident.getOwner()), 4.0F);
-            }
-
-            Vec3d knockback = livingPos.subtract(targetPos);
-            if (knockback.lengthSquared() < 0.001D) {
-                knockback = trident.getVelocity();
-            }
-
-            if (knockback.lengthSquared() > 0.001D) {
-                living.addVelocity(knockback.normalize().multiply(0.65D).add(0.0D, 0.25D, 0.0D));
-                living.velocityModified = true;
-            }
-        }
-    }
-
-    @Unique
-    private static boolean caveborn$isAquatic(LivingEntity entity) {
-        EntityType<?> type = entity.getType();
-        return type == EntityType.DROWNED ||
-            type == EntityType.GUARDIAN ||
-            type == EntityType.ELDER_GUARDIAN ||
-            type == EntityType.SQUID ||
-            type == EntityType.GLOW_SQUID ||
-            type == EntityType.DOLPHIN ||
-            type == EntityType.TURTLE ||
-            type == EntityType.AXOLOTL ||
-            type == EntityType.COD ||
-            type == EntityType.SALMON ||
-            type == EntityType.PUFFERFISH ||
-            type == EntityType.TROPICAL_FISH;
-    }
-
-    @Unique
-    private static Vec3d caveborn$pos(Entity entity) {
-        return new Vec3d(entity.getX(), entity.getY(), entity.getZ());
     }
 }

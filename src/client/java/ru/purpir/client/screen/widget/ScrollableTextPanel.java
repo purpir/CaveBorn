@@ -38,6 +38,24 @@ public class ScrollableTextPanel {
 
     public void setText(String text) {
         this.lines.clear();
+        appendParagraphs(text);
+        clampScroll();
+    }
+
+    public int appendSection(Text heading, String body) {
+        int top = getContentHeight();
+        this.lines.addAll(this.textRenderer.wrapLines(heading, Math.max(8, this.width - 8)));
+        appendParagraphs(body);
+        return top;
+    }
+
+    public void scrollTo(int top) {
+        this.scrollY = top;
+        this.draggingScrollbar = false;
+        clampScroll();
+    }
+
+    private void appendParagraphs(String text) {
         for (String paragraph : text.split("\\\\n|\\n")) {
             if (paragraph.isBlank()) {
                 this.lines.add(OrderedText.EMPTY);
@@ -47,7 +65,6 @@ public class ScrollableTextPanel {
             this.lines.addAll(this.textRenderer.wrapLines(Text.literal(paragraph), Math.max(8, this.width - 8)));
             this.lines.add(OrderedText.EMPTY);
         }
-        clampScroll();
     }
 
     public void resetScroll() {

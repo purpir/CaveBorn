@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionSystem;
 import ru.purpir.item.ModItems;
 
@@ -28,6 +29,17 @@ public abstract class AnvilScreenHandlerMixin {
 
         ItemStack leftStack = handler.getSlot(0).getStack();
         ItemStack rightStack = handler.getSlot(1).getStack();
+
+        if (SolarAwakening.supports(leftStack) && SolarAwakening.supports(rightStack)) {
+            // Never let vanilla repair consume a mismatched or already maxed pair.
+            ItemStack result = SolarAwakening.combine(leftStack, rightStack);
+            handler.getSlot(2).setStack(result);
+            this.levelCost.set(result.isEmpty() ? 0 : SolarAwakening.LEVEL_COST);
+            this.repairItemUsage = result.isEmpty() ? 0 : 1;
+            handler.sendContentUpdates();
+            ci.cancel();
+            return;
+        }
 
         if (SolarInfusionSystem.canInfuse(leftStack, rightStack)) {
             ItemStack result = SolarInfusionSystem.infuseSword(leftStack, rightStack);

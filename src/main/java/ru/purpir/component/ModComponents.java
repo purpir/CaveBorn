@@ -20,6 +20,12 @@ public class ModComponents {
         ComponentType.<Boolean>builder().codec(Codec.BOOL).build()
     );
 
+    public static final ComponentType<Integer> SOLAR_AWAKENING = Registry.register(
+        Registries.DATA_COMPONENT_TYPE,
+        Identifier.of(Caveborn.MOD_ID, "solar_awakening"),
+        ComponentType.<Integer>builder().codec(Codec.intRange(1, 3)).build()
+    );
+
     public static final ComponentType<CooldownComponent> ABILITY_COOLDOWN = Registry.register(
         Registries.DATA_COMPONENT_TYPE,
         Identifier.of(Caveborn.MOD_ID, "ability_cooldown"),
