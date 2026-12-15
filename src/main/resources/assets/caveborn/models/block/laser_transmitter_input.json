@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "caveborn:block/laser_transmitter_side_input",
+    "down": "caveborn:block/cobalt_casing",
+    "up": "caveborn:block/cobalt_casing",
+    "north": "caveborn:block/laser_transmitter_front",
+    "south": "caveborn:block/laser_transmitter_back",
+    "east": "caveborn:block/laser_transmitter_side_input",
+    "west": "caveborn:block/laser_transmitter_side_input"
+  }
+}

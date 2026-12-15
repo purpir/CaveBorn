@@ -1,0 +1,16 @@
+{
+  "multipart": [
+    { "when": { "facing": "north", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input" } },
+    { "when": { "facing": "north", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output" } },
+    { "when": { "facing": "east", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input", "y": 90 } },
+    { "when": { "facing": "east", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output", "y": 90 } },
+    { "when": { "facing": "south", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input", "y": 180 } },
+    { "when": { "facing": "south", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output", "y": 180 } },
+    { "when": { "facing": "west", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input", "y": 270 } },
+    { "when": { "facing": "west", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output", "y": 270 } },
+    { "when": { "facing": "up", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input", "x": 90 } },
+    { "when": { "facing": "up", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output", "x": 90 } },
+    { "when": { "facing": "down", "mode": "input" }, "apply": { "model": "caveborn:block/laser_transmitter_input", "x": 270 } },
+    { "when": { "facing": "down", "mode": "output" }, "apply": { "model": "caveborn:block/laser_transmitter_output", "x": 270 } }
+  ]
+}

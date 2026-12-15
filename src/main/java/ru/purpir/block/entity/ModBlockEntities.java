@@ -21,6 +21,12 @@ public class ModBlockEntities {
         FabricBlockEntityTypeBuilder.create(AutomaticSpawnerBlockEntity::new, ModBlocks.AUTOMATIC_SPAWNER).build()
     );
 
+    public static final BlockEntityType<LaserTransmitterBlockEntity> LASER_TRANSMITTER = Registry.register(
+        Registries.BLOCK_ENTITY_TYPE,
+        Identifier.of(Caveborn.MOD_ID, "laser_transmitter"),
+        FabricBlockEntityTypeBuilder.create(LaserTransmitterBlockEntity::new, ModBlocks.LASER_TRANSMITTER).build()
+    );
+
     public static final BlockEntityType<LockedMinerCrateBlockEntity> LOCKED_MINER_CRATE = Registry.register(
         Registries.BLOCK_ENTITY_TYPE,
         Identifier.of(Caveborn.MOD_ID, "locked_miner_crate"),

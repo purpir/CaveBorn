@@ -23,6 +23,7 @@ import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
 import ru.purpir.client.render.MinecartSpeedHud;
 import ru.purpir.client.render.MinecartChainRenderer;
 import ru.purpir.client.render.RootBindingChainRenderer;
+import ru.purpir.client.render.LaserTransmitterRenderer;
 import ru.purpir.client.render.SolarBurnOverlay;
 import ru.purpir.client.render.SolarPointsHud;
 import ru.purpir.client.screen.BagScreen;
@@ -90,6 +91,7 @@ public class CavebornClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.AUTOMATIC_SPAWNER, AutomaticSpawnerBlockEntityRenderer::new);
         RootBindingChainRenderer.register();
+        LaserTransmitterRenderer.register();
         if (MinecartTransportHandler.ENABLED) {
             MinecartChainRenderer.register();
         }

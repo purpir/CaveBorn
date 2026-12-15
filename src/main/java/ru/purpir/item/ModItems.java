@@ -201,6 +201,7 @@ public class ModItems {
                     entries.add(ModBlocks.LOCKED_MINER_CRATE);
                     entries.add(ModBlocks.CHAOS_CORE);
                     entries.add(ModBlocks.AUTOMATIC_SPAWNER);
+                    entries.add(ModBlocks.LASER_TRANSMITTER);
                     entries.add(OBSIDIAN_PLATE);
                     entries.add(GLASS_EGG_SHELL);
                     entries.add(ENRICHED_CRYSTAL_DUST);

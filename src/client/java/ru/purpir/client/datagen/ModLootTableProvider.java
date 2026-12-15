@@ -51,6 +51,7 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.VOID_EYE_PLANT);
         addDrop(ModBlocks.VOID_LANTERN);
         addDrop(ModBlocks.LOCKED_MINER_CRATE);
+        addDrop(ModBlocks.LASER_TRANSMITTER);
         
         // Weed loot tables are defined manually in resources/data/caveborn/loot_table/blocks/
     }

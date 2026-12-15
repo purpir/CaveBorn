@@ -188,6 +188,14 @@ public class ModBlocks {
             .nonOpaque()
             .sounds(BlockSoundGroup.METAL));
 
+    public static final Block LASER_TRANSMITTER = registerBlock("laser_transmitter",
+        LaserTransmitterBlock::new,
+        AbstractBlock.Settings.create()
+            .mapColor(MapColor.DARK_RED)
+            .strength(5.0f, 1200.0f)
+            .requiresTool()
+            .sounds(BlockSoundGroup.METAL));
+
     public static final Block CRYSTAL_GROWTH = registerBlock("crystal_growth",
         CrystalGrowthBlock::new,
         AbstractBlock.Settings.create()
