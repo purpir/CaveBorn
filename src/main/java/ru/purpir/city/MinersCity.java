@@ -37,8 +37,8 @@ public final class MinersCity extends Structure {
     @Override public StructureType<?> getType() { return TYPE; }
 
     /** Features may write into any of the eight adjacent chunks, even after the city was built there. */
-    public static boolean intersectsGeneration(ChunkRegion region, BlockBox feature) {
-        ChunkPos source = region.getCenterPos();
+    public static boolean intersectsGeneration(StructureWorldAccess region, BlockBox feature) {
+        ChunkPos source = region instanceof ChunkRegion chunks ? chunks.getCenterPos() : new ChunkPos(feature.getCenter());
         for (int x = source.x - 1; x <= source.x + 1; x++) {
             for (int z = source.z - 1; z <= source.z + 1; z++) {
                 if (!feature.intersectsXZ(x << 4, z << 4, (x << 4) + 15, (z << 4) + 15)) continue;

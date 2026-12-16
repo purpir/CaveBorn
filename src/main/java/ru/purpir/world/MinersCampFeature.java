@@ -16,6 +16,7 @@ import net.minecraft.loot.LootTable;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
@@ -24,8 +25,10 @@ import net.minecraft.world.gen.feature.DefaultFeatureConfig;
 import net.minecraft.world.gen.feature.Feature;
 import net.minecraft.world.gen.feature.util.FeatureContext;
 import ru.purpir.Caveborn;
+import ru.purpir.city.MinersCity;
 
 public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
+    private static final int HALF_WIDTH = 3, HALF_DEPTH = 2, MAX_CEILING = 10;
     private static final RegistryKey<LootTable> BARREL_LOOT_TABLE = RegistryKey.of(
         RegistryKeys.LOOT_TABLE,
         Identifier.of(Caveborn.MOD_ID, "chests/miners_camp_barrel")
@@ -47,10 +50,10 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
                 random.nextBetween(-6, 6)
             );
 
+            Direction facing = Direction.Type.HORIZONTAL.random(random);
             for (int y = -6; y <= 6; y++) {
                 BlockPos floor = candidate.up(y);
-                if (canPlaceAt(world, floor)) {
-                    Direction facing = Direction.Type.HORIZONTAL.random(random);
+                if (canPlaceAt(world, floor, facing)) {
                     placeCamp(world, floor, facing, random);
                     return true;
                 }
@@ -60,15 +63,15 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
         return false;
     }
 
-    private boolean canPlaceAt(StructureWorldAccess world, BlockPos floor) {
+    private boolean canPlaceAt(StructureWorldAccess world, BlockPos floor, Direction facing) {
         if (!world.getBlockState(floor).isOf(Blocks.DEEPSLATE)) {
             return false;
         }
 
         int airBlocks = 0;
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -2; z <= 2; z++) {
-                BlockPos floorPos = floor.add(x, 0, z);
+        for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
+            for (int z = -HALF_DEPTH; z <= HALF_DEPTH; z++) {
+                BlockPos floorPos = relative(floor, facing, x, 0, z);
                 if (!isDeepslateLike(world.getBlockState(floorPos))) {
                     return false;
                 }
@@ -84,7 +87,13 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
             }
         }
 
-        return airBlocks >= 60;
+        if (airBlocks < 60) return false;
+
+        // Check before clearing anything, including the chain above the room and neighbouring chunks.
+        BlockBox bounds = BlockBox.create(
+            relative(floor, facing, -HALF_WIDTH, 0, -HALF_DEPTH),
+            relative(floor, facing, HALF_WIDTH, MAX_CEILING - 1, HALF_DEPTH));
+        return !MinersCity.intersectsGeneration(world, bounds);
     }
 
     private void placeCamp(StructureWorldAccess world, BlockPos origin, Direction facing, Random random) {
@@ -95,8 +104,8 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
     }
 
     private void clearRoom(StructureWorldAccess world, BlockPos origin, Direction facing) {
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -2; z <= 2; z++) {
+        for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
+            for (int z = -HALF_DEPTH; z <= HALF_DEPTH; z++) {
                 for (int y = 1; y <= 3; y++) {
                     world.setBlockState(relative(origin, facing, x, y, z), Blocks.AIR.getDefaultState(), 3);
                 }
@@ -105,8 +114,8 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
     }
 
     private void placeFloor(StructureWorldAccess world, BlockPos origin, Direction facing, Random random) {
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -2; z <= 2; z++) {
+        for (int x = -HALF_WIDTH; x <= HALF_WIDTH; x++) {
+            for (int z = -HALF_DEPTH; z <= HALF_DEPTH; z++) {
                 BlockState state = random.nextInt(5) == 0
                     ? Blocks.DEEPSLATE_BRICKS.getDefaultState()
                     : Blocks.DEEPSLATE.getDefaultState();
@@ -136,7 +145,7 @@ public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
     private void placeHangingLantern(StructureWorldAccess world, BlockPos origin, Direction facing) {
         for (int[] offset : new int[][] {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
             BlockPos floor = relative(origin, facing, offset[0], 0, offset[1]);
-            for (int y = 10; y >= 4; y--) {
+            for (int y = MAX_CEILING; y >= 4; y--) {
                 BlockPos ceiling = floor.up(y);
                 if (world.getBlockState(ceiling).isOpaque() && world.getBlockState(ceiling.down()).isAir()) {
                     BlockPos lanternPos = ceiling.down(Math.min(3, y - 2));

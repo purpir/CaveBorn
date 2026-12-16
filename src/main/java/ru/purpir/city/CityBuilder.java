@@ -95,12 +95,25 @@ final class CityBuilder {
         }
         origin(plan.center);
         railway();
+        CityLighting.generate(world,clip,plan);
     }
 
     private int noise(int x,int z) {
-        long a=(x+ox)*341873128712L+(z+oz)*132897987541L;
+        return noiseAt(x+ox,z+oz);
+    }
+
+    static int noiseAt(int x,int z) {
+        long a=x*341873128712L+z*132897987541L;
         a=(a^(a>>>13))*0x5deece66dL;
         return (int)(a^(a>>>25)) & 0x7fffffff;
+    }
+
+    static int ceiling(int x,int z,int n) {
+        return 22+(int)(1.7*Math.sin(x*.17)*Math.cos(z*.13))+n%2;
+    }
+
+    static Block pavement(int n) {
+        return n%11==0?COBBLED_DEEPSLATE:n%5==0?TUFF_BRICKS:POLISHED_TUFF;
     }
 
     private void cavern() {
@@ -109,18 +122,15 @@ final class CityBuilder {
             for(int z=Math.max(-r,clip.getMinZ()-oz);z<=Math.min(r,clip.getMaxZ()-oz);z++) {
                 int n=noise(x,z);
                 int edge=r-Math.max(Math.abs(x),Math.abs(z));
-                int ceiling=22+(int)(1.7*Math.sin(x*.17)*Math.cos(z*.13))+n%2;
+                int ceiling=ceiling(x,z,n);
                 if (edge < 3 + n%3) {
                     fill(x,-2,z,x,24,z,n%5==1?TUFF:DEEPSLATE);
                     continue;
                 }
-                boolean pool=x>18 && x<plan.pitch-14 && z<-14 && z>-plan.pitch+13;
-                boolean canal=Math.abs(Math.abs(x)-plan.pitch/2)<=4;
-                int depth=pool?6:canal?4:0;
+                int depth=plan.waterDepth(x,z);
                 fill(x,-depth-2,z,x,0,z,DEEPSLATE);
                 if(depth>0) fill(x,-depth+1,z,x,-1,z,WATER);
-                Block floor=n%11==0?COBBLED_DEEPSLATE:n%5==0?TUFF_BRICKS:POLISHED_TUFF;
-                put(x,0,z,depth==0?floor:AIR);
+                put(x,0,z,depth==0?pavement(n):AIR);
                 fill(x,1,z,x,ceiling,z,AIR);
                 fill(x,ceiling+1,z,x,25,z,DEEPSLATE);
                 if(n%37==1) {
@@ -153,6 +163,9 @@ final class CityBuilder {
             for (int s : new int[]{-1,1}) {
                 fill(v+3*s,0,-t,v+3*s,0,t,COPPER);
                 fill(-t,0,v+3*s,t,0,v+3*s,COPPER);
+            }
+            // Finish both road borders before laying either bridge deck.
+            for (int s : new int[]{-1,1}) {
                 int mid=s*(p/2);
                 bridge(mid,v);
                 for(int k=19;k<p-16;k+=12) {
@@ -161,7 +174,7 @@ final class CityBuilder {
                 }
                 for (int a:new int[]{-1,1}) {
                     int x=v+10*a,z=mid;
-                    if (near(x,z,9)) cottage(x,0,z,noise(x,z)%5==0);
+                    if (near(x,z,9)) cottage(x,0,z,Ruin.street(noise(x,z)));
                 }
             }
         }
@@ -174,7 +187,7 @@ final class CityBuilder {
                 fill(17*s,13,k,17*s,24,k,IRON_CHAIN);
             }
             for (int a:new int[]{-1,1}) {
-                cottage(a*10,12,s*10,false);
+                cottage(a*10,12,s*10,Ruin.NONE);
                 fill(a*10-1,12,10*s-6,a*10+1,12,10*s+6,WOOD);
             }
             ladder(16*s,1,1,12);
@@ -188,7 +201,8 @@ final class CityBuilder {
             for (int i=x-4;i<=x+4;i++) put(i,1,edge,rail);
             for (int end : new int[]{x-5,x+5}) {
                 fill(end,-4,edge,end,2,edge,DARK_OAK_LOG);
-                put(end,3,edge,LANTERN);
+                put(end,3,edge,WAXED_COPPER_BULB);
+                put(end,4,edge,DARK_OAK_SLAB);
             }
         }
     }
@@ -200,7 +214,25 @@ final class CityBuilder {
         put(x,6,z,DARK_OAK_SLAB);
     }
 
-    private void cottage(int x,int y,int z,boolean ruin) {
+    // Each entry is the first broken roof tile in a row, moving from the north eave inward.
+    // The local X axis points towards the damaged side. Profiles cross chunk seams unchanged.
+    private enum Ruin {
+        NONE, HOLE(6,4,2,2,3), PARTIAL(3,2,2,1,3,4), COLLAPSE(1,1,0,-1,1,2,4);
+
+        final int[] edge;
+        Ruin(int... edge) { this.edge=edge; }
+
+        static Ruin street(int seed) {
+            if(seed%5!=0) return NONE;
+            return switch(seed/7%3) {
+                case 0 -> HOLE;
+                case 1 -> PARTIAL;
+                default -> COLLAPSE;
+            };
+        }
+    }
+
+    private void cottage(int x,int y,int z,Ruin ruin) {
         fill(x-5,y,z-5,x+5,y,z+5,WOOD);
         fill(x-4,y+1,z-4,x+4,y+6,z+4,AIR);
         rim(x-4,y+1,z-4,x+4,y+4,z+4,SPRUCE_PLANKS);
@@ -211,8 +243,9 @@ final class CityBuilder {
                 if(y>0) fill(x+4*s,y+6,z+4*t,x+4*s,24,z+4*t,IRON_CHAIN);
             }
         }
+        int seed=noise(x,z);
+        Block roof=seed%3==1?COPPER:TEAL;
         for(int i=0;i<4;i++) {
-            Block roof=noise(x,z)%3==1?COPPER:TEAL;
             fill(x-5+i,y+5+i,z-5,x+5-i,y+5+i,z+5,i%2==0?roof:PRISMARINE_BRICKS);
         }
         fill(x-2,y+2,z-4,x+2,y+3,z-4,ORANGE_STAINED_GLASS);
@@ -230,11 +263,97 @@ final class CityBuilder {
         put(x+3,y+1,z,BARREL);
         put(x+3,y+2,z,LANTERN);
         fill(x-3,y+1,z,x-3,y+1,z+2,RED_WOOL);
-        if(ruin) {
-            fill(x-5,y+2,z-5,x,y+9,z,AIR);
-            fill(x-4,y+1,z-5,x-2,y+2,z,COBBLED_DEEPSLATE);
-            put(x-2,y+3,z,COBWEB);
-        } else if (noise(x,z)%4==0) put(x-3,y+1,z+3,ModBlocks.LOCKED_MINER_CRATE);
+        if(ruin!=Ruin.NONE) {
+            collapse(x,y,z,ruin,(seed&128)==0?1:-1,roof);
+        } else if (seed%4==0) put(x-3,y+1,z+3,ModBlocks.LOCKED_MINER_CRATE);
+    }
+
+    private static BlockState stairs(Block block,Direction highSide) {
+        return block.getDefaultState().with(StairsBlock.FACING,highSide);
+    }
+
+    private void collapse(int x,int y,int z,Ruin ruin,int side,Block roof) {
+        Block tile=roof==TEAL?WAXED_OXIDIZED_CUT_COPPER_SLAB:WAXED_EXPOSED_CUT_COPPER_SLAB;
+        Block tilted=roof==TEAL?WAXED_OXIDIZED_CUT_COPPER_STAIRS:WAXED_EXPOSED_CUT_COPPER_STAIRS;
+        Direction inward=side>0?Direction.WEST:Direction.EAST;
+        BlockState timber=STRIPPED_SPRUCE_LOG.getDefaultState().with(Properties.AXIS,Direction.Axis.X);
+        BlockState rafter=DARK_OAK_LOG.getDefaultState().with(Properties.AXIS,Direction.Axis.Z);
+
+        // Cut through the stepped roof. Leave chipped, sloping tiles on the supported lip.
+        for(int row=0;row<ruin.edge.length;row++) {
+            int dz=row-5, edge=ruin.edge[row];
+            int last=ruin==Ruin.HOLE?3:5;
+            if(edge>last) continue;
+            // The ridge runs the full length of the building, right up to the gable.
+            for(int u=edge;u<=last;u++)
+                fill(x+side*u,y+5,z+dz,x+side*u,y+Math.min(8,10-Math.abs(u)),z+dz,AIR);
+            int lip=x+side*(edge-1);
+            int top=Math.min(8,10-Math.abs(edge-1));
+            if(top>=7 && row%3!=1) {
+                put(lip,y+top,z+dz,AIR);
+                top--;
+            }
+            Block slab=top%2==1?tile:PRISMARINE_BRICK_SLAB;
+            Block slope=top%2==1?tilted:PRISMARINE_BRICK_STAIRS;
+            put(lip,y+top,z+dz,row%2==0?slab.getDefaultState():stairs(slope,inward));
+            if(top>=7 && row%2==1) put(lip,y+6,z+dz,timber);
+        }
+
+        // A snapped joist above the broken window and fallen roofing directly below it.
+        put(x+side*2,y+3,z-4,AIR);
+        put(x+side*2,y+1,z-2,stairs(tilted,Direction.NORTH));
+        put(x+side,y+1,z-2,SPRUCE_SLAB);
+        put(x+side*3,y+1,z-1,PRISMARINE_BRICK_SLAB);
+        put(x+side*2,y+1,z,MOSS_CARPET);
+        if(ruin==Ruin.HOLE) {
+            put(x+side*2,y+5,z-3,rafter);
+            put(x+side*2,y+4,z-3,COBWEB);
+            put(x+side*3,y+1,z-2,tile);
+            return;
+        }
+
+        boolean heavy=ruin==Ruin.COLLAPSE;
+        int corner=x+side*4;
+        fill(corner,y+(heavy?2:3),z-4,corner,y+4,z-4,AIR);
+        fill(corner,y+2,z-3,corner,y+4,heavy?z:z-1,AIR);
+        fill(x+side*3,y+2,z-4,x+side*3,y+4,z-4,AIR);
+        fill(x+side*2,y+2,z-4,x+side*2,y+4,z-4,AIR);
+        if(heavy) put(x+side,y+3,z-4,AIR);
+        put(corner,y+2,z-2,stairs(SPRUCE_STAIRS,Direction.SOUTH));
+        put(x+side*2,y+2,z-4,SPRUCE_SLAB);
+        // The ends of both beams still run back into intact walls.
+        for(int u=1;u<=(heavy?1:2);u++) put(x+side*u,y+4,z-4,timber);
+        for(int dz=heavy?0:-1;dz<=2;dz++) put(corner,y+4,z+dz,rafter);
+        for(int u=ruin.edge[3];u<=2;u++) put(x+side*u,y+5,z-2,timber);
+        put(x+side,y+6,z-2,tile);
+        put(x+side*2,y+4,z-2,COBWEB);
+        put(corner,y+3,z+(heavy?0:-1),COBWEB);
+
+        // The fallen beam projects through the breach, resting on the buried furniture.
+        put(x+side*2,y+1,z-3,roof);
+        put(x+side*3,y+1,z-2,PRISMARINE_BRICKS);
+        put(x+side*3,y+2,z-2,stairs(tilted,Direction.NORTH));
+        for(int u=2;u<=(heavy?4:3);u++) put(x+side*u,y+2,z-3,timber);
+        put(x+side*3,y+1,z-5,stairs(tilted,inward.getOpposite()));
+        put(x+side,y+1,z-5,SPRUCE_SLAB);
+        put(x+side*5,y+1,z-2,tile);
+        if(heavy) {
+            put(x+side*3,y+1,z-3,stairs(SPRUCE_STAIRS,inward));
+            put(x+side*3,y+1,z-4,PRISMARINE_BRICKS);
+            put(x+side*3,y+2,z-4,tile);
+            put(x+side*2,y+1,z-5,MOSS_CARPET);
+            put(x+side*5,y+1,z-3,stairs(DARK_OAK_STAIRS,inward));
+            put(x+side*5,y+1,z,MOSS_CARPET);
+            put(x+side,y+5,z-4,stairs(SPRUCE_STAIRS,inward));
+            scatter(x+side*2,y+1,z-6,tile);
+            scatter(x+side*4,y+1,z-6,SPRUCE_TRAPDOOR);
+        }
+    }
+
+    private void scatter(int x,int y,int z,Block block) {
+        if(!near(x,z,0)) return;
+        var pos=new BlockPos(ox+x,oy+y,oz+z);
+        if(world.isAir(pos) && world.getBlockState(pos.down()).isSolidBlock(world,pos.down())) put(x,y,z,block);
     }
 
     private void plaza() {
@@ -351,7 +470,10 @@ final class CityBuilder {
             }
         }
         if(d==HOUSING) {
-            for(int s:new int[]{-1,1}) for(int t:new int[]{-1,1}) cottage(s*7,0,t*6,t<0 && s<0);
+            for(int s:new int[]{-1,1}) for(int t:new int[]{-1,1})
+                cottage(s*7,0,t*6,t<0 && s<0?Ruin.COLLAPSE:Ruin.NONE);
+            // The district's tall lamp posts pass through the eaves and support their own lights.
+            for(int s:new int[]{-1,1}) for(int z=-10;z<=10;z+=5) put(12*s,5,z,DARK_OAK_LOG);
             ladder(-12,1,0,7);
             fill(-11,-4,-1,-5,-1,4,AIR);
             fill(-12,-5,-2,-4,-5,5,WOOD);

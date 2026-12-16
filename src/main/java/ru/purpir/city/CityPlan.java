@@ -45,6 +45,10 @@ public final class CityPlan {
     }
 
     public BlockPos at(District d) { return sites.get(d); }
+    int waterDepth(int x,int z) {
+        if(x>18 && x<pitch-14 && z<-14 && z>-pitch+13) return 6;
+        return Math.abs(Math.abs(x)-pitch/2)<=4 ? 4 : 0;
+    }
     public District nearest(BlockPos p) {
         if (p.getY() < FLOOR-6 && Math.abs(p.getX()-center.getX()) < 23 && Math.abs(p.getZ()-center.getZ()) < 23) return MINE;
         District nearest = PLAZA;

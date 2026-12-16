@@ -22,6 +22,9 @@ import net.minecraft.util.hit.BlockHitResult;
 import ru.purpir.client.screen.CityMapScreen;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
+import net.minecraft.world.gen.feature.DefaultFeatureConfig;
+import net.minecraft.world.gen.feature.util.FeatureContext;
+import ru.purpir.world.ModFeatures;
 import static ru.purpir.city.CityPlan.District.*;
 
 public class CityTest implements FabricClientGameTest {
@@ -62,6 +65,13 @@ public class CityTest implements FabricClientGameTest {
         w.setBlockState(legacyFence(),Blocks.DARK_OAK_FENCE.getDefaultState(),flags);
         w.setBlockState(legacyFence().east(2),Blocks.AIR.getDefaultState(),flags);
         check(!w.getBlockState(legacyFence()).get(Properties.WEST),"old isolated post reproduced");
+        BlockPos old=plan.center.add(-plan.pitch/2,0,3);
+        w.getChunk(old).removeAttached(CityEvents.LIGHTS);
+        w.getChunk(old.add(5,3,1)).removeAttached(CityEvents.LIGHTS);
+        w.setBlockState(old,Blocks.DARK_OAK_PLANKS.getDefaultState(),flags);
+        w.setBlockState(old.west(3),Blocks.WAXED_EXPOSED_CUT_COPPER.getDefaultState(),flags);
+        w.setBlockState(old.east(3),Blocks.DIAMOND_BLOCK.getDefaultState(),flags);
+        w.setBlockState(old.add(5,3,1),Blocks.LANTERN.getDefaultState(),flags);
     }
 
     private void checkOldBridge() {
@@ -69,6 +79,129 @@ public class CityTest implements FabricClientGameTest {
         check(state.get(Properties.WEST) && state.get(Properties.EAST),"old post reconnected");
         check(w.isAir(legacyFence().east(2)) && !w.getBlockState(legacyFence().east()).get(Properties.EAST),
             "player gap preserved");
+        BlockPos old=plan.center.add(-plan.pitch/2,0,3);
+        check(w.getBlockState(old).isOf(Blocks.WAXED_COPPER_BULB)
+            && w.getBlockState(old.add(5,3,1)).isOf(Blocks.WAXED_COPPER_BULB),"legacy bridge retrofitted");
+        check(w.getBlockState(old.east(3)).isOf(Blocks.DIAMOND_BLOCK),"custom deck preserved");
+    }
+
+    private void bulb(BlockPos pos,boolean on,String name) {
+        var state=w.getBlockState(pos);
+        check(state.isOf(Blocks.WAXED_COPPER_BULB) && state.get(Properties.LIT)==on
+            && state.getLuminance()==(on?15:0),name+" "+pos+" "+state);
+    }
+
+    private void checkPlazaLights(boolean on) {
+        int mid=plan.pitch/2;
+        bulb(plan.center.add(mid+5,3,-4),on,"bridge post");
+        bulb(plan.center.add(mid,0,-3),on,"deck");
+        bulb(plan.center.add(mid,-4,8),on,"canal bed");
+        bulb(plan.center.add(mid,-6,-24),on,"deep lake");
+        bulb(plan.center.add(mid+5,-2,8),on,"quay underwater");
+        bulb(plan.center.add(mid+5,2,8),on,"quay post");
+        bulb(plan.center.add(2,1,2),on,"fountain");
+        bulb(plan.center.add(6,12,16),on,"gallery");
+        bulb(plan.center.add(0,-12,24),on,"flooded tunnel");
+        bulb(plan.at(MINE).add(18,5,1),on,"mine column");
+    }
+
+    private void viewCanal() {
+        p.changeGameMode(GameMode.SPECTATOR);
+        go(plan.center.add(plan.pitch/2,7,-14));
+    }
+
+    private void measureLight(boolean on) {
+        BlockPos water=plan.center.add(plan.pitch/2,-3,8);
+        int wet=w.getLightLevel(LightType.BLOCK,water);
+        int deck=w.getLightLevel(LightType.BLOCK,plan.center.add(plan.pitch/2,1,-3));
+        check(w.getBlockState(water).isOf(Blocks.WATER) && (on ? wet>=13 && deck>=13 : wet<8 && deck<8),
+            "actual light on="+on+" underwater="+wet+" bridge="+deck);
+        int samples=0,lit=0,lamps=0;
+        int r=plan.radius-5;
+        for(int x=-r;x<=r;x++) for(int z=-r;z<=r;z++) {
+            BlockPos foot=plan.center.add(x,1,z);
+            var chunk=w.getChunkManager().getWorldChunk(foot.getX()>>4,foot.getZ()>>4);
+            if(chunk==null) continue;
+            if(chunk.getBlockState(foot).isAir() && chunk.getBlockState(foot.down()).isSolidBlock(w,foot.down())) {
+                samples++;
+                if(w.getLightLevel(LightType.BLOCK,foot)>0) lit++;
+            }
+            for(int y=-12;y<=20;y++) {
+                var block=chunk.getBlockState(foot.add(0,y-1,0));
+                if(block.isOf(Blocks.WAXED_COPPER_BULB) && block.get(Properties.LIT)) lamps++;
+            }
+        }
+        check(samples>10000 && (on ? lit>samples*.9 && lamps>500 : lamps==0),
+            "city lighting on="+on+" lit samples="+lit+"/"+samples+" bulbs="+lamps);
+    }
+
+    private void picture(ClientGameTestContext c,boolean on) {
+        c.waitTicks(45);
+        c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(0);mc.player.setPitch(25);});
+        c.waitTicks(12);
+        System.out.println("LAB IMAGE "+c.takeScreenshot(on?"lights-on":"lights-off"));
+        c.runOnClient(mc->mc.options.hudHidden=false);
+    }
+
+    private boolean tryCamp(BlockPos pos,int seed) {
+        return ModFeatures.MINERS_CAMP.generate(new FeatureContext<>(java.util.Optional.empty(), w,
+            w.getChunkManager().getChunkGenerator(),net.minecraft.util.math.random.Random.create(seed),
+            pos,DefaultFeatureConfig.INSTANCE));
+    }
+
+    private void checkCamps() {
+        BlockPos mine=plan.at(MINE);
+        for(int i=0;i<8;i++) check(!tryCamp(mine,i),"camp rejected in lower mine seed "+i);
+        BlockPos edge=mine.east(plan.radius);
+        check(MinersCity.intersectsGeneration(w,BlockBox.create(edge.north(3),edge.add(5,9,3))),
+            "camp with one column inside the city rejected");
+        check(!MinersCity.intersectsGeneration(w,BlockBox.create(edge.add(1,0,-3),edge.add(6,9,3))),
+            "outside camp allowed in same border chunk");
+        // Give the feature a flat, dry cave floor at the same depth outside the structure.
+        BlockPos cave=edge.east(20);
+        for(BlockPos b:BlockPos.iterate(cave.add(-9,0,-9),cave.add(9,4,9))) {
+            w.setBlockState(b,(b.getY()==cave.getY()?Blocks.DEEPSLATE:Blocks.AIR).getDefaultState(),
+                Block.NOTIFY_LISTENERS);
+        }
+        check(tryCamp(cave,0),"camp generates in a cave outside city");
+    }
+
+    private int roofHoles(BlockPos at) {
+        int holes=0;
+        for(BlockPos b:BlockPos.iterate(at.add(-5,5,-5),at.add(5,5,5))) {
+            if(!w.isAir(b)) continue;
+            holes++;
+            for(int y=1;y<=3;y++) if(!w.isAir(b.up(y)))
+                throw new AssertionError("unsupported roof over opening at "+b.up(y));
+        }
+        return holes;
+    }
+
+    private void checkRuins() {
+        // The fixed seed gives both roadside variants and a collapsed house across a chunk seam.
+        BlockPos ruined=plan.at(HOUSING).add(-7,0,-6);
+        int intact=roofHoles(plan.at(HOUSING).add(7,0,-6));
+        int small=roofHoles(plan.center.add(10,0,-plan.pitch/2));
+        int medium=roofHoles(plan.center.add(-plan.pitch-10,0,-plan.pitch/2));
+        int large=roofHoles(ruined);
+        check(intact==0 && small>0 && medium>small && large>medium,
+            "different roof breaks "+intact+" "+small+" "+medium+" "+large);
+        check(w.getBlockState(ruined.add(-2,2,-3)).isOf(Blocks.STRIPPED_SPRUCE_LOG)
+                && w.getBlockState(ruined.add(-2,2,-3)).get(Properties.AXIS)==Direction.Axis.X,
+            "fallen timber lies across the broken wall");
+        check(w.getBlockState(ruined.add(-3,2,-4)).isOf(Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB),
+            "debris matches the weathered copper roof");
+        check(w.getBlockState(ruined.add(-5,5,-4)).isOf(Blocks.DARK_OAK_LOG),"lamp post through ruined eaves");
+        check(w.isAir(ruined.add(0,1,4)) && w.isAir(ruined.add(0,2,4))
+            && w.getBlockState(plan.at(HOUSING).add(-9,0,1)).isOf(Blocks.LADDER),"door and cellar accessible");
+    }
+
+    private void ruinPhoto(ClientGameTestContext c,float yaw,float pitch,String title) {
+        c.waitTicks(22);
+        c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(yaw);mc.player.setPitch(pitch);});
+        c.waitTicks(12);
+        System.out.println("LAB IMAGE "+c.takeScreenshot(title));
+        c.runOnClient(mc->mc.options.hudHidden=false);
     }
 
     private void checkCityTerrain() {
@@ -95,11 +228,13 @@ public class CityTest implements FabricClientGameTest {
         }
         for(int s:new int[]{-1,1}) for(int n=-1;n<=1;n++) for(int edge:new int[]{-4,4}) {
             BlockPos mid=plan.center.add(s*(plan.pitch/2),1,n*plan.pitch+edge);
+            for(int k=-3;k<=3;k+=3)
+                if(!w.getBlockState(mid.add(k,-1,-Integer.signum(edge))).isOf(Blocks.WAXED_COPPER_BULB)) broken++;
             for(int x=-5;x<=5;x++) {
                 BlockPos pos=mid.add(x,0,0);
                 BlockState state=w.getBlockState(pos);
                 if(Math.abs(x)==5) {
-                    if(!state.isOf(Blocks.DARK_OAK_LOG) || !w.getBlockState(pos.up(2)).isOf(Blocks.LANTERN)) broken++;
+                    if(!state.isOf(Blocks.DARK_OAK_LOG) || !w.getBlockState(pos.up(2)).isOf(Blocks.WAXED_COPPER_BULB)) broken++;
                 } else {
                     if((pos.getX()&15)==0) borders++;
                     if(!state.isOf(Blocks.DARK_OAK_FENCE) || !state.get(Properties.EAST)
@@ -108,7 +243,7 @@ public class CityTest implements FabricClientGameTest {
             }
         }
         System.out.println("LAB TERRAIN geode blocks "+remnants+", damaged railing positions "+broken+", chunk seams "+borders);
-        check(borders>0 && broken==0, "six bridges with connected rails and intact supports");
+        check(borders>0 && broken==0, "six bridges with connected rails, intact supports and 36 deck lights");
         check(remnants==0,"no geode fragments in city");
     }
     void hand(Item i,int c) {p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new ItemStack(i,c));}
@@ -258,7 +393,7 @@ public class CityTest implements FabricClientGameTest {
             mc.getLanguageManager().setLanguage("ru_ru");
             mc.getLanguageManager().reload(mc.getResourceManager());
             mc.options.getGuiScale().setValue(2);
-            mc.options.getViewDistance().setValue(7);
+            mc.options.getViewDistance().setValue(10);
             mc.onResolutionChanged();
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
@@ -281,6 +416,8 @@ public class CityTest implements FabricClientGameTest {
                 System.out.println("LAB PLAN "+plan.sites);
                 check(hasGeodeOutsideCity(),"natural geode outside city");
                 checkCityTerrain();
+                checkRuins();
+                checkCamps();
                 simulateOldBridge();
                 go(plan.center.add(0,1,-11));
             });
@@ -289,7 +426,12 @@ public class CityTest implements FabricClientGameTest {
             System.out.println("LAB IMAGE "+c.takeScreenshot("plaza"));
             server.runOnServer(s -> openMap(plan.center.add(0,2,7)));
             checkMap(c,false);
+            server.runOnServer(s->viewCanal());
+            picture(c,false);
             server.runOnServer(s->{
+                measureLight(false);
+                checkPlazaLights(false);
+                p.changeGameMode(GameMode.CREATIVE);
                 for(var d:CityPlan.District.values()) {
                     if(d==MINE || d==PLAZA) continue;
                     var at=plan.at(d).add(-4,1,12);
@@ -300,7 +442,41 @@ public class CityTest implements FabricClientGameTest {
                 go(at.add(0,1,-1));
                 hand(CityGear.FUSE,3);
                 use(CityNode.GENERATOR,at.add(0,1,-3));
-                for(int i=0;i<8;i++) use(CityNode.BREAKER,at.add(i*2-7,1,3));
+                bulb(at.add(7,7,6),true,"plant lights after repair");
+                for(int i=0;i<8;i++) bulb(at.add(i*2-7,0,3),false,"breaker indicator "+i);
+                var removed=plan.center.add(-plan.pitch/2-3,0,3);
+                bulb(removed,false,"lamp before player edit");
+                w.setBlockState(removed,Blocks.DARK_OAK_PLANKS.getDefaultState());
+                BlockPos platform=plan.center.add(0,0,plan.track-3);
+                bulb(platform,false,"station initially dark");
+                use(CityNode.BREAKER,at.add(-7,1,3));
+                bulb(platform,true,"station switch");
+                bulb(plan.center.add(plan.pitch/2,0,-3),false,"station independent of plaza");
+                for(int i=1;i<8;i++) use(CityNode.BREAKER,at.add(i*2-7,1,3));
+                for(int i=-1;i<=1;i++) bulb(plan.at(HALL).add(i*2,0,9),false,"empty socket "+i);
+                check(w.getBlockState(removed).isOf(Blocks.DARK_OAK_PLANKS),"switch preserves replacement plank");
+                checkPlazaLights(true);
+                use(CityNode.BREAKER,at.add(-5,1,3));
+                checkPlazaLights(false);
+                bulb(platform,true,"station stays lit");
+                use(CityNode.BREAKER,at.add(-5,1,3));
+                viewCanal();
+            });
+            picture(c,true);
+            server.runOnServer(s->{
+                measureLight(true);
+                checkPlazaLights(true);
+                for(var d:CityPlan.District.values()) bulb(plan.at(d).add(5,4,10),true,"powered "+d);
+                go(plan.at(HOUSING).add(-11,7,-19));
+            });
+            ruinPhoto(c,-15,21,"ruin");
+            server.runOnServer(s->go(plan.at(HOUSING).add(-10,12,-13)));
+            ruinPhoto(c,-15,53,"ruin-roof");
+            server.runOnServer(s->go(plan.center.add(-plan.pitch-16,6,-plan.pitch/2-11)));
+            ruinPhoto(c,-26,20,"ruin-street");
+            server.runOnServer(s->{
+                p.changeGameMode(GameMode.CREATIVE);
+                go(plan.center.add(5,1,0));
                 use(CityNode.LIFT,plan.center.add(6,1,0));
                 check(p.getBlockY()==-27,"lift");
                 go(plan.at(FOUNDRY).up());
@@ -347,9 +523,12 @@ public class CityTest implements FabricClientGameTest {
                 hand(Items.AIR,0);
                 use(CityNode.TREASURE,hall.add(0,2,-7));
                 check(p.getInventory().contains(new ItemStack(CityGear.CROWN)),"treasure");
+                use(CityNode.BREAKER,plan.at(POWER).add(-5,1,3));
+                bulb(plan.center.add(2,1,2),false,"plaza off before restoration");
                 go(plan.center.add(-4,1,-5));
                 hand(CityGear.ANCIENT_CRYSTAL,1);
                 use(CityNode.RESTORE,plan.center.add(-6,1,0));
+                bulb(plan.center.add(2,1,2),true,"restoring city powers the lamps");
                 check(w.getEntitiesByClass(CityMob.class,new Box(plan.center).expand(16),m->m.kind.friendly()).size()==4,"restore");
                 openMap(plan.at(STATION).add(7,1,7));
             });
@@ -398,6 +577,9 @@ public class CityTest implements FabricClientGameTest {
                 use(CityNode.LIFT,plan.center.add(6,1,0));
                 check(p.getBlockY()==-27,"power after reload");
                 checkOldBridge();
+                checkPlazaLights(true);
+                check(w.getBlockState(plan.center.add(-plan.pitch/2-3,0,3)).isOf(Blocks.DARK_OAK_PLANKS),
+                    "removed lamp stays removed after reload");
                 p.changeGameMode(GameMode.SPECTATOR);
                 go(plan.center.add(plan.pitch/2,1,-2));
                 p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION,1200,0,false,false));

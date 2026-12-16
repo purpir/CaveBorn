@@ -41,6 +41,9 @@ final class CityEvents {
     private static final AttachmentType<Map<String,Long>> LEDGER=AttachmentRegistry.create(
         Identifier.of("caveborn","miners_cities"),b->b.persistent(Codec.unboundedMap(Codec.STRING,Codec.LONG)));
     private static final AttachmentType<Long> MUSIC_TIME=AttachmentRegistry.create(Identifier.of("caveborn","city_music"));
+    static final AttachmentType<CityLighting.Circuits> LIGHTS=AttachmentRegistry.create(
+        Identifier.of("caveborn","city_lights"),b->b.persistent(CityLighting.Circuits.CODEC));
+    private static final long LIGHT_MASK=REPAIRED|255L;
     private static final SoundEvent MUSIC=sound("last_shift"), SIREN=sound("generator_alarm");
     private static SoundEvent sound(String path) {
         Identifier id=Identifier.of("caveborn",path);
@@ -51,12 +54,17 @@ final class CityEvents {
     }
     private static void save(ServerWorld w,CityPlan plan,long value) {
         var copy=new HashMap<>(w.getAttachedOrElse(LEDGER,Map.of()));
-        copy.put(Long.toString(plan.center.asLong()),value);
+        String key=Long.toString(plan.center.asLong());
+        long changed=copy.getOrDefault(key,0L)^value;
+        copy.put(key,value);
         w.setAttached(LEDGER,Map.copyOf(copy));
+        if((changed&LIGHT_MASK)!=0) CityLighting.sync(w,plan,(int)(value&LIGHT_MASK));
+    }
+    static int circuit(District d) {
+        return d==POWER ? (int)REPAIRED : 1<<CIRCUITS.indexOf(d==MINE?PLAZA:d);
     }
     private static boolean power(long flags,District d) {
-        if(d==POWER) return (flags&REPAIRED)!=0;
-        return (flags & (1L<<CIRCUITS.indexOf(d==MINE?PLAZA:d)))!=0;
+        return (flags&circuit(d))!=0;
     }
     private static boolean dead(long flags,District d) {
         return d.boss()!=null && (flags&(DEAD<<TRIALS.indexOf(d)))!=0;
@@ -369,8 +377,6 @@ final class CityEvents {
                     && mob.home.getY()<=CityPlan.FLOOR+23 && Math.abs(plan.center.getX()-mob.home.getX())<=plan.radius
                     && Math.abs(plan.center.getZ()-mob.home.getZ())<=plan.radius)) m.discard();
         }
-        for(int x:new int[]{-5,5}) for(int z:new int[]{-10,10})
-            light(w,at.add(x,4,z),active && (restored || w.random.nextInt(20)!=0));
         if(d==POWER) for(int i=0;i<8;i++) light(w,at.add(i*2-7,0,3),power(state,CIRCUITS.get(i)));
         if(active && d!=HALL && d!=STATION && d!=HOUSING && d!=MINE && d!=PLAZA) door(w,at);
         int dist=Math.max(Math.abs(player.getBlockX()-plan.center.getX()),Math.abs(player.getBlockZ()-plan.center.getZ()));
@@ -401,6 +407,7 @@ final class CityEvents {
     static void register() {
         ServerTickEvents.END_WORLD_TICK.register(w->{
             Set<BlockPos> updated=new HashSet<>();
+            Set<BlockPos> litCities=new HashSet<>();
             for(ServerPlayerEntity p:w.getPlayers()) {
                 CityGear.tick(p);
                 if(w.getTime()%5!=0) continue;
@@ -416,7 +423,12 @@ final class CityEvents {
                     Block block=w.getBlockState(hit.getBlockPos()).getBlock();
                     for(var n:CityNode.values()) if(block==n.block) p.sendMessage(block.getName(),true);
                 }
-                if(updated.add(plan.at(d))) update(w,p,plan,d,flags(w,plan));
+                if(updated.add(plan.at(d))) {
+                    long state=flags(w,plan);
+                    if(w.getTime()%20==0 && litCities.add(plan.center))
+                        CityLighting.sync(w,plan,(int)(state&LIGHT_MASK));
+                    update(w,p,plan,d,state);
+                }
             }
         });
     }
