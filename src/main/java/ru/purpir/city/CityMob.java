@@ -26,6 +26,8 @@ import static ru.purpir.city.CitizenKind.*;
 public final class CityMob extends PathAwareEntity {
     public final CitizenKind kind;
     BlockPos home;
+    // All mobs have an AI home, but only city encounters participate in progression.
+    boolean citySpawn;
     private final ServerBossBar bar;
     private int charm, combat, phase;
     private BlockPos impact;
@@ -59,11 +61,15 @@ public final class CityMob extends PathAwareEntity {
     @Override protected void writeCustomData(WriteView view) {
         super.writeCustomData(view);
         if(home!=null) view.putLong("CityHome",home.asLong());
+        view.putBoolean("CitySpawn",citySpawn);
         view.putInt("Charm",charm);
     }
     @Override protected void readCustomData(ReadView view) {
         super.readCustomData(view);
-        home=BlockPos.fromLong(view.getLong("CityHome",getBlockPos().asLong()));
+        var savedHome=view.getOptionalLong("CityHome");
+        // Mobs from pre-egg saves only stored CityHome.
+        citySpawn=view.getBoolean("CitySpawn",savedHome.isPresent());
+        home=BlockPos.fromLong(savedHome.orElse(getBlockPos().asLong()));
         charm=view.getInt("Charm",0);
         setInvisible(false);
     }
@@ -212,7 +218,7 @@ public final class CityMob extends PathAwareEntity {
         if(world.getEntitiesByClass(CityMob.class,getBoundingBox().expand(20),m->m.kind==ally).size()>=count) return;
         for(int i=0;i<count;i++) {
             BlockPos pos=home.add(i*3-3,0,3);
-            if(world.isAir(pos) && world.isAir(pos.up())) ally.spawn(world,pos);
+            if(world.isAir(pos) && world.isAir(pos.up())) ally.spawn(world,pos,citySpawn);
         }
     }
     private void warn(ServerWorld world,BlockPos center,int r) {

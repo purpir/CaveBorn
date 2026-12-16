@@ -101,8 +101,16 @@ public final class CityGear {
         "amethyst_shard","quartz","ancient_debris","netherite_scrap");
     private static Block beam;
 
+    private static void addSpawnEggs(ItemGroup.Entries entries) {
+        for(var kind:CitizenKind.values()) entries.add(kind.spawnEgg);
+    }
+
     static void register() {
-        ItemGroupEvents.modifyEntriesEvent(ModItems.CAVEBORN_GROUP).register(entries->ITEMS.forEach(entries::add));
+        ItemGroupEvents.modifyEntriesEvent(ModItems.CAVEBORN_GROUP).register(entries->{
+            ITEMS.forEach(entries::add);
+            addSpawnEggs(entries);
+        });
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(CityGear::addSpawnEggs);
         var key=RegistryKey.of(RegistryKeys.BLOCK,Identifier.of("caveborn","helmet_light"));
         // Empty chunk sections discard states marked as air, including their light.
         beam=Registry.register(Registries.BLOCK,key,new Block(AbstractBlock.Settings.create().registryKey(key)

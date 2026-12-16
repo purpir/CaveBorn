@@ -6,6 +6,8 @@ import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.SpawnEggItem;
 import net.minecraft.registry.*;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -33,6 +35,7 @@ public enum CitizenKind {
     public final double speed;
     public final float width, height, scale;
     public EntityType<CityMob> type;
+    public SpawnEggItem spawnEgg;
 
     CitizenKind(int hp, int damage, double speed, float width, float height, float scale) {
         this.hp=hp;
@@ -60,14 +63,22 @@ public enum CitizenKind {
                 .add(EntityAttributes.ARMOR, k == WAREHOUSE_WARDEN ? 15 : k == RUST_AUTOMATON ? 10 : k.boss() ? 5 : 1)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE,k.boss() ? .85 : .08)
                 .add(EntityAttributes.FOLLOW_RANGE, 32));
+            var eggKey=RegistryKey.of(RegistryKeys.ITEM, Identifier.of("caveborn",k.id+"_spawn_egg"));
+            k.spawnEgg=Registry.register(Registries.ITEM,eggKey,
+                new SpawnEggItem(new Item.Settings().registryKey(eggKey).spawnEgg(k.type)));
         }
     }
 
     public CityMob spawn(ServerWorld world, BlockPos pos) {
+        return spawn(world,pos,true);
+    }
+
+    CityMob spawn(ServerWorld world, BlockPos pos, boolean citySpawn) {
         CityMob mob=type.create(world, SpawnReason.STRUCTURE);
         if (mob == null) return null;
         mob.refreshPositionAfterTeleport(pos.toBottomCenterPos());
         mob.home=pos.toImmutable();
+        mob.citySpawn=citySpawn;
         mob.setPersistent();
         return world.spawnEntity(mob) ? mob : null;
     }

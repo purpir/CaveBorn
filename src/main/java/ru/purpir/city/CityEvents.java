@@ -195,7 +195,8 @@ final class CityEvents {
                     openGate(w,at);
                 }
                 if(w.getDifficulty()==Difficulty.PEACEFUL) { tell(p,"peaceful"); return; }
-                if(!w.getEntitiesByClass(CityMob.class,new Box(at).expand(24),m->m.kind==d.boss() && m.isAlive()).isEmpty()) return;
+                if(!w.getEntitiesByClass(CityMob.class,new Box(at).expand(24),
+                    m->m.citySpawn && m.kind==d.boss() && m.isAlive()).isEmpty()) return;
                 if(d.boss().spawn(w,at.add(0,1,-2))!=null)
                     w.playSound(null,pos,SIREN,SoundCategory.HOSTILE,1,.75f);
             }
@@ -227,6 +228,7 @@ final class CityEvents {
     }
 
     static void killed(ServerWorld w,CityMob mob) {
+        if(!mob.citySpawn) return;
         CityPlan plan=CityPlan.find(w,mob.home==null?mob.getBlockPos():mob.home);
         if(plan==null) return;
         District d=plan.nearest(mob.home==null?mob.getBlockPos():mob.home);
@@ -373,7 +375,7 @@ final class CityEvents {
             patrol(w,plan,d,at,state);
         if(restored && !player.isSpectator()) {
             for(CityMob m:w.getEntitiesByClass(CityMob.class,player.getBoundingBox().expand(42),
-                mob->!mob.kind.friendly() && mob.home!=null && mob.home.getY()>=CityPlan.FLOOR-14
+                mob->mob.citySpawn && !mob.kind.friendly() && mob.home!=null && mob.home.getY()>=CityPlan.FLOOR-14
                     && mob.home.getY()<=CityPlan.FLOOR+23 && Math.abs(plan.center.getX()-mob.home.getX())<=plan.radius
                     && Math.abs(plan.center.getZ()-mob.home.getZ())<=plan.radius)) m.discard();
         }

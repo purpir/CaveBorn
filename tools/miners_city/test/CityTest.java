@@ -12,11 +12,15 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.input.MouseInput;
 import net.minecraft.entity.*;
 import net.minecraft.inventory.Inventory;
+import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.*;
 import net.minecraft.registry.*;
 import net.minecraft.registry.entry.RegistryEntryList;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
+import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import ru.purpir.client.screen.CityMapScreen;
@@ -25,6 +29,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.gen.feature.DefaultFeatureConfig;
 import net.minecraft.world.gen.feature.util.FeatureContext;
 import ru.purpir.world.ModFeatures;
+import ru.purpir.item.ModItems;
 import static ru.purpir.city.CityPlan.District.*;
 
 public class CityTest implements FabricClientGameTest {
@@ -248,6 +253,72 @@ public class CityTest implements FabricClientGameTest {
     }
     void hand(Item i,int c) {p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new ItemStack(i,c));}
 
+    private CityMob spawnFromEgg(CitizenKind kind,BlockPos floor) {
+        hand(kind.spawnEgg,1);
+        var egg=p.getMainHandStack();
+        check(SpawnEggItem.forEntity(kind.type)==kind.spawnEgg && kind.spawnEgg.getEntityType(egg)==kind.type,
+            "egg binding "+kind);
+        var hit=new BlockHitResult(floor.toCenterPos().add(0,.5,0),Direction.UP,floor,false);
+        var result=egg.useOnBlock(new ItemUsageContext(p,Hand.MAIN_HAND,hit));
+        var mobs=w.getEntitiesByClass(CityMob.class,new Box(floor.up()).expand(1),
+            m->m.kind==kind && !m.citySpawn && m.isAlive());
+        check(result.isAccepted() && mobs.size()==1,"egg spawns "+kind);
+        var mob=mobs.getFirst();
+        check(mob.getPickBlockStack().isOf(kind.spawnEgg),"pick block "+kind);
+        return mob;
+    }
+
+    private void checkEggs() {
+        var floor=plan.center.add(0,0,-10);
+        go(floor.add(0,1,-3));
+        var display=new SimpleInventory(27);
+        for(var kind:CitizenKind.values()) {
+            var mob=spawnFromEgg(kind,floor);
+            mob.discard();
+            int i=kind.ordinal();
+            display.setStack(i<6?i+1:i<10?i+5:i+10,new ItemStack(kind.spawnEgg));
+        }
+        var warehouse=plan.at(WAREHOUSE);
+        go(warehouse.add(0,1,3));
+        var boss=spawnFromEgg(CitizenKind.WAREHOUSE_WARDEN,warehouse);
+        boss.mobTick(w);
+        boss.kill(w);
+        check(w.getEntitiesByClass(ItemEntity.class,new Box(warehouse).expand(8),
+            e->e.getStack().isOf(CityGear.WARDEN_SEAL) || e.getStack().isOf(CityGear.VAULT_KEY)).isEmpty(),
+            "egg boss gives no city progress items");
+        boss.discard();
+        hand(Items.AIR,0);
+        go(plan.center.add(0,1,-11));
+        p.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+            (sync,inv,user)->GenericContainerScreenHandler.createGeneric9x3(sync,inv,display),
+            Text.translatable("city.caveborn.title")));
+    }
+
+    private void checkEggTabs(ClientGameTestContext c) {
+        c.waitTicks(10);
+        c.runOnClient(mc->{
+            ItemGroups.updateDisplayContext(mc.world.getEnabledFeatures(),true,mc.world.getRegistryManager());
+            for(var key:java.util.List.of(ModItems.CAVEBORN_GROUP,ItemGroups.SPAWN_EGGS)) {
+                var stacks=Registries.ITEM_GROUP.get(key).getDisplayStacks();
+                for(var kind:CitizenKind.values())
+                    check(stacks.stream().filter(stack->stack.isOf(kind.spawnEgg)).count()==1,
+                        "one "+kind+" egg in "+key.getValue());
+            }
+            for(var kind:CitizenKind.values())
+                check(kind.spawnEgg.getName().getString().startsWith("Яйцо призыва "),"Russian egg "+kind);
+            mc.options.getGuiScale().setValue(4);
+            mc.onResolutionChanged();
+        });
+        c.waitTicks(6);
+        System.out.println("LAB IMAGE "+c.takeScreenshot("spawn-eggs"));
+        c.runOnClient(mc->{
+            mc.player.closeHandledScreen();
+            mc.options.getGuiScale().setValue(2);
+            mc.onResolutionChanged();
+        });
+        c.waitTicks(4);
+    }
+
     void openMap(BlockPos at) {
         check(w.getBlockState(at).isOf(CityNode.MAP.block), "map panel " + at);
         go(at.south(2).withY(CityPlan.FLOOR + 1));
@@ -282,6 +353,9 @@ public class CityTest implements FabricClientGameTest {
             if(restored) {
                 mc.getLanguageManager().setLanguage("en_us");
                 mc.getLanguageManager().reload(mc.getResourceManager());
+                for(var kind:CitizenKind.values())
+                    check(kind.spawnEgg.getName().getString().equals(kind.type.getName().getString()+" Spawn Egg"),
+                        "English egg "+kind);
                 check(screen.getNarratedTitle().getString().contains("Lower Mine"), "English map");
                 mc.options.getGuiScale().setValue(3);
                 mc.onResolutionChanged();
@@ -424,6 +498,8 @@ public class CityTest implements FabricClientGameTest {
             c.waitTicks(120);
             server.runOnServer(s->checkOldBridge());
             System.out.println("LAB IMAGE "+c.takeScreenshot("plaza"));
+            server.runOnServer(s->checkEggs());
+            checkEggTabs(c);
             server.runOnServer(s -> openMap(plan.center.add(0,2,7)));
             checkMap(c,false);
             server.runOnServer(s->viewCanal());
@@ -510,7 +586,9 @@ public class CityTest implements FabricClientGameTest {
                         }
                         check(w.isAir(hall.add(0,2,6)),"gate clear");
                     }
+                    CityMob extra=d==WAREHOUSE?spawnFromEgg(d.boss(),site):null;
                     use(d==HALL?CityNode.GATE:CityNode.SUMMON,site.add(0,1,8));
+                    if(extra!=null) extra.discard();
                     var mobs=w.getEntitiesByClass(CityMob.class,new Box(site).expand(20),m->m.kind==d.boss());
                     check(mobs.size()==1,"boss "+d);
                     exerciseBoss(mobs.getFirst(),d,site);
