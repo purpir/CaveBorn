@@ -157,6 +157,11 @@ public class SolarInfusionSystem {
     }
     
     public static float getAdditionalDamage(ItemStack stack) {
+        // The awakened mace already has the infusion bonus in its attack attributes.
+        // Dealing it before the swing can prevent postHit on weak or lethal attacks.
+        if (stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
+            return 0.0f;
+        }
         if (stack.isOf(net.minecraft.item.Items.BOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||
             stack.isOf(net.minecraft.item.Items.SPECTRAL_ARROW) || stack.isOf(net.minecraft.item.Items.TRIDENT) ||
             stack.isOf(ModItems.RUSTED_MINER_KEY) || stack.isOf(ModItems.BRONZE_AXE) || stack.isOf(ModItems.ZINC_KNIFE) ||

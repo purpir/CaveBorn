@@ -15,7 +15,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
-import ru.purpir.component.ModComponents;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionContentRegistry;
 import ru.purpir.enchantment.SolarInfusionSystem;
@@ -250,10 +249,10 @@ public class ModItems {
             return;
         }
 
+        ItemStack previous = infusedStack;
         for (int rank = 1; rank <= SolarAwakening.MAX_RANK; rank++) {
-            ItemStack awakened = infusedStack.copy();
-            awakened.set(ModComponents.SOLAR_AWAKENING, rank);
-            entries.add(awakened);
+            previous = SolarAwakening.combine(previous, previous);
+            entries.add(previous);
         }
     }
 

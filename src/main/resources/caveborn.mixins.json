@@ -13,6 +13,7 @@
     "AnvilScreenHandlerMixin",
     "MobEntityMixin",
     "BreezeEntityMixin",
+    "MaceItemMixin",
     "WindChargeEntityMixin",
     "WindChargeItemMixin",
     "EnderPearlItemMixin",
