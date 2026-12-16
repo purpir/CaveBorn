@@ -37,6 +37,7 @@ final class CityEvents {
     // Bits 0..7 are the breakers. Other, independent ranges record encounters and one-time rewards.
     private static final long REPAIRED=1L<<8, RESTORED=1L<<9, VAULT_OPEN=1L<<10, CLAIMED=1L<<11,
         SOCKET=1L<<12, ALL_SEALS=7*SOCKET, DEAD=1L<<16, PATROL=1L<<20, AWAKENED=1L<<30;
+    private static final long FIRST_BRIDGE=1L<<40, ALL_BRIDGES=63*FIRST_BRIDGE;
     private static final AttachmentType<Map<String,Long>> LEDGER=AttachmentRegistry.create(
         Identifier.of("caveborn","miners_cities"),b->b.persistent(Codec.unboundedMap(Codec.STRING,Codec.LONG)));
     private static final AttachmentType<Long> MUSIC_TIME=AttachmentRegistry.create(Identifier.of("caveborn","city_music"));
@@ -329,11 +330,37 @@ final class CityEvents {
             save(w,plan,state|wake);
         }
     }
+    // Older cities saved disconnected fence states. Let vanilla re-evaluate only existing
+    // fences once per bridge, after the whole span and its immediate neighbours are loaded.
+    private static long reconnectBridges(ServerWorld world, CityPlan plan, long state) {
+        if ((state & ALL_BRIDGES) == ALL_BRIDGES) return state;
+        long updated = state;
+        for (int i = 0; i < 6; i++) {
+            long bit = FIRST_BRIDGE << i;
+            if ((updated & bit) != 0) continue;
+            int x = (i % 2 == 0 ? -1 : 1) * (plan.pitch / 2);
+            BlockPos mid = plan.center.add(x, 1, (i / 2 - 1) * plan.pitch);
+            if (!live(world,mid.add(-6,0,-5)) || !live(world,mid.add(6,0,-5))
+                || !live(world,mid.add(-6,0,5)) || !live(world,mid.add(6,0,5))) continue;
+            for (int z : new int[]{-4,4}) for (int dx = -5; dx <= 5; dx++) {
+                BlockPos pos = mid.add(dx,0,z);
+                BlockState fence = world.getBlockState(pos);
+                if (!fence.isOf(Blocks.DARK_OAK_FENCE)) continue;
+                BlockState connected = Block.postProcessState(fence,world,pos);
+                if (fence != connected) world.setBlockState(pos,connected,Block.NOTIFY_LISTENERS);
+            }
+            updated |= bit;
+        }
+        if (updated != state) save(world,plan,updated);
+        return updated;
+    }
+
     private static void update(ServerWorld w,ServerPlayerEntity player,CityPlan plan,District d,long state) {
         BlockPos at=plan.at(d);
         boolean active=power(state,d), restored=(state&RESTORED)!=0;
         if(d==FOUNDRY && active) conveyor(w,at);
         if(w.getTime()%20!=0) return;
+        state = reconnectBridges(w,plan,state);
         if(!player.isSpectator() && at.isWithinDistance(player.getBlockPos(),21) && !restored)
             patrol(w,plan,d,at,state);
         if(restored && !player.isSpectator()) {

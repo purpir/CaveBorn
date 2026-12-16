@@ -3,6 +3,10 @@ package ru.purpir.city;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.*;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.AmethystClusterBlock;
+import net.minecraft.state.property.Properties;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.input.MouseInput;
@@ -31,6 +35,81 @@ public class CityTest implements FabricClientGameTest {
     void use(CityNode n,BlockPos at) {
         check(w.getBlockState(at).isOf(n.block),n+" "+at+" found "+w.getBlockState(at));
         CityEvents.use(p,at,n);
+    }
+
+    private static boolean geodeBlock(BlockState state) {
+        return state.isOf(Blocks.AMETHYST_BLOCK) || state.isOf(Blocks.BUDDING_AMETHYST)
+            || state.isOf(Blocks.CALCITE) || state.isOf(Blocks.SMOOTH_BASALT)
+            || state.getBlock() instanceof AmethystClusterBlock;
+    }
+
+    private boolean hasGeodeOutsideCity() {
+        // The fixed seed has no city around the world origin.
+        for (int x=-6;x<=6;x++) for (int z=-6;z<=6;z++) {
+            for (var section:w.getChunk(x,z).getSectionArray()) {
+                if (section.hasAny(state->state.isOf(Blocks.BUDDING_AMETHYST))) return true;
+            }
+        }
+        return false;
+    }
+
+    private BlockPos legacyFence() {
+        return plan.center.add(plan.pitch/2,1,-4);
+    }
+
+    private void simulateOldBridge() {
+        int flags=Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
+        w.setBlockState(legacyFence(),Blocks.DARK_OAK_FENCE.getDefaultState(),flags);
+        w.setBlockState(legacyFence().east(2),Blocks.AIR.getDefaultState(),flags);
+        check(!w.getBlockState(legacyFence()).get(Properties.WEST),"old isolated post reproduced");
+    }
+
+    private void checkOldBridge() {
+        var state=w.getBlockState(legacyFence());
+        check(state.get(Properties.WEST) && state.get(Properties.EAST),"old post reconnected");
+        check(w.isAir(legacyFence().east(2)) && !w.getBlockState(legacyFence().east()).get(Properties.EAST),
+            "player gap preserved");
+    }
+
+    private void checkCityTerrain() {
+        int remnants=0,broken=0,borders=0;
+        // Inspect the entire main cavern and the lower mine, including chunk boundaries.
+        int r=plan.radius;
+        BlockPos first=plan.center.add(-r,-14,-r), last=plan.center.add(r,25,r);
+        for(int cx=first.getX()>>4;cx<=last.getX()>>4;cx++) {
+            for(int cz=first.getZ()>>4;cz<=last.getZ()>>4;cz++) {
+                var chunk=w.getChunk(cx,cz);
+                for(int sy=first.getY()>>4;sy<=last.getY()>>4;sy++) {
+                    var section=chunk.getSection(chunk.sectionCoordToIndex(sy));
+                    if(!section.hasAny(CityTest::geodeBlock)) continue;
+                    for(int x=0;x<16;x++) for(int z=0;z<16;z++) for(int y=0;y<16;y++) {
+                        if(!geodeBlock(section.getBlockState(x,y,z))) continue;
+                        int dx=Math.abs((cx<<4)+x-plan.center.getX());
+                        int dz=Math.abs((cz<<4)+z-plan.center.getZ());
+                        int dy=(sy<<4)+y-CityPlan.FLOOR;
+                        if((Math.max(dx,dz)<=r && dy>=-2 && dy<=24)
+                            || (Math.max(dx,dz)<=21 && dy>=-14 && dy<-2)) remnants++;
+                    }
+                }
+            }
+        }
+        for(int s:new int[]{-1,1}) for(int n=-1;n<=1;n++) for(int edge:new int[]{-4,4}) {
+            BlockPos mid=plan.center.add(s*(plan.pitch/2),1,n*plan.pitch+edge);
+            for(int x=-5;x<=5;x++) {
+                BlockPos pos=mid.add(x,0,0);
+                BlockState state=w.getBlockState(pos);
+                if(Math.abs(x)==5) {
+                    if(!state.isOf(Blocks.DARK_OAK_LOG) || !w.getBlockState(pos.up(2)).isOf(Blocks.LANTERN)) broken++;
+                } else {
+                    if((pos.getX()&15)==0) borders++;
+                    if(!state.isOf(Blocks.DARK_OAK_FENCE) || !state.get(Properties.EAST)
+                        || !state.get(Properties.WEST)) broken++;
+                }
+            }
+        }
+        System.out.println("LAB TERRAIN geode blocks "+remnants+", damaged railing positions "+broken+", chunk seams "+borders);
+        check(borders>0 && broken==0, "six bridges with connected rails and intact supports");
+        check(remnants==0,"no geode fragments in city");
     }
     void hand(Item i,int c) {p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new ItemStack(i,c));}
 
@@ -200,9 +279,13 @@ public class CityTest implements FabricClientGameTest {
                 plan=CityPlan.find(w,middle);
                 check(plan!=null,"structure references "+middle);
                 System.out.println("LAB PLAN "+plan.sites);
+                check(hasGeodeOutsideCity(),"natural geode outside city");
+                checkCityTerrain();
+                simulateOldBridge();
                 go(plan.center.add(0,1,-11));
             });
             c.waitTicks(120);
+            server.runOnServer(s->checkOldBridge());
             System.out.println("LAB IMAGE "+c.takeScreenshot("plaza"));
             server.runOnServer(s -> openMap(plan.center.add(0,2,7)));
             checkMap(c,false);
@@ -314,7 +397,15 @@ public class CityTest implements FabricClientGameTest {
                 check(p.getMainHandStack().isOf(CityGear.ANCIENT_CRYSTAL),"restore flag survives reload");
                 use(CityNode.LIFT,plan.center.add(6,1,0));
                 check(p.getBlockY()==-27,"power after reload");
+                checkOldBridge();
+                p.changeGameMode(GameMode.SPECTATOR);
+                go(plan.center.add(plan.pitch/2,1,-2));
+                p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION,1200,0,false,false));
             });
+            c.waitTicks(45);
+            c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(0);mc.player.setPitch(10);});
+            c.waitTicks(10);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("bridge"));
             System.out.println("LAB DONE");
         }
     }

@@ -23,6 +23,7 @@
     "RangedWeaponItemMixin",
     "PersistentProjectileEntityMixin",
     "VanillaBiomeParametersMixin",
+    "GeodeFeatureMixin",
     "AbstractMinecartEntityMixin"
   ],
   "injectors": {

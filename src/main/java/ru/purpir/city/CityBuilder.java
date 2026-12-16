@@ -7,6 +7,7 @@ import net.minecraft.block.enums.RailShape;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
 import net.minecraft.util.DyeColor;
 import net.minecraft.util.math.*;
@@ -153,17 +154,10 @@ final class CityBuilder {
                 fill(v+3*s,0,-t,v+3*s,0,t,COPPER);
                 fill(-t,0,v+3*s,t,0,v+3*s,COPPER);
                 int mid=s*(p/2);
-                fill(mid-5,0,v-4,mid+5,0,v+4,WOOD);
-                for (int a:new int[]{-1,1}) {
-                    fill(mid-5,1,v+4*a,mid+5,1,v+4*a,DARK_OAK_FENCE);
-                    fill(mid+5*a,-4,v-4,mid+5*a,2,v-4,DARK_OAK_LOG);
-                    fill(mid+5*a,-4,v+4,mid+5*a,2,v+4,DARK_OAK_LOG);
-                    put(mid+5*a,3,v-4,LANTERN);
-                    put(mid+5*a,3,v+4,LANTERN);
-                }
+                bridge(mid,v);
                 for(int k=19;k<p-16;k+=12) {
                     post(v+4,k*s);
-                    post(k*s,v+4);
+                    if (Math.abs(k*s-mid)>5) post(k*s,v+4);
                 }
                 for (int a:new int[]{-1,1}) {
                     int x=v+10*a,z=mid;
@@ -186,6 +180,19 @@ final class CityBuilder {
             ladder(16*s,1,1,12);
         }
     }
+    private void bridge(int x, int z) {
+        fill(x-5,0,z-4,x+5,0,z+4,WOOD);
+        // The two ends touch solid log pillars. Neighbour chunks may not exist yet.
+        BlockState rail=DARK_OAK_FENCE.getDefaultState().with(Properties.WEST,true).with(Properties.EAST,true);
+        for (int edge : new int[]{z-4,z+4}) {
+            for (int i=x-4;i<=x+4;i++) put(i,1,edge,rail);
+            for (int end : new int[]{x-5,x+5}) {
+                fill(end,-4,edge,end,2,edge,DARK_OAK_LOG);
+                put(end,3,edge,LANTERN);
+            }
+        }
+    }
+
     private void post(int x,int z) {
         put(x,1,z,CHISELED_DEEPSLATE);
         fill(x,2,z,x,4,z,DARK_OAK_FENCE);

@@ -8,8 +8,10 @@ import net.minecraft.structure.*;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.ChunkRegion;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.StructureWorldAccess;
+import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.gen.StructureAccessor;
 import net.minecraft.world.gen.chunk.ChunkGenerator;
 import net.minecraft.world.gen.structure.Structure;
@@ -33,6 +35,34 @@ public final class MinersCity extends Structure {
 
     private MinersCity(Config config) { super(config); }
     @Override public StructureType<?> getType() { return TYPE; }
+
+    /** Features may write into any of the eight adjacent chunks, even after the city was built there. */
+    public static boolean intersectsGeneration(ChunkRegion region, BlockBox feature) {
+        ChunkPos source = region.getCenterPos();
+        for (int x = source.x - 1; x <= source.x + 1; x++) {
+            for (int z = source.z - 1; z <= source.z + 1; z++) {
+                if (!feature.intersectsXZ(x << 4, z << 4, (x << 4) + 15, (z << 4) + 15)) continue;
+                var chunk = region.getChunk(x, z, ChunkStatus.STRUCTURE_REFERENCES);
+                for (var entry : chunk.getStructureReferences().entrySet()) {
+                    if (!(entry.getKey() instanceof MinersCity)) continue;
+                    for (long ref : entry.getValue()) {
+                        ChunkPos start = new ChunkPos(ref);
+                        // Only the entrance shaft extends above the cavern roof.
+                        int sx = start.getCenterX() + 5, sz = start.getCenterZ() + 5;
+                        if (feature.getMinY() > CityPlan.FLOOR + 25
+                            && !feature.intersectsXZ(sx-2, sz-2, sx+2, sz+2)) continue;
+                        // A neighbouring chunk may refer to a start just outside this generation region.
+                        // Respect that reference without requesting a chunk from the live server world.
+                        if (!region.isChunkLoaded(start.x, start.z)) return true;
+                        var city = region.getChunk(start.x, start.z, ChunkStatus.STRUCTURE_STARTS)
+                            .getStructureStart(entry.getKey());
+                        if (city != null && city.hasChildren() && city.getBoundingBox().intersects(feature)) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
 
     @Override protected Optional<StructurePosition> getStructurePosition(Context c) {
         if (c.world().getBottomY()>-55) return Optional.empty();
