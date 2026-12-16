@@ -28,6 +28,7 @@ public class ModItems {
     // Solar Crystal
     public static final Item SOLAR_CRYSTAL = registerItem("solar_crystal", Item::new, new Item.Settings());
     public static final Item SOLAR_INFUSION_GUIDE = registerItem("solar_infusion_guide", Item::new, new Item.Settings().maxCount(1));
+    public static final Item BESTIARY = registerItem("bestiary", Item::new, new Item.Settings().maxCount(1));
     public static final Item RUSTED_MINER_KEY = registerItem("rusted_miner_key", Item::new, new Item.Settings());
     public static final Item HOGWEED_JUICE = registerItem("hogweed_juice", HogweedJuiceItem::new, new Item.Settings().maxCount(16));
     public static final Item BAG = registerItem("bag", BagItem::new, new Item.Settings().maxCount(1));
@@ -135,7 +136,7 @@ public class ModItems {
                     entries.add(BAG);
                     entries.add(CRACK_HAMMER);
                     entries.add(SOLAR_CRYSTAL);
-                    entries.add(SOLAR_INFUSION_GUIDE);
+                    entries.add(BESTIARY);
                     entries.add(RUSTED_MINER_KEY);
                     entries.add(HOGWEED_JUICE);
                     entries.add(ModBlocks.HOGWEED_PASTE);

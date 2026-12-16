@@ -35,7 +35,7 @@ public class SolarInfusionGuideScreen extends Screen {
     private static final int ABILITY_COLUMNS = 4;
     private static final int ABILITY_ROWS = 5;
     private static final int ABILITIES_PER_PAGE = ABILITY_COLUMNS * ABILITY_ROWS;
-    private static final Section[] SECTIONS = new Section[] {
+    static final Section[] SECTIONS = new Section[] {
         new Section("guide.caveborn.solar.section.basics", "guide.caveborn.solar.content.basics"),
         new Section("guide.caveborn.solar.section.crystal", "guide.caveborn.solar.content.crystal"),
         new Section("guide.caveborn.solar.section.crafting", "guide.caveborn.solar.content.infusion"),
@@ -45,7 +45,7 @@ public class SolarInfusionGuideScreen extends Screen {
         new Section("guide.caveborn.solar.section.event_altar", "guide.caveborn.solar.content.event_altar"),
         new Section("guide.caveborn.solar.section.cooldowns", "guide.caveborn.solar.content.cooldowns")
     };
-    private static final AbilityEntry[] ABILITIES = new AbilityEntry[] {
+    static final AbilityEntry[] ABILITIES = new AbilityEntry[] {
         new AbilityEntry(new ItemStack(Items.WOODEN_SWORD), "guide.caveborn.solar.ability.wooden_sword", "guide.caveborn.solar.ability.wooden_sword.content"),
         new AbilityEntry(new ItemStack(Items.STONE_SWORD), "guide.caveborn.solar.ability.stone_sword", "guide.caveborn.solar.ability.stone_sword.content"),
         new AbilityEntry(new ItemStack(Items.GOLDEN_SWORD), "guide.caveborn.solar.ability.golden_sword", "guide.caveborn.solar.ability.golden_sword.content"),
@@ -453,10 +453,10 @@ public class SolarInfusionGuideScreen extends Screen {
         return super.mouseReleased(click);
     }
 
-    private record Section(String titleKey, String contentKey) {
+    record Section(String titleKey, String contentKey) {
     }
 
-    private record AbilityEntry(ItemStack icon, String titleKey, String contentKey) {
+    record AbilityEntry(ItemStack icon, String titleKey, String contentKey) {
         boolean hasAwakening() {
             return SolarAwakening.supportsItem(icon.getItem());
         }

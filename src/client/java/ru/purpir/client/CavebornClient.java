@@ -27,6 +27,7 @@ import ru.purpir.client.render.LaserTransmitterRenderer;
 import ru.purpir.client.render.SolarBurnOverlay;
 import ru.purpir.client.render.SolarPointsHud;
 import ru.purpir.client.screen.BagScreen;
+import ru.purpir.client.screen.BestiaryScreen;
 import ru.purpir.client.screen.CityMapScreen;
 import ru.purpir.client.screen.CrusherScreen;
 import ru.purpir.client.screen.AutoSpawnerScreen;
@@ -49,6 +50,7 @@ public class CavebornClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        BestiaryScreen.register();
         ru.purpir.client.city.CityRenderer.register();
         // Регистрируем свой TintSource для блоков
         TintSourceTypes.ID_MAPPER.put(
@@ -112,6 +114,10 @@ public class CavebornClient implements ClientModInitializer {
                 return ActionResult.PASS;
             }
 
+            if (player.getStackInHand(hand).isOf(ModItems.BESTIARY)) {
+                MinecraftClient.getInstance().setScreen(new BestiaryScreen());
+                return ActionResult.SUCCESS;
+            }
             if (player.getStackInHand(hand).isOf(ModItems.SOLAR_INFUSION_GUIDE)) {
                 MinecraftClient.getInstance().setScreen(new SolarInfusionGuideScreen());
                 return ActionResult.SUCCESS;

@@ -289,23 +289,19 @@ public class CrusherBlockEntity extends BlockEntity implements Inventory, Extend
         stacks.clear();
     }
 
-    private record CrushingRecipe(net.minecraft.item.Item input, net.minecraft.item.Item output, int minCount, int maxCount, int time) {
+    public record CrushingRecipe(Item input, Item output, int minCount, int maxCount, int time) {
+        public static final java.util.List<CrushingRecipe> ALL = java.util.List.of(
+            new CrushingRecipe(ModBlocks.ASHEN_LIMESTONE.asItem(), ModItems.LIMESTONE_DUST, 4, 6, DEFAULT_PROCESS_TIME),
+            new CrushingRecipe(ModBlocks.CRYSTAL_GROWTH.asItem(), ModItems.CRYSTAL_DUST, 1, 2, DEFAULT_PROCESS_TIME),
+            new CrushingRecipe(Items.GRAVEL, Items.FLINT, 1, 3, DEFAULT_PROCESS_TIME),
+            new CrushingRecipe(Items.SAND, Items.FLINT, 0, 1, DEFAULT_PROCESS_TIME),
+            new CrushingRecipe(Items.OBSIDIAN, ModItems.OBSIDIAN_PLATE, 2, 3, DEFAULT_PROCESS_TIME)
+        );
+
         @Nullable
         static CrushingRecipe of(ItemStack stack) {
-            if (stack.isOf(ModBlocks.ASHEN_LIMESTONE.asItem())) {
-                return new CrushingRecipe(ModBlocks.ASHEN_LIMESTONE.asItem(), ModItems.LIMESTONE_DUST, 4, 6, DEFAULT_PROCESS_TIME);
-            }
-            if (stack.isOf(ModBlocks.CRYSTAL_GROWTH.asItem())) {
-                return new CrushingRecipe(ModBlocks.CRYSTAL_GROWTH.asItem(), ModItems.CRYSTAL_DUST, 1, 2, DEFAULT_PROCESS_TIME);
-            }
-            if (stack.isOf(Items.GRAVEL)) {
-                return new CrushingRecipe(Items.GRAVEL, Items.FLINT, 1, 3, DEFAULT_PROCESS_TIME);
-            }
-            if (stack.isOf(Items.SAND)) {
-                return new CrushingRecipe(Items.SAND, Items.FLINT, 0, 1, DEFAULT_PROCESS_TIME);
-            }
-            if (stack.isOf(Items.OBSIDIAN)) {
-                return new CrushingRecipe(Items.OBSIDIAN, ModItems.OBSIDIAN_PLATE, 2, 3, DEFAULT_PROCESS_TIME);
+            for (var recipe : ALL) {
+                if (stack.isOf(recipe.input)) return recipe;
             }
             return null;
         }

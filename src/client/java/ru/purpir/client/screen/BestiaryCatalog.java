@@ -1,0 +1,243 @@
+package ru.purpir.client.screen;
+
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.item.*;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import ru.purpir.Caveborn;
+import ru.purpir.bestiary.Mail;
+import ru.purpir.block.ModBlocks;
+import ru.purpir.city.CitizenKind;
+import ru.purpir.city.CityGear;
+import ru.purpir.enchantment.SolarAwakening;
+import ru.purpir.enchantment.SolarInfusionSystem;
+import ru.purpir.item.ModItems;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+final class BestiaryCatalog {
+    static final String PREFIX = "bestiary.caveborn.";
+    static final String HOME = "home", RECIPES = "recipes", MAIL = "mail", SOLAR = "solar";
+    static final Identifier ALTAR = Identifier.of(Caveborn.MOD_ID, "textures/gui/event_altar_preview.png");
+    static final Identifier AWAKENING = Identifier.of(Caveborn.MOD_ID, "textures/gui/solar_awakening.png");
+
+    record Entry(String id, String title, ItemStack icon, String body) {}
+    final Map<String, List<Entry>> chapters = new LinkedHashMap<>();
+    final Map<Item, Entry> articles = new HashMap<>();
+    final Map<Item, Entry> powers = new HashMap<>();
+    final Map<Item, ItemStack> infused = new HashMap<>();
+    final Map<String, Mail> messages = new HashMap<>();
+    final Map<String, CitizenKind> creatures = new HashMap<>();
+    final Map<Item, String> groups = new HashMap<>();
+    final Map<Item, String> sections = new LinkedHashMap<>();
+    final Map<String, List<String>> tabs = Map.of(
+        "items", List.of("tools", "materials", "loot"),
+        "blocks", List.of("machines", "building", "nature"),
+        RECIPES, List.of("all", "items", "blocks", "armor"),
+        SOLAR, List.of("powers", "guide")
+    );
+
+    static String tr(String key, Object... args) {
+        return I18n.translate(PREFIX + key, args);
+    }
+
+    static String solar(String key, Object... args) {
+        return I18n.translate(key, args).replace("\\n", "\n");
+    }
+
+    BestiaryCatalog(BestiaryRecipes recipes, List<Mail> inbox) {
+        chapters.put(HOME, new ArrayList<>());
+        chapter("start", ModItems.BESTIARY);
+        chapter("items", ModItems.BAG);
+        chapter("blocks", ModBlocks.TITANIUM_BLOCK);
+        chapter(RECIPES, Items.CRAFTING_TABLE);
+        chapter("mechanics", Items.REDSTONE);
+        chapter("dungeons", Items.CHEST);
+        chapter("armor", ModItems.BRONZE_CHESTPLATE);
+        chapter(SOLAR, ModItems.SOLAR_CRYSTAL);
+        chapter("world", Items.COMPASS);
+        chapter("creatures", Items.SPIDER_EYE);
+        chapter(MAIL, Items.PAPER);
+
+        topic("start", "first", ModItems.ZINC_KNIFE);
+        topic("start", "route", Items.MAP);
+        topic("start", "navigation", Items.FEATHER);
+        topic("start", "reading", Items.BOOK);
+        topic("start", "post", Items.PAPER);
+        topic("mechanics", "weeding", Items.IRON_HOE);
+        topic("mechanics", "harvest", ModItems.HOGWEED_JUICE);
+        topic("mechanics", "bags", ModItems.BAG);
+        topic("mechanics", "veins", Items.ENCHANTED_BOOK);
+        topic("mechanics", "fracture", ModItems.CRACK_HAMMER);
+        topic("mechanics", "crushing", ModBlocks.CRUSHER);
+        topic("mechanics", "farm", ModBlocks.AUTOMATIC_SPAWNER);
+        topic("mechanics", "void", ModItems.VACUUMITE_SWORD);
+        topic("mechanics", "altar", Items.RESPAWN_ANCHOR);
+        topic("mechanics", "quests", Items.WRITABLE_BOOK);
+        topic("mechanics", "waves", Items.SHIELD);
+        topic("mechanics", "elements", Items.SNOWBALL);
+        topic("mechanics", "roots", Items.VINE);
+        topic("mechanics", "steam", Items.BLAZE_POWDER);
+        topic("mechanics", "effects", Items.BLAZE_ROD);
+        topic("dungeons", "camp", Items.BARREL);
+        topic("dungeons", "cache", ModBlocks.LOCKED_MINER_CRATE);
+        topic("dungeons", "ruins", ModBlocks.CHAOS_CORE);
+        topic("dungeons", "city", Items.MAP);
+        topic("dungeons", "power", Items.LEVER);
+        topic("dungeons", "railway", Items.MINECART);
+        topic("dungeons", "factory", Items.FURNACE);
+        topic("dungeons", "guardians", Items.SKELETON_SKULL);
+        topic("dungeons", "throne", Items.GOLDEN_HELMET);
+        topic("dungeons", "residents", Items.EMERALD);
+        topic("world", "overworld", ModBlocks.ZINC_ORE);
+        topic("world", "end", ModBlocks.BRONZE_ORE);
+        topic("world", "amethyst", Items.AMETHYST_SHARD);
+        topic("world", "flora", ModBlocks.SOLAR_IRIS);
+        topic("world", "weed", ModItems.FIBER);
+        topic("world", "hogweed", ModItems.HOGWEED_JUICE);
+        topic("armor", "bronze", ModItems.BRONZE_HELMET);
+        topic("armor", "alloy", ModItems.NETHERITE_TITANIUM_HELMET);
+        topic("armor", "workwear", Items.LANTERN);
+
+        for (var kind : CitizenKind.values()) {
+            creatures.put(kind.id, kind);
+            Item icon = switch (kind) {
+                case LOST_MINER -> Items.IRON_PICKAXE;
+                case POWDER_MINER -> Items.GUNPOWDER;
+                case CAVE_STALKER -> Items.ENDER_EYE;
+                case RUST_AUTOMATON -> Items.COPPER_INGOT;
+                case BLIGHTED_MINER -> Items.POISONOUS_POTATO;
+                case GEAR_SPIDER -> Items.SPIDER_EYE;
+                case WAREHOUSE_WARDEN -> CityGear.WARDEN_SEAL;
+                case MAD_ENGINEER -> CityGear.ENGINEER_SEAL;
+                case DEEP_BORER -> CityGear.BORER_SEAL;
+                case MINER_KING -> CityGear.CROWN;
+                case MINER_RESIDENT -> Items.COAL;
+                case CITY_TRADER -> Items.EMERALD;
+                case CITY_SMITH -> Items.ANVIL;
+                case CITY_ENGINEER -> CityGear.HELMET;
+            };
+            chapters.get("creatures").add(new Entry(kind.id, kind.type.getName().getString(),
+                new ItemStack(icon), tr("mob." + kind.id)));
+        }
+        topic("creatures", "firefly", Items.GLOW_BERRIES);
+        topic("creatures", "soul", ModItems.BRONZE_AXE);
+        topic("creatures", "rift", ModBlocks.CHAOS_CORE);
+
+        // These shelves follow survival progression. Technical blocks, creative eggs and
+        // individual parts of structures do not become pages when registered.
+        survivalShelves();
+        var outputs = new LinkedHashSet<>(sections.keySet());
+        outputs.retainAll(recipes.outputs);
+        outputs.addAll(recipes.outputs);
+        for (var item : outputs) {
+            var stack = new ItemStack(item);
+            chapters.get(RECIPES).add(new Entry(Registries.ITEM.getId(item).toString(), stack.getName().getString(), stack, ""));
+        }
+        solarChapters();
+        for (var mail : inbox) {
+            messages.put(mail.id(), mail);
+            String key = "mail." + mail.id();
+            String date = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault())
+                .format(Instant.ofEpochMilli(mail.received()));
+            chapters.get(MAIL).add(new Entry(mail.id(), tr(key + ".title"), new ItemStack(Items.PAPER),
+                tr("mail.author", "CaveBorn") + "\n" + tr("mail.date", date) + "\n\n" + tr(key + ".body")));
+        }
+    }
+
+    private void survivalShelves() {
+        shelf("items", "tools", ModItems.ZINC_KNIFE, ModItems.BAG, ModItems.CRACK_HAMMER, ModItems.VACUUMITE_MAGNET,
+            ModItems.BRONZE_PICKAXE, ModItems.BRONZE_AXE, ModItems.BRONZE_SHOVEL, ModItems.BRONZE_HOE,
+            ModItems.NETHERITE_TITANIUM_PICKAXE, ModItems.NETHERITE_TITANIUM_AXE,
+            ModItems.NETHERITE_TITANIUM_SHOVEL, ModItems.NETHERITE_TITANIUM_HOE,
+            ModItems.BRONZE_SWORD, ModItems.VACUUMITE_SWORD, ModItems.NETHERITE_TITANIUM_SWORD,
+            CityGear.DRILL, ModItems.BESTIARY);
+        shelf("items", "materials", ModItems.ZINC_INGOT, ModItems.COBALT_INGOT, ModItems.TITANIUM_INGOT,
+            ModItems.NETHERITE_TITANIUM_INGOT, ModItems.BRONZE_INGOT, ModItems.VACUUMITE_INGOT,
+            ModItems.LIMESTONE_DUST, ModItems.OBSIDIAN_PLATE, ModItems.CRYSTAL_DUST,
+            ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
+            ModItems.ENDER_PEARL_SHARD, CityGear.FUSE, ModItems.SOLAR_CRYSTAL);
+        shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.RUSTED_MINER_KEY, CityGear.PICK,
+            ModItems.RAW_ZINC, ModItems.RAW_COBALT, ModItems.RAW_TITANIUM, ModItems.RAW_BRONZE, ModItems.RAW_VACUUMITE,
+            CityGear.PACK, CityGear.ROYAL_PICKAXE, CityGear.VAULT_KEY, CityGear.CORE, CityGear.BLUEPRINT,
+            CityGear.ANCIENT_CRYSTAL, CityGear.WARDEN_SEAL, CityGear.ENGINEER_SEAL, CityGear.BORER_SEAL);
+        shelf("blocks", "machines", ModBlocks.CRUSHER, ModBlocks.AUTOMATIC_SPAWNER,
+            ModBlocks.IRON_CASING, ModBlocks.COBALT_CASING, ModBlocks.REINFORCED_OBSIDIAN,
+            ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.VOID_LANTERN, ModBlocks.HOGWEED_PASTE);
+        shelf("blocks", "building", ModBlocks.TITANIUM_STAIRS, ModBlocks.TITANIUM_SLAB, ModBlocks.TITANIUM_GRATE,
+            ModBlocks.TITANIUM_BARS, ModBlocks.TITANIUM_DOOR, ModBlocks.TITANIUM_TRAPDOOR,
+            ModBlocks.ZINC_BLOCK, ModBlocks.COBALT_BLOCK, ModBlocks.TITANIUM_BLOCK, ModBlocks.NETHERITE_TITANIUM_BLOCK,
+            ModBlocks.BRONZE_BLOCK, ModBlocks.VACUUMITE_BLOCK);
+        shelf("blocks", "nature", ModBlocks.ZINC_ORE, ModBlocks.DEEPSLATE_ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE,
+            ModBlocks.TITANIUM_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE, ModBlocks.BRONZE_ORE, ModBlocks.VACUUMITE_ORE,
+            ModBlocks.ASHEN_LIMESTONE, ModBlocks.DEEP_GRANITE, ModBlocks.CRYSTAL_GROWTH, ModBlocks.SOLAR_IRIS,
+            ModBlocks.VOID_EYE_PLANT);
+        shelf("armor", "bronze", ModItems.BRONZE_HELMET, ModItems.BRONZE_CHESTPLATE,
+            ModItems.BRONZE_LEGGINGS, ModItems.BRONZE_BOOTS);
+        shelf("armor", "alloy", ModItems.NETHERITE_TITANIUM_HELMET, ModItems.NETHERITE_TITANIUM_CHESTPLATE,
+            ModItems.NETHERITE_TITANIUM_LEGGINGS, ModItems.NETHERITE_TITANIUM_BOOTS);
+        shelf("armor", "workwear", CityGear.HELMET, CityGear.BOOTS, CityGear.CROWN);
+    }
+
+    private void shelf(String chapter, String group, ItemConvertible... items) {
+        for (var value : items) {
+            Item item = value.asItem();
+            var id = Registries.ITEM.getId(item).getPath();
+            var stack = new ItemStack(item);
+            var article = new Entry(id, stack.getName().getString(), stack, tr("entry." + id));
+            articles.put(item, article);
+            groups.put(item, group);
+            sections.put(item, chapter);
+            chapters.get(chapter).add(article);
+        }
+    }
+
+    String group(String chapter, Entry e) {
+        Item item = e.icon.getItem();
+        return switch (chapter) {
+            case SOLAR -> powers.get(item) == e ? "powers" : "guide";
+            case RECIPES -> sections.getOrDefault(item, "items");
+            default -> groups.get(item);
+        };
+    }
+
+    private void chapter(String id, ItemConvertible icon) {
+        chapters.put(id, new ArrayList<>());
+        chapters.get(HOME).add(new Entry(id, tr("chapter." + id), new ItemStack(icon), ""));
+    }
+
+    private void topic(String chapter, String id, ItemConvertible icon) {
+        chapters.get(chapter).add(new Entry(id, tr("topic." + id), new ItemStack(icon), tr("text." + id)));
+    }
+
+    private void solarChapters() {
+        var list = chapters.get(SOLAR);
+        for (var section : SolarInfusionGuideScreen.SECTIONS) {
+            String id = section.titleKey().substring(section.titleKey().lastIndexOf('.') + 1);
+            String body = solar(section.contentKey(), SolarAwakening.LEVEL_COST);
+            if (id.equals("crafting")) body += "\n\n" + tr("anvil");
+            if (id.equals("event_altar")) body += "\n\n" + tr("text.altar");
+            list.add(new Entry(id, solar(section.titleKey()), new ItemStack(switch (id) {
+                case "event_altar" -> Items.RESPAWN_ANCHOR;
+                case "crafting" -> Items.ANVIL;
+                case "indicator" -> Items.CLOCK;
+                case "awakening" -> Items.TRIDENT;
+                case "infusion" -> Items.DIAMOND_SWORD;
+                case "crystal" -> Items.AMETHYST_SHARD;
+                case "cooldowns" -> Items.REPEATER;
+                default -> ModItems.SOLAR_CRYSTAL;
+            }), body));
+        }
+        var crystal = new ItemStack(ModItems.SOLAR_CRYSTAL);
+        for (var ability : SolarInfusionGuideScreen.ABILITIES) {
+            String body = solar(ability.contentKey());
+            var entry = new Entry(ability.titleKey(), solar(ability.titleKey()), ability.icon(), body);
+            powers.put(ability.icon().getItem(), entry);
+            infused.put(ability.icon().getItem(), SolarInfusionSystem.infuseSword(ability.icon(), crystal));
+            list.add(entry);
+        }
+    }
+}

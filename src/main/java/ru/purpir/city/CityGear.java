@@ -33,6 +33,11 @@ import ru.purpir.screen.BagScreenHandler;
 import java.util.*;
 
 public final class CityGear {
+    public static final Map<Item, Item> FOUNDRY_RECIPES = Map.of(
+        Items.RAW_IRON, Items.IRON_INGOT, Items.RAW_GOLD, Items.GOLD_INGOT,
+        Items.RAW_COPPER, Items.COPPER_INGOT, ModItems.RAW_VACUUMITE, ModItems.VACUUMITE_INGOT);
+    public static final int FOUNDRY_YIELD = 2;
+
     private static final List<Item> ITEMS=new ArrayList<>();
     private static final ComponentType<Boolean> WIDE=Registry.register(Registries.DATA_COMPONENT_TYPE,
         Identifier.of("caveborn","wide_mining"),ComponentType.<Boolean>builder().codec(Codec.BOOL).packetCodec(PacketCodecs.BOOLEAN).build());

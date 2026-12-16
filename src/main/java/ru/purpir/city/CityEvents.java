@@ -153,11 +153,10 @@ final class CityEvents {
             case CRUSHER -> {
                 if(!active) { tell(p,"power_needed",Text.translatable(d.key())); return; }
                 Item raw=p.getMainHandStack().getItem();
-                Item out=raw==Items.RAW_IRON?Items.IRON_INGOT:raw==Items.RAW_GOLD?Items.GOLD_INGOT:
-                    raw==Items.RAW_COPPER?Items.COPPER_INGOT:raw==ModItems.RAW_VACUUMITE?ModItems.VACUUMITE_INGOT:null;
+                Item out=FOUNDRY_RECIPES.get(raw);
                 if(out==null) { tell(p,"ore"); return; }
                 pay(p,raw,1);
-                var result=new ItemEntity(w,pos.getX()+1.5,pos.getY()+.2,pos.getZ()+.5,new ItemStack(out,2));
+                var result=new ItemEntity(w,pos.getX()+1.5,pos.getY()+.2,pos.getZ()+.5,new ItemStack(out,FOUNDRY_YIELD));
                 result.setPickupDelay(140);
                 result.setVelocity(.35,0,0);
                 w.spawnEntity(result);

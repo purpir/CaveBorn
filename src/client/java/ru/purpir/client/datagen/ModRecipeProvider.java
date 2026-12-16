@@ -298,8 +298,8 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                     .criterion(hasItem(ModItems.FIBER), conditionsFromItem(ModItems.FIBER))
                     .offerTo(exporter);
 
-                // Solar Infusion Guide
-                createShaped(RecipeCategory.MISC, ModItems.SOLAR_INFUSION_GUIDE)
+                // Replacement for the original guide
+                createShaped(RecipeCategory.MISC, ModItems.BESTIARY)
                     .pattern("PSP")
                     .pattern("ABA")
                     .pattern("PPP")

@@ -17,6 +17,7 @@ b862844f743378eed476e858a61a0bcb4df8475f assets/caveborn/blockstates/titanium_tr
 5cd246ed2d2a0d43a6825af5d91e014d411392ac assets/caveborn/blockstates/vacuumite_ore.json
 c49d49a63f3fd1a8748e7753551cf19fdf43f928 assets/caveborn/items/ashen_limestone.json
 e32f8636ef4678616351bb77b9d89e2ef12953b7 assets/caveborn/items/bag.json
+63583c41560ebd5b2b0c1e81ccfdff67b8ee3da8 assets/caveborn/items/bestiary.json
 974da99d3cbc21b7eeb927241522b87fcb7284f1 assets/caveborn/items/bronze_axe.json
 7ae08f4883671431918fb462a6531242e265dd55 assets/caveborn/items/bronze_block.json
 5f09501fc173395b0bbbfb29154e853fade39054 assets/caveborn/items/bronze_boots.json
@@ -95,6 +96,7 @@ ed53ef3cc3e21a963af823770b51d8a22bf7663a assets/caveborn/models/block/titanium_t
 70d9719b41d4884309d056524c9c07527f1239f5 assets/caveborn/models/block/vacuumite_block.json
 f197f97cb27bd217c8f9349a184fd545e52355d0 assets/caveborn/models/block/vacuumite_ore.json
 be7b78529dd14a5622e8abd5126172b613ef1df1 assets/caveborn/models/item/bag.json
+8d48db9ed07ba0529d41be61f35793d8bae80396 assets/caveborn/models/item/bestiary.json
 d465bc655f23317b32b8975c83311dba6bc4a4db assets/caveborn/models/item/bronze_axe.json
 99f6308e044ad356fb3699c45f3a21be7ad064a4 assets/caveborn/models/item/bronze_boots.json
 f959d28cbaf84f1435dbb080a8b5da5e7960dc14 assets/caveborn/models/item/bronze_chestplate.json
