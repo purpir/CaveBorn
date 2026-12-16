@@ -15,6 +15,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
+import ru.purpir.component.ModComponents;
+import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionContentRegistry;
 import ru.purpir.enchantment.SolarInfusionSystem;
 
@@ -233,12 +235,25 @@ public class ModItems {
                             SolarInfusionSystem.canInfuse(baseStack, crystal)) {
                             ItemStack infusedStack = SolarInfusionSystem.infuseSword(baseStack, crystal);
                             if (!infusedStack.isEmpty()) {
-                                entries.add(infusedStack);
+                                addInfusedVariants(entries, infusedStack);
                             }
                         }
                     }
                 })
                 .build());
+    }
+
+    private static void addInfusedVariants(ItemGroup.Entries entries, ItemStack infusedStack) {
+        entries.add(infusedStack);
+        if (!SolarAwakening.supports(infusedStack)) {
+            return;
+        }
+
+        for (int rank = 1; rank <= SolarAwakening.MAX_RANK; rank++) {
+            ItemStack awakened = infusedStack.copy();
+            awakened.set(ModComponents.SOLAR_AWAKENING, rank);
+            entries.add(awakened);
+        }
     }
 
     private static ItemStack createInfusedStack(ItemStack stack) {
