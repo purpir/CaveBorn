@@ -1,0 +1,18 @@
+{
+  "last_shift": {
+    "sounds": [
+      {
+        "name": "caveborn:last_shift",
+        "stream": true
+      }
+    ]
+  },
+  "generator_alarm": {
+    "sounds": [
+      {
+        "name": "caveborn:generator_alarm",
+        "stream": false
+      }
+    ]
+  }
+}

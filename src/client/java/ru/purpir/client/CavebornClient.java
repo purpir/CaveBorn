@@ -27,6 +27,7 @@ import ru.purpir.client.render.LaserTransmitterRenderer;
 import ru.purpir.client.render.SolarBurnOverlay;
 import ru.purpir.client.render.SolarPointsHud;
 import ru.purpir.client.screen.BagScreen;
+import ru.purpir.client.screen.CityMapScreen;
 import ru.purpir.client.screen.CrusherScreen;
 import ru.purpir.client.screen.AutoSpawnerScreen;
 import ru.purpir.client.screen.AutoSpawnerStorageScreen;
@@ -48,6 +49,7 @@ public class CavebornClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ru.purpir.client.city.CityRenderer.register();
         // Регистрируем свой TintSource для блоков
         TintSourceTypes.ID_MAPPER.put(
             Identifier.of(Caveborn.MOD_ID, "block"),
@@ -59,6 +61,12 @@ public class CavebornClient implements ClientModInitializer {
         
         // Регистрируем тултип для солнечной инфузии
         SolarInfusionTooltip.register();
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            if (ru.purpir.city.CityGear.isCityItem(stack)) {
+                lines.add(net.minecraft.text.Text.translatable(stack.getItem().getTranslationKey()+".tip")
+                    .formatted(net.minecraft.util.Formatting.AQUA));
+            }
+        });
         SolarPointsHud.register();
         SolarBurnOverlay.register();
         if (MinecartTransportHandler.ENABLED) {
@@ -67,6 +75,8 @@ public class CavebornClient implements ClientModInitializer {
         SceneFadeOverlay.register();
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.SolarPointsPayload.ID,
             (payload, context) -> SolarPointsClientState.setPoints(payload.points()));
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenCityMapPayload.ID,
+            (payload, context) -> context.client().setScreen(new CityMapScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenAltarScreenPayload.ID,
             (payload, context) -> context.client().setScreen(new EventAltarScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.AltarScenePayload.ID,

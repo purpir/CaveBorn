@@ -1,0 +1,7 @@
+{
+  "type": "caveborn:miners_city",
+  "biomes": "#minecraft:is_overworld",
+  "step": "underground_decoration",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

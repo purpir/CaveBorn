@@ -6,7 +6,11 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import ru.purpir.Caveborn;
+import ru.purpir.city.CityPlan.District;
+
+import java.util.List;
 
 public class ModPackets {
     
@@ -20,6 +24,26 @@ public class ModPackets {
     public static final Identifier MINECART_SPEED_CONTROL = Identifier.of(Caveborn.MOD_ID, "minecart_speed_control");
     public static final Identifier MINECART_CHAINS = Identifier.of(Caveborn.MOD_ID, "minecart_chains");
     
+    /** One snapshot per interaction. Positions and masks share District declaration order. */
+    public record OpenCityMapPayload(List<BlockPos> sites, int powered, int defeated) implements CustomPayload {
+        public static final Id<OpenCityMapPayload> ID = new Id<>(Identifier.of(Caveborn.MOD_ID, "open_city_map"));
+        public static final PacketCodec<RegistryByteBuf, OpenCityMapPayload> CODEC = PacketCodec.tuple(
+            BlockPos.PACKET_CODEC.collect(PacketCodecs.toList(District.values().length)), OpenCityMapPayload::sites,
+            PacketCodecs.VAR_INT, OpenCityMapPayload::powered,
+            PacketCodecs.VAR_INT, OpenCityMapPayload::defeated,
+            OpenCityMapPayload::new);
+
+        public OpenCityMapPayload {
+            if (sites.size() != District.values().length) throw new IllegalArgumentException("Invalid city map size");
+            sites = List.copyOf(sites);
+        }
+
+        public BlockPos at(District district) { return sites.get(district.ordinal()); }
+        public boolean powered(District district) { return (powered & (1 << district.ordinal())) != 0; }
+        public boolean defeated(District district) { return (defeated & (1 << district.ordinal())) != 0; }
+        @Override public Id<OpenCityMapPayload> getId() { return ID; }
+    }
+
     public record OpenAltarScreenPayload(String data) implements CustomPayload {
         public static final Id<OpenAltarScreenPayload> ID = new Id<>(OPEN_ALTAR_SCREEN);
         public static final PacketCodec<RegistryByteBuf, OpenAltarScreenPayload> CODEC = PacketCodec.tuple(
@@ -138,6 +162,7 @@ public class ModPackets {
     }
     
     public static void registerServer() {
+        PayloadTypeRegistry.playS2C().register(OpenCityMapPayload.ID, OpenCityMapPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenAltarScreenPayload.ID, OpenAltarScreenPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SubmitAltarTaskPayload.ID, SubmitAltarTaskPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(AltarActionPayload.ID, AltarActionPayload.CODEC);

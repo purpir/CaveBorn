@@ -90,7 +90,8 @@ public class LockedMinerCrateBlock extends BlockWithEntity {
 
         if (!world.isClient()) {
             if (!player.isCreative()) {
-                keyStack.decrement(1);
+                if (keyStack.isOf(ru.purpir.city.CityGear.PICK)) keyStack.damage(1, player);
+                else keyStack.decrement(1);
             }
             world.setBlockState(pos, state.with(LOCKED, false), Block.NOTIFY_ALL);
             crate.fillRewardInventory();
@@ -120,12 +121,12 @@ public class LockedMinerCrateBlock extends BlockWithEntity {
 
     private ItemStack findKey(PlayerEntity player) {
         ItemStack mainHand = player.getMainHandStack();
-        if (mainHand.isOf(ModItems.RUSTED_MINER_KEY)) {
+        if (mainHand.isOf(ModItems.RUSTED_MINER_KEY) || mainHand.isOf(ru.purpir.city.CityGear.PICK)) {
             return mainHand;
         }
 
         ItemStack offHand = player.getOffHandStack();
-        if (offHand.isOf(ModItems.RUSTED_MINER_KEY)) {
+        if (offHand.isOf(ModItems.RUSTED_MINER_KEY) || offHand.isOf(ru.purpir.city.CityGear.PICK)) {
             return offHand;
         }
 

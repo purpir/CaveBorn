@@ -1,0 +1,25 @@
+// Use a disposable game directory separate from the development profile.
+allprojects {
+    plugins.withId('fabric-loom') {
+        loom.runs.named('client') { runDir 'build/city/run' }
+    }
+    afterEvaluate {
+        def testClasses = file('build/city/classes')
+        def compileTest = tasks.register('compileCityLab', JavaCompile) {
+            dependsOn tasks.named('clientClasses')
+            classpath = sourceSets.client.runtimeClasspath
+            source file('tools/miners_city/test')
+            destinationDirectory = testClasses
+            doLast {
+                copy { from file('tools/miners_city/test/fabric.mod.json'); into testClasses }
+            }
+        }
+        tasks.named('runClient') {
+            dependsOn compileTest
+            classpath += files(testClasses)
+            workingDir = file('build/city/run')
+            jvmArgs '-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer'
+            args '--width','1360','--height','820','--gameDir',file('build/city/run').absolutePath
+        }
+    }
+}

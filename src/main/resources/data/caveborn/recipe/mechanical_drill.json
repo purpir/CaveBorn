@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " BT",
+    "ICT",
+    "II "
+  ],
+  "key": {
+    "B": "caveborn:engineer_blueprint",
+    "C": "caveborn:drill_core",
+    "I": "minecraft:iron_ingot",
+    "T": "caveborn:titanium_ingot"
+  },
+  "result": {
+    "id": "caveborn:mechanical_drill"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "structures": [ { "structure": "caveborn:miners_city", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 68,
+    "separation": 28,
+    "salt": 37105692
+  }
+}

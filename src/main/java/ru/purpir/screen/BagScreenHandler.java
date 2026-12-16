@@ -10,6 +10,7 @@ import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.util.collection.DefaultedList;
 import ru.purpir.item.ModItems;
+import ru.purpir.city.CityGear;
 
 public class BagScreenHandler extends ScreenHandler {
     private final SimpleInventory inventory;
@@ -107,7 +108,7 @@ public class BagScreenHandler extends ScreenHandler {
 
     @Override
     public boolean canUse(PlayerEntity player) {
-        return true;
+        return player.getMainHandStack() == bagStack || player.getOffHandStack() == bagStack;
     }
 
     private class BagSlot extends Slot {
@@ -117,7 +118,8 @@ public class BagScreenHandler extends ScreenHandler {
 
         @Override
         public boolean canInsert(ItemStack stack) {
-            return !stack.isOf(ModItems.BAG);
+            return !stack.isOf(ModItems.BAG) && !stack.isOf(CityGear.PACK)
+                && (!bagStack.isOf(CityGear.PACK) || CityGear.mineral(stack));
         }
     }
 }
