@@ -38,6 +38,8 @@ final class CityEvents {
     private static final long REPAIRED=1L<<8, RESTORED=1L<<9, VAULT_OPEN=1L<<10, CLAIMED=1L<<11,
         SOCKET=1L<<12, ALL_SEALS=7*SOCKET, DEAD=1L<<16, PATROL=1L<<20, AWAKENED=1L<<30;
     private static final long FIRST_BRIDGE=1L<<40, ALL_BRIDGES=63*FIRST_BRIDGE;
+    private static final long MINE_SEALED=1L<<46, FIRST_GRILLE=1L<<47, PILLAR_REPAIRED=1L<<53;
+    private static final List<District> GRILLES=List.of(FOUNDRY,WAREHOUSE,BARRACKS,LAB,POWER,HALL);
     private static final AttachmentType<Map<String,Long>> LEDGER=AttachmentRegistry.create(
         Identifier.of("caveborn","miners_cities"),b->b.persistent(Codec.unboundedMap(Codec.STRING,Codec.LONG)));
     private static final AttachmentType<Long> MUSIC_TIME=AttachmentRegistry.create(Identifier.of("caveborn","city_music"));
@@ -365,12 +367,84 @@ final class CityEvents {
         return updated;
     }
 
+    // Only migrate an intact old window. Never clear a player's replacement blocks.
+    private static void moveWindow(ServerWorld world,BlockPos center) {
+        for(int x=-2;x<=2;x++) for(int y=-11;y<=-9;y++) {
+            BlockPos old=center.add(x,y,19);
+            boolean opening=x==0 && y<-9;
+            if(!opening && !world.getBlockState(old).isOf(Blocks.GLASS)) return;
+            for(int z=opening?0:1;z<=2;z++) {
+                var state=world.getBlockState(old.south(z));
+                if(!state.isAir() && !state.isOf(Blocks.WATER)) return;
+            }
+        }
+        for(int x=-2;x<=2;x++) for(int y=-11;y<=-9;y++)
+            world.setBlockState(center.add(x,y,21),CityBuilder.tunnelEntrance(x,y),Block.NOTIFY_LISTENERS);
+        for(BlockPos pos:BlockPos.iterate(center.add(-2,-11,19),center.add(2,-9,20)))
+            world.setBlockState(pos,Blocks.AIR.getDefaultState(),Block.NOTIFY_ALL);
+    }
+
+    // The first window migration left the bottom three rows of the pillar hollow.
+    // Check the original backing and leave any player-placed blocks alone.
+    private static void repairPillar(ServerWorld world,BlockPos center) {
+        if(!world.getBlockState(center.add(0,-11,21)).isOf(Blocks.WAXED_OXIDIZED_COPPER_DOOR)) return;
+        BlockPos face=center.add(0,-10,19);
+        for(BlockPos pos:BlockPos.iterate(face.add(-1,-1,0),face.add(1,1,0))) {
+            if(!world.isAir(pos) || !world.getBlockState(pos.north()).isOf(Blocks.DEEPSLATE_BRICKS)) continue;
+            Block block=pos.equals(face)?CityBuilder.pillarOre(center.getX(),center.getZ()+18):Blocks.DEEPSLATE_BRICKS;
+            world.setBlockState(pos,block.getDefaultState(),Block.NOTIFY_ALL);
+        }
+    }
+
+    private static void sealLake(ServerWorld world,BlockPos center) {
+        for(BlockPos pos:BlockPos.iterate(center.add(19,-2,-20),center.add(20,-2,-15))) {
+            var state=world.getBlockState(pos);
+            if((state.isAir() || state.isOf(Blocks.WATER)) && world.getBlockState(pos.up()).isOf(Blocks.WATER))
+                world.setBlockState(pos,Blocks.DEEPSLATE.getDefaultState(),Block.NOTIFY_ALL);
+        }
+    }
+
+    private static long repairCity(ServerWorld world,CityPlan plan,long state) {
+        long updated=state;
+        if((state&MINE_SEALED)==0 && live(world,plan.center.add(0,0,21)) && live(world,plan.center.add(20,0,-20))) {
+            moveWindow(world,plan.center);
+            sealLake(world,plan.center);
+            updated|=MINE_SEALED;
+        }
+        if((updated&MINE_SEALED)!=0 && (updated&PILLAR_REPAIRED)==0 && live(world,plan.center.add(0,0,19))) {
+            Box face=new Box(plan.center.add(-1,-11,19)).stretch(2,2,0);
+            if(world.getEntitiesByClass(LivingEntity.class,face,e->!e.isSpectator()).isEmpty()) {
+                repairPillar(world,plan.center);
+                updated|=PILLAR_REPAIRED;
+            }
+        }
+        for(int i=0;i<GRILLES.size();i++) {
+            long bit=FIRST_GRILLE<<i;
+            if((state&bit)!=0) continue;
+            District d=GRILLES.get(i);
+            BlockPos at=plan.at(d);
+            BlockPos start=d==HALL?at.add(-11,1,6):at.add(12,1,-2);
+            BlockPos end=d==HALL?at.add(11,6,6):at.add(12,5,2);
+            if(!world.isRegionLoaded(start.add(-1,0,-1),end.add(1,0,1))) continue;
+            for(BlockPos pos:BlockPos.iterate(start,end)) {
+                var bars=world.getBlockState(pos);
+                if(!bars.isOf(Blocks.IRON_BARS)) continue;
+                var connected=Block.postProcessState(bars,world,pos);
+                if(bars!=connected) world.setBlockState(pos,connected,Block.NOTIFY_LISTENERS);
+            }
+            updated|=bit;
+        }
+        if(updated!=state) save(world,plan,updated);
+        return updated;
+    }
+
     private static void update(ServerWorld w,ServerPlayerEntity player,CityPlan plan,District d,long state) {
         BlockPos at=plan.at(d);
         boolean active=power(state,d), restored=(state&RESTORED)!=0;
         if(d==FOUNDRY && active) conveyor(w,at);
         if(w.getTime()%20!=0) return;
         state = reconnectBridges(w,plan,state);
+        state = repairCity(w,plan,state);
         if(!player.isSpectator() && at.isWithinDistance(player.getBlockPos(),21) && !restored)
             patrol(w,plan,d,at,state);
         if(restored && !player.isSpectator()) {

@@ -3,6 +3,7 @@ package ru.purpir.city;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.SignText;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.block.enums.RailShape;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
@@ -46,10 +47,12 @@ final class CityBuilder {
         if (clip.contains(ox+x,oy+y,oz+z)) world.setBlockState(cursor.set(ox+x,oy+y,oz+z),state,Block.NOTIFY_LISTENERS);
     }
     private void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
+        fill(x,y,z,X,Y,Z,b.getDefaultState());
+    }
+    private void fill(int x,int y,int z,int X,int Y,int Z,BlockState state) {
         int left=Math.max(x+ox,clip.getMinX()), right=Math.min(X+ox,clip.getMaxX());
         int back=Math.max(z+oz,clip.getMinZ()), front=Math.min(Z+oz,clip.getMaxZ());
         if (left>right || back>front) return;
-        BlockState state=b.getDefaultState();
         for(int i=left;i<=right;i++) for(int k=back;k<=front;k++) for(int j=y+oy;j<=Y+oy;j++)
             world.setBlockState(cursor.set(i,j,k),state,Block.NOTIFY_LISTENERS);
     }
@@ -415,7 +418,7 @@ final class CityBuilder {
     private void floodedTunnel() {
         int end=plan.pitch-8;
         fill(-3,-13,20,3,-7,end,TUFF_BRICKS);
-        fill(-2,-11,20,2,-9,end-1,WATER);
+        fill(-2,-11,22,2,-9,end-1,WATER);
         for(int z=24;z<end-2;z+=7) {
             for(int s:new int[]{-2,2}) fill(s,-11,z,s,-9,z,DARK_OAK_LOG);
             fill(-2,-8,z,2,-8,z,DARK_OAK_LOG);
@@ -424,22 +427,33 @@ final class CityBuilder {
         put(0,-11,end-1,ModBlocks.LOCKED_MINER_CRATE);
     }
 
+    // The glass sits flush with the south wall. The door retains water even when open.
+    static BlockState tunnelEntrance(int x,int y) {
+        if(x!=0 || y==-9) return GLASS.getDefaultState();
+        return WAXED_OXIDIZED_COPPER_DOOR.getDefaultState().with(DoorBlock.FACING,Direction.SOUTH)
+            .with(DoorBlock.HALF,y==-11?DoubleBlockHalf.LOWER:DoubleBlockHalf.UPPER);
+    }
+
+    static Block pillarOre(int worldX,int worldZ) {
+        return noiseAt(worldX,worldZ)%2==0?ModBlocks.VACUUMITE_ORE:ModBlocks.DEEPSLATE_TITANIUM_ORE;
+    }
+
     private void mine() {
         fill(-21,-14,-21,21,-12,21,DEEPSLATE);
         rim(-21,-12,-21,21,-2,21,TUFF);
         fill(-20,-11,-20,20,-2,20,AIR);
+        // Only the north-east corner overlaps the lake. Preserve headroom elsewhere.
+        fill(19,-2,-20,20,-2,-15,DEEPSLATE);
         for(int x=-18;x<=18;x+=9) for(int z=-18;z<=18;z+=9) {
             if(Math.abs(x)<12 && Math.abs(z)<12) continue;
-            fill(x-1,-11,z-1,x+1,-1,z+1,DEEPSLATE_BRICKS);
+            fill(x-1,-11,z-1,x+1,-2,z+1,DEEPSLATE_BRICKS);
             fill(x-1,-8,z-1,x+1,-8,z+1,TEAL);
             put(x,-7,z+1,SHROOMLIGHT);
-            put(x,-10,z+1,noise(x,z)%2==0?ModBlocks.VACUUMITE_ORE:ModBlocks.DEEPSLATE_TITANIUM_ORE);
+            put(x,-10,z+1,pillarOre(ox+x,oz+z));
         }
         fill(-20,-12,12,20,-12,16,WATER);
         fill(-2,-12,11,2,-12,17,WOOD);
-        fill(-2,-11,20,2,-9,21,WATER);
-        fill(-2,-11,19,2,-9,19,GLASS);
-        fill(0,-11,19,0,-10,19,AIR);
+        for(int x=-2;x<=2;x++) for(int y=-11;y<=-9;y++) put(x,y,21,tunnelEntrance(x,y));
         put(0,-11,8,CityNode.SUMMON.block);
         put(-7,-11,5,CityNode.LIFT.block);
         for(int x:new int[]{-5,5}) for(int z:new int[]{-10,10}) {
@@ -522,7 +536,8 @@ final class CityBuilder {
         sign(4,1,12,Text.literal("— ◆ —"), Text.translatable(d.key()), Text.literal("— ◆ —"));
         if (d.boss()!=null) put(0,1,8,d==HALL?CityNode.GATE.block:CityNode.SUMMON.block);
         if(d!=HALL && d!=STATION && d!=HOUSING) {
-            fill(12,1,-2,12,5,2,IRON_BARS);
+            // Both ends meet solid walls, even when the opening crosses a chunk boundary.
+            fill(12,1,-2,12,5,2,IRON_BARS.getDefaultState().with(Properties.NORTH,true).with(Properties.SOUTH,true));
             put(11,1,1,CityNode.DOOR.block);
         }
     }
@@ -557,7 +572,7 @@ final class CityBuilder {
                 fill(-12,1,-2,-12,5,2,WALL);
                 fill(12,1,-2,12,5,2,WALL);
                 fill(-2,1,-10,2,5,-10,WALL);
-                fill(-11,1,6,11,6,6,IRON_BARS);
+                fill(-11,1,6,11,6,6,IRON_BARS.getDefaultState().with(Properties.WEST,true).with(Properties.EAST,true));
                 for(int k=-1;k<=1;k++) {
                     put(k*2,1,9,CityNode.SOCKET.block);
                     put(k*2,0,9,WAXED_COPPER_BULB);

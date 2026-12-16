@@ -17,12 +17,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class CityRenderer extends MobEntityRenderer<CityMob, CityRenderer.Pose, CityRenderer.Rig> {
-    private static final Identifier SKIN = Identifier.of("caveborn","textures/entity/miners_city.png");
+    static final Identifier SKIN = Identifier.of("caveborn","textures/entity/miners_city.png");
+    static ModelPartBuilder material(ModelPartBuilder builder,int index) {
+        return builder.uv((index%8)*128+1,(index/8)*64+1);
+    }
     private record Joint(float[] pivot, float[][] boxes) {}
     private static class Library extends HashMap<String, Map<String,Joint>> {}
     private final float scale;
 
     public static void register() {
+        MinerHeadgear.register();
         Library library;
         try (var file = new InputStreamReader(Objects.requireNonNull(CityRenderer.class.getResourceAsStream(
                 "/assets/caveborn/miners_city.json")), StandardCharsets.UTF_8)) {
@@ -68,7 +72,7 @@ public final class CityRenderer extends MobEntityRenderer<CityMob, CityRenderer.
                 var b = ModelPartBuilder.create();
                 for (float[] box : part.boxes) {
                     int mat=(int) box[6];
-                    b.uv((mat%8)*128+1,(mat/8)*64+1).cuboid(box[0],box[1],box[2],box[3],box[4],box[5]);
+                    material(b,mat).cuboid(box[0],box[1],box[2],box[3],box[4],box[5]);
                 }
                 float[] p=part.pivot;
                 data.getRoot().addChild(name,b,ModelTransform.origin(p[0],p[1],p[2]));

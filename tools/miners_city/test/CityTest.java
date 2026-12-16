@@ -36,6 +36,7 @@ public class CityTest implements FabricClientGameTest {
     ServerWorld w;
     ServerPlayerEntity p;
     CityPlan plan;
+    java.util.UUID pillarOccupantId;
     void check(boolean ok,String name) {
         System.out.println("LAB "+(ok?"PASS ":"FAIL ")+name);
         if (!ok) throw new AssertionError(name);
@@ -63,6 +64,58 @@ public class CityTest implements FabricClientGameTest {
 
     private BlockPos legacyFence() {
         return plan.center.add(plan.pitch/2,1,-4);
+    }
+
+    private void checkMineAndBars() {
+        int broken=0;
+        for(var district:new CityPlan.District[]{POWER,LAB,FOUNDRY,WAREHOUSE,BARRACKS,HALL}) {
+            boolean hall=district==HALL;
+            int width=hall?11:2;
+            for(int i=-width;i<=width;i++) for(int y=1;y<=(hall?6:5);y++) {
+                var pos=plan.at(district).add(hall?i:12,y,hall?6:i);
+                var state=w.getBlockState(pos);
+                if(!state.isOf(Blocks.IRON_BARS) || !state.get(hall?Properties.WEST:Properties.NORTH)
+                    || !state.get(hall?Properties.EAST:Properties.SOUTH)) broken++;
+            }
+        }
+        check(broken==0,"connected hall and five district grilles, broken "+broken);
+        for(int x=19;x<=20;x++) for(int z=-20;z<=-15;z++) {
+            BlockPos bed=plan.center.add(x,-2,z);
+            if(!w.getBlockState(bed).isSolidBlock(w,bed) || !w.getBlockState(bed.up()).isOf(Blocks.WATER)) broken++;
+        }
+        check(broken==0,"lake above mine has continuous bed");
+        for(int x=-2;x<=2;x++) for(int y=-11;y<=-9;y++) {
+            BlockPos pos=plan.center.add(x,y,21);
+            var expected=x==0 && y<-9?Blocks.WAXED_OXIDIZED_COPPER_DOOR:Blocks.GLASS;
+            Block support=Math.abs(x)==2?Blocks.AIR:Blocks.DEEPSLATE_BRICKS;
+            if(x==0 && y==-10) support=CityBuilder.pillarOre(plan.center.getX(),plan.center.getZ()+18);
+            if(!w.isAir(pos.north()) || !w.getBlockState(pos.north(2)).isOf(support) || !w.getBlockState(pos).isOf(expected)
+                || !w.getBlockState(pos.south()).isOf(Blocks.WATER))
+                throw new AssertionError("Unexpected tunnel section at "+pos+": "+w.getBlockState(pos.north(2))
+                    +" "+w.getBlockState(pos.north())+" "+w.getBlockState(pos)+" "+w.getBlockState(pos.south()));
+        }
+        BlockPos door=plan.center.add(0,-11,21);
+        check(w.getBlockState(door).get(Properties.DOUBLE_BLOCK_HALF)==net.minecraft.block.enums.DoubleBlockHalf.LOWER
+            && w.getBlockState(door.up()).get(Properties.DOUBLE_BLOCK_HALF)==net.minecraft.block.enums.DoubleBlockHalf.UPPER,
+            "intact 3x3 pillar face, dry walkway, recessed window and flooded passage");
+    }
+
+    private void simulateOldMineAndBars() {
+        int flags=Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
+        for(int x=-2;x<=2;x++) for(int y=-11;y<=-9;y++) {
+            BlockPos old=plan.center.add(x,y,19);
+            w.setBlockState(old,(x==0 && y<-9?Blocks.WATER:Blocks.GLASS).getDefaultState(),flags);
+            for(int z=1;z<=2;z++) w.setBlockState(old.south(z),Blocks.WATER.getDefaultState(),flags);
+        }
+        // Keep the recess occupied through the first migration, then exercise a city
+        // whose window has already moved but whose support is still missing.
+        var pillarOccupant=EntityType.MANNEQUIN.create(w,SpawnReason.COMMAND);
+        pillarOccupant.setPosition(plan.center.add(0,-11,19).toBottomCenterPos());
+        pillarOccupantId=pillarOccupant.getUuid();
+        check(w.spawnEntity(pillarOccupant),"occupy old window");
+        w.setBlockState(plan.center.add(20,-2,-16),Blocks.AIR.getDefaultState(),flags);
+        w.setBlockState(plan.at(HALL).add(0,2,6),Blocks.IRON_BARS.getDefaultState(),flags);
+        w.setBlockState(plan.at(LAB).add(12,2,0),Blocks.IRON_BARS.getDefaultState(),flags);
     }
 
     private void simulateOldBridge() {
@@ -492,11 +545,34 @@ public class CityTest implements FabricClientGameTest {
                 checkCityTerrain();
                 checkRuins();
                 checkCamps();
+                checkMineAndBars();
+                simulateOldMineAndBars();
                 simulateOldBridge();
                 go(plan.center.add(0,1,-11));
             });
             c.waitTicks(120);
-            server.runOnServer(s->checkOldBridge());
+            server.runOnServer(s->{
+                check(w.isAir(plan.center.add(0,-11,19))
+                    && w.getBlockState(plan.center.add(0,-11,21)).isOf(Blocks.WAXED_OXIDIZED_COPPER_DOOR),
+                    "moved window, occupied pillar repair deferred");
+                // The mine chunk can reload while the player travels to the city.
+                w.getEntity(pillarOccupantId).discard();
+            });
+            c.waitTicks(40);
+            server.runOnServer(s->{
+                check(w.getEntity(pillarOccupantId)==null,"old window vacated");
+                checkOldBridge();
+                checkMineAndBars();
+                BlockPos door=plan.center.add(0,-11,21);
+                ((net.minecraft.block.DoorBlock)Blocks.WAXED_OXIDIZED_COPPER_DOOR).setOpen(p,w,w.getBlockState(door),door,true);
+                check(w.getBlockState(door.up()).get(Properties.OPEN),"tunnel door opens");
+            });
+            c.waitTicks(25);
+            server.runOnServer(s->{
+                BlockPos door=plan.center.add(0,-11,21);
+                check(w.isAir(door.north()) && w.isAir(door.north().up()),"open door retains water");
+                ((net.minecraft.block.DoorBlock)Blocks.WAXED_OXIDIZED_COPPER_DOOR).setOpen(p,w,w.getBlockState(door),door,false);
+            });
             System.out.println("LAB IMAGE "+c.takeScreenshot("plaza"));
             server.runOnServer(s->checkEggs());
             checkEggTabs(c);
@@ -620,6 +696,9 @@ public class CityTest implements FabricClientGameTest {
             c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(39);mc.player.setPitch(10);});
             c.waitTicks(40);
             System.out.println("LAB IMAGE "+c.takeScreenshot("restored"));
+            server.runOnServer(s->go(plan.center.add(4,-11,20)));
+            ruinPhoto(c,96,0,"mine-window");
+            c.runOnClient(mc->mc.options.hudHidden=true);
             server.runOnServer(s->{
                 for(int a=-10;a<11;a++) for(int b=-10;b<0;b++) w.setBlockState(plan.center.add(a,230,b),Blocks.DEEPSLATE_TILES.getDefaultState());
                 go(plan.center.add(0,233,-14));
@@ -635,6 +714,19 @@ public class CityTest implements FabricClientGameTest {
             c.runOnClient(mc->{mc.player.setYaw(0);mc.player.setPitch(7);});
             c.waitTicks(12);
             System.out.println("LAB IMAGE "+c.takeScreenshot("lineup"));
+            server.runOnServer(s->{
+                var base=plan.center.add(6,231,-3);
+                go(base);
+                for(int sign:new int[]{-1,1}) {
+                    var wearer=EntityType.MANNEQUIN.create(w,SpawnReason.COMMAND);
+                    wearer.refreshPositionAndAngles(base.getX()+.5+sign*.52,base.getY(),base.getZ()+2,180,0);
+                    wearer.setBodyYaw(180);
+                    wearer.setHeadYaw(180);
+                    wearer.equipStack(EquipmentSlot.HEAD,new ItemStack(sign<0?CityGear.HELMET:CityGear.CROWN));
+                    w.spawnEntity(wearer);
+                }
+            });
+            ruinPhoto(c,0,1,"miner-headgear");
             server.runOnServer(s->equipment());
             c.waitTicks(25);
             server.runOnServer(s->{
