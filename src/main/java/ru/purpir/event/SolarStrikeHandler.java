@@ -37,9 +37,9 @@ public class SolarStrikeHandler {
                     
                     // Если способность успешно использована, наносим урон прочности
                     if (success && !world.isClient()) {
-                        int durabilityCost = ability instanceof MaceAbility
-                            && MaceAbility.hasInfusedWindCharge(player) ? 50 : 10;
-                        stack.damage(durabilityCost, player, player.getPreferredEquipmentSlot(stack));
+                        if (!(ability instanceof MaceAbility)) {
+                            stack.damage(10, player, player.getPreferredEquipmentSlot(stack));
+                        }
                         if (player instanceof ServerPlayerEntity serverPlayer) {
                             EventAltarHandler.onSolarItemUsed(serverPlayer, stack);
                         }

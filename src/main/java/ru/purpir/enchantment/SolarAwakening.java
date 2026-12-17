@@ -17,7 +17,7 @@ import java.util.Set;
 public final class SolarAwakening {
     public static final int MAX_RANK = 3;
     public static final int LEVEL_COST = 5;
-    private static final Set<Item> SUPPORTED_ITEMS = Set.of(Items.TRIDENT, Items.MACE);
+    private static final Set<Item> SUPPORTED_ITEMS = Set.of(Items.TRIDENT, Items.MACE, Items.WIND_CHARGE);
     private static final EntityAttributeModifier MACE_DAMAGE = new EntityAttributeModifier(
         Identifier.of(Caveborn.MOD_ID, "awakened_mace_damage"), 5.0, EntityAttributeModifier.Operation.ADD_VALUE);
 

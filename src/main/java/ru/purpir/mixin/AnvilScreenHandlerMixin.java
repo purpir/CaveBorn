@@ -2,6 +2,7 @@ package ru.purpir.mixin;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.screen.AnvilScreenHandler;
 import net.minecraft.screen.Property;
 import org.spongepowered.asm.mixin.Final;
@@ -33,6 +34,7 @@ public abstract class AnvilScreenHandlerMixin {
         if (SolarAwakening.supports(leftStack) && SolarAwakening.supports(rightStack)) {
             // Never let vanilla repair consume a mismatched or already maxed pair.
             ItemStack result = SolarAwakening.combine(leftStack, rightStack);
+            this.caveborn$singleItemSolarInfusionResult = result.isOf(Items.WIND_CHARGE);
             handler.getSlot(2).setStack(result);
             this.levelCost.set(result.isEmpty() ? 0 : SolarAwakening.LEVEL_COST);
             this.repairItemUsage = result.isEmpty() ? 0 : 1;
@@ -65,21 +67,15 @@ public abstract class AnvilScreenHandlerMixin {
             player.addExperienceLevels(-this.levelCost.get());
         }
 
+        // Setting either slot recalculates the result and can reset repairItemUsage.
         ItemStack leftStack = handler.getSlot(0).getStack();
-        if (!leftStack.isEmpty()) {
-            leftStack.decrement(1);
-            handler.getSlot(0).setStack(leftStack);
-        }
-
         ItemStack rightStack = handler.getSlot(1).getStack();
-        if (!rightStack.isEmpty()) {
-            rightStack.decrement(this.repairItemUsage);
-            handler.getSlot(1).setStack(rightStack);
-        }
-
-        handler.getSlot(2).setStack(ItemStack.EMPTY);
+        leftStack.decrement(1);
+        rightStack.decrement(1);
+        handler.getSlot(0).setStack(leftStack);
+        handler.getSlot(1).setStack(rightStack);
+        handler.updateResult();
         handler.sendContentUpdates();
-        this.caveborn$singleItemSolarInfusionResult = false;
         ci.cancel();
     }
 }
