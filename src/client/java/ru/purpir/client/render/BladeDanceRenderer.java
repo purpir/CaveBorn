@@ -64,21 +64,34 @@ public final class BladeDanceRenderer {
             var center = player.getLerpedPos(delta).add(0, player.getHeight() * 0.47, 0);
             for (int i = 0; i < blades.size(); i++) {
                 Blade blade = blades.get(i);
-                double angle = (volley ? motion.start() : now) * 0.065 + i * Math.TAU / blades.size();
-                Vec3d pos = center.add(1.28 * Math.cos(angle), 0.14 * Math.sin(angle * 2), 1.28 * Math.sin(angle));
-                float tilt = (float) (0.78 + Math.sin(angle) * 0.22);
+                double angle = ((volley ? motion.start() : now) * 0.065) % Math.TAU + i * Math.TAU / blades.size();
+                double bob = Math.sin(angle * 2);
+                Vec3d pos = center.add(1.28 * Math.cos(angle), 0.14 * bob, 1.28 * Math.sin(angle));
+                // World-space banking and local spin are independent of the viewing camera.
+                var rotation = new Quaternionf().rotationY((float) -angle).rotateZ(-0.25f + 0.06f * (float) bob).rotateX(-0.16f);
+                float spin = (float) ((now * 0.225 + i * 2.34) % Math.TAU);
                 float scale = firstPerson ? 0.36f : 0.73f;
                 if (motion != null && i < motion.blades().size()) {
                     var target = context.world().getEntityById(motion.target(i));
                     if (target != null) {
                         Vec3d end = target.getLerpedPos(delta).add(0, target.getHeight() * 0.55, 0);
                         double reach = volley ? progress : Math.sin(progress * Math.PI);
+                        Vec3d direction;
                         if (blade == Blade.BRONZE && reach > 0.45) {
-                            pos = BladeDance.behind(end, target.getBodyYaw()).lerp(end, (reach - 0.45) / 0.55);
+                            var behind = BladeDance.behind(end, target.getBodyYaw());
+                            pos = behind.lerp(end, (reach - 0.45) / 0.55);
+                            direction = end.subtract(behind);
                         } else {
+                            // Point the tip along the tangent of the existing attack arc.
+                            direction = end.subtract(pos).add(0, Math.PI * Math.cos(Math.PI * reach) * 0.65, 0);
                             pos = pos.lerp(end, reach).add(0, Math.sin(Math.PI * reach) * 0.65, 0);
                         }
-                        tilt -= (float) (reach * (i % 2 == 0 ? 1.55 : -1.55));
+                        if (direction.lengthSquared() > 1e-6) {
+                            Vec3d axis = direction.normalize();
+                            var thrust = new Quaternionf().rotationTo(0, 1, 0, (float) axis.x, (float) axis.y, (float) axis.z);
+                            rotation.slerp(thrust, (float) Math.min(1, reach * 2.5));
+                        }
+                        spin += (float) (reach * Math.PI);
                         scale += (float) reach * 0.2f;
                     } else if (volley) continue;
                 }
@@ -91,7 +104,8 @@ public final class BladeDanceRenderer {
                 }
                 var model = new ItemRenderState();
                 client.getItemModelManager().updateForLivingEntity(model, ICONS.get(blade), ItemDisplayContext.NONE, player);
-                var rotation = new Quaternionf(camera.getRotation()).rotateZ(tilt).rotateY((float) Math.cos(angle) * 0.5f);
+                // Align the diagonal item with local Y so it spins from grip to tip.
+                rotation.rotateY(spin).rotateZ((float) (Math.PI / 4));
                 swords.add(new Sword(model, relative, rotation, scale));
             }
         }
