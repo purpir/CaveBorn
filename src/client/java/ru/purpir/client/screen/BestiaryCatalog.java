@@ -37,7 +37,7 @@ final class BestiaryCatalog {
         "items", List.of("tools", "materials", "loot"),
         "blocks", List.of("machines", "building", "nature"),
         RECIPES, List.of("all", "items", "blocks", "armor"),
-        SOLAR, List.of("powers", "guide")
+        SOLAR, List.of("powers", "blade_dance", "guide")
     );
 
     static String tr(String key, Object... args) {
@@ -198,7 +198,7 @@ final class BestiaryCatalog {
     String group(String chapter, Entry e) {
         Item item = e.icon.getItem();
         return switch (chapter) {
-            case SOLAR -> powers.get(item) == e ? "powers" : "guide";
+            case SOLAR -> e.id().equals("blade_dance") ? "blade_dance" : powers.get(item) == e ? "powers" : "guide";
             case RECIPES -> sections.getOrDefault(item, "items");
             default -> groups.get(item);
         };
@@ -226,6 +226,7 @@ final class BestiaryCatalog {
                 case "indicator" -> Items.CLOCK;
                 case "awakening" -> Items.TRIDENT;
                 case "infusion" -> Items.DIAMOND_SWORD;
+                case "blade_dance" -> Items.GOLDEN_SWORD;
                 case "crystal" -> Items.AMETHYST_SHARD;
                 case "cooldowns" -> Items.REPEATER;
                 default -> ModItems.SOLAR_CRYSTAL;

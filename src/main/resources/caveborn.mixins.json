@@ -10,6 +10,7 @@
     "EntityMixin",
     "ItemEntityMixin",
     "LivingEntityMixin",
+    "PlayerEntityMixin",
     "AnvilScreenHandlerMixin",
     "MobEntityMixin",
     "BreezeEntityMixin",

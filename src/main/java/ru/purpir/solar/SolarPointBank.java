@@ -61,7 +61,7 @@ public class SolarPointBank {
         int points = getPoints(player);
         if (points < VACUUMITE_SWORD_COST) {
             player.sendMessage(
-                Text.literal(points + "/" + VACUUMITE_SWORD_COST + " солнечных очков").formatted(Formatting.RED),
+                Text.translatable("ability.caveborn.vacuumite_sword.points", points, VACUUMITE_SWORD_COST).formatted(Formatting.RED),
                 true
             );
             sync(player);
@@ -75,7 +75,7 @@ public class SolarPointBank {
         world.spawnParticles(ParticleTypes.END_ROD, player.getX(), player.getBodyY(0.5), player.getZ(), 24, 0.45, 0.65, 0.45, 0.04);
         world.spawnParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getBodyY(0.5), player.getZ(), 18, 0.35, 0.45, 0.35, 0.03);
         world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 0.75F, 1.65F);
-        player.sendMessage(Text.literal("Пустотная серия активна").formatted(Formatting.GOLD), true);
+        player.sendMessage(Text.translatable("ability.caveborn.vacuumite_sword.active").formatted(Formatting.GOLD), true);
         return true;
     }
 

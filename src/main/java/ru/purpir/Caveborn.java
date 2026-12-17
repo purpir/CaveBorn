@@ -59,6 +59,7 @@ public class Caveborn implements ModInitializer {
         ru.purpir.enchantment.ModEnchantments.register();
         ru.purpir.event.MultiblockEvents.register();
         ru.purpir.event.SolarCrystalTransformationHandler.register();
+        ru.purpir.event.BladeDanceHandler.register();
         ru.purpir.event.SolarDamageHandler.register();
         ru.purpir.event.SolarTridentHandler.register();
         ru.purpir.event.SolarStrikeHandler.register();

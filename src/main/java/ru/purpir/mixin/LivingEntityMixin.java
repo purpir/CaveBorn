@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import ru.purpir.event.BladeEffects;
 import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.event.SolarTotemHandler;
 import ru.purpir.eventaltar.EventAltarHandler;
@@ -18,6 +21,23 @@ import ru.purpir.eventaltar.EventAltarHandler;
 public class LivingEntityMixin {
     @Unique
     private boolean caveborn$hadSolarTotem;
+
+    @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
+    private void caveborn$bladeStun(CallbackInfoReturnable<Boolean> cir) {
+        if (BladeEffects.stunned((LivingEntity) (Object) this)) cir.setReturnValue(true);
+    }
+
+    @Inject(method = "jump", at = @At("HEAD"), cancellable = true)
+    private void caveborn$preventBladeJump(CallbackInfo ci) {
+        var entity = (LivingEntity) (Object) this;
+        if (BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
+    }
+
+    @ModifyArg(method = "applyArmorToDamage", index = 3, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/entity/DamageUtil;getDamageLeft(Lnet/minecraft/entity/LivingEntity;FLnet/minecraft/entity/damage/DamageSource;FF)F"))
+    private float caveborn$ironBlade(LivingEntity target, float damage, DamageSource source, float armor, float toughness) {
+        return source instanceof BladeEffects.BladeDamage hit && hit.piercesArmor() ? armor * 0.7F : armor;
+    }
 
     @Inject(method = "handleFallDamage", at = @At("HEAD"), cancellable = true)
     private void caveborn$cancelBronzeAxeDoubleJumpFallDamage(double fallDistance, float damagePerDistance, DamageSource damageSource, CallbackInfoReturnable<Boolean> cir) {

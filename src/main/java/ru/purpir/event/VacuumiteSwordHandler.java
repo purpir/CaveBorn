@@ -104,9 +104,15 @@ public class VacuumiteSwordHandler {
             return;
         }
 
-        boolean hadGlowingBefore = target.hasStatusEffect(StatusEffects.GLOWING);
-        MARKS.put(targetId, new VoidMark(attackerId, now + MARK_DURATION_TICKS, hadGlowingBefore));
         putVoidStrikeOnCooldown(player, world);
+        mark(world, player, target);
+    }
+
+    static void mark(ServerWorld world, PlayerEntity player, LivingEntity target) {
+        cleanup(world);
+        VoidMark previous = MARKS.get(target.getUuid());
+        boolean hadGlowingBefore = previous == null ? target.hasStatusEffect(StatusEffects.GLOWING) : previous.hadGlowingBefore;
+        MARKS.put(target.getUuid(), new VoidMark(player.getUuid(), world.getTime() + MARK_DURATION_TICKS, hadGlowingBefore));
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, (int) MARK_DURATION_TICKS, 0, false, false, true));
         spawnMark(world, target);
         world.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_AMETHYST_CLUSTER_HIT, SoundCategory.PLAYERS, 0.6f, 0.55f);

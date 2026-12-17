@@ -22,6 +22,7 @@ public class SolarAbilityConfig {
     
     public SolarAbilityConfig() {
         // По умолчанию все способности включены
+        abilities.put("blade_dance", true);
         abilities.put("wooden_sword", true);
         abilities.put("stone_sword", true);
         abilities.put("copper_sword", true);

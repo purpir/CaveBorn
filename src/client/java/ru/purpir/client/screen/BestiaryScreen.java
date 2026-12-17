@@ -30,6 +30,7 @@ import ru.purpir.city.CityMob;
 import ru.purpir.client.screen.BestiaryCatalog.Entry;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.item.ModItems;
+import ru.purpir.solar.BladeDance;
 
 import java.util.*;
 
@@ -415,6 +416,10 @@ public final class BestiaryScreen extends Screen {
                 x += w;
             }
         }
+        if (chapter.equals(SOLAR) && tab.equals("blade_dance") && search.getText().isBlank()) {
+            bladeIndex(g);
+            return;
+        }
         if (armorSets()) {
             armor(g);
             return;
@@ -429,6 +434,25 @@ public final class BestiaryScreen extends Screen {
             if (count <= PER_PAGE - COLS && count > 0) ornament(g, LEFT + PAGE / 2, 267, 42);
         } else list(g, LEFT, tabs.isEmpty() ? 75 : 99, chapter.equals("dungeons") ? 20 : 22);
         pager(g, LEFT, 278);
+    }
+
+    private void bladeIndex(DrawContext g) {
+        button(g, LEFT + 10, 103, PAGE - 20, tr("blade_dance.overview"), () -> showBlade(0));
+        center(g, tr("blade_dance.pick"), LEFT + PAGE / 2, 134, MUTED);
+        for (int i = 0; i < BladeDance.MATERIALS.size(); i++) {
+            var entry = catalog.powers.get(BladeDance.MATERIALS.get(i).item);
+            int index = i + 1;
+            int x = LEFT + 26 + i % COLS * 43, y = 151 + i / COLS * 34;
+            tile(g, entry, x, y, variant == index, () -> showBlade(index));
+        }
+        ornament(g, LEFT + PAGE / 2, 261, 42);
+        center(g, tr("blade_dance.launch"), LEFT + PAGE / 2, 276, TEAL);
+    }
+
+    private void showBlade(int index) {
+        if (variant != index) remember();
+        variant = index;
+        scroll = 0;
     }
 
     private void armor(DrawContext g) {
@@ -487,10 +511,13 @@ public final class BestiaryScreen extends Screen {
     }
 
     private void tile(DrawContext g, Entry e, int x, int y, Runnable onClick) {
+        tile(g, e, x, y, e == selected, onClick);
+    }
+
+    private void tile(DrawContext g, Entry e, int x, int y, boolean active, Runnable onClick) {
         boolean over = hit(x, y, 32, 30, onClick);
-        boolean active = e == selected;
         frame(g, x, y, 32, 30, active, over);
-        g.drawItem(e.icon(), x + 8, y + 7);
+        g.drawItem(active && tab.equals("blade_dance") ? catalog.infused.get(e.icon().getItem()) : e.icon(), x + 8, y + 7);
         if (over) tooltip = Text.literal(e.title());
     }
 
@@ -507,6 +534,7 @@ public final class BestiaryScreen extends Screen {
         var stack = selected.icon();
         Item item = stack.getItem();
         if (chapter.equals(SOLAR) && catalog.powers.get(item) == selected) return ability(g, y);
+        if (chapter.equals(SOLAR) && id.equals("blade_dance")) return bladeDance(g, y);
         y = heading(g, y, selected.title(), stack);
         if (chapter.equals(MAIL)) return mail(g, y);
         if (chapter.equals(SOLAR) && id.equals("awakening")) return awakening(g, y);
@@ -658,6 +686,26 @@ public final class BestiaryScreen extends Screen {
         return y;
     }
 
+    private int bladeDance(DrawContext g, int y) {
+        if (variant == 0) {
+            y = heading(g, y, selected.title(), selected.icon());
+            y = paragraph(g, selected.body(), RIGHT, y, PAGE, INK);
+            button(g, RIGHT, y + 4, PAGE, solar("guide.caveborn.solar.section.crafting") + "  ›",
+                () -> open(SOLAR, lookup("crafting"), true));
+            return y + 27;
+        }
+        var blade = BladeDance.MATERIALS.get(variant - 1);
+        var power = catalog.powers.get(blade.item);
+        y = heading(g, y, power.title(), catalog.infused.get(blade.item));
+        y = paragraph(g, selected.title(), RIGHT, y, PAGE, TEAL);
+        y = paragraph(g, solar(blade.descriptionKey()), RIGHT, y, PAGE, INK);
+        ornament(g, RIGHT + PAGE / 2, y + 8, 62);
+        y = paragraph(g, tr("blade_dance.base"), RIGHT, y + 22, PAGE, RED);
+        y = paragraph(g, power.body(), RIGHT, y, PAGE, INK);
+        button(g, RIGHT, y + 4, PAGE, tr("tab.powers") + "  ›", () -> open(SOLAR, power, true));
+        return y + 27;
+    }
+
     private int ability(DrawContext g, int y) {
         ItemStack stack = selected.icon();
         Item item = stack.getItem();
@@ -679,6 +727,14 @@ public final class BestiaryScreen extends Screen {
             body = solar(selected.id() + ".awakening." + rank);
         }
         y = paragraph(g, body, RIGHT, y, PAGE, INK);
+        var blade = BladeDance.material(item);
+        if (blade != null) {
+            button(g, RIGHT, y + 3, PAGE, tr("tab.blade_dance") + "  ›", () -> {
+                open(SOLAR, lookup("blade_dance"), true);
+                variant = BladeDance.MATERIALS.indexOf(blade) + 1;
+            });
+            y += 26;
+        }
         ornament(g, RIGHT + PAGE / 2, y + 7, 62);
         y += 22;
         if (rank == 0 && !catalog.infused.get(item).isEmpty()) {

@@ -17,6 +17,7 @@ import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
+import ru.purpir.client.render.BladeDanceRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
@@ -70,6 +71,7 @@ public class CavebornClient implements ClientModInitializer {
             }
         });
         SolarPointsHud.register();
+        BladeDanceRenderer.register();
         SolarBurnOverlay.register();
         if (MinecartTransportHandler.ENABLED) {
             MinecartSpeedHud.register();

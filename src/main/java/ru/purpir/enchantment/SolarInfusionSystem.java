@@ -10,6 +10,7 @@ import net.minecraft.util.Identifier;
 import ru.purpir.api.SolarInfusionApi;
 import ru.purpir.component.ModComponents;
 import ru.purpir.item.ModItems;
+import ru.purpir.solar.BladeDance;
 
 public class SolarInfusionSystem {
     
@@ -157,9 +158,10 @@ public class SolarInfusionSystem {
     }
     
     public static float getAdditionalDamage(ItemStack stack) {
-        // The awakened mace already has the infusion bonus in its attack attributes.
-        // Dealing it before the swing can prevent postHit on weak or lethal attacks.
-        if (stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
+        // These weapons already have their infusion bonus in the attack attributes.
+        // A separate pre-hit can kill the target before the actual melee hit is registered.
+        if (BladeDance.material(stack.getItem()) != null ||
+                stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
             return 0.0f;
         }
         if (stack.isOf(net.minecraft.item.Items.BOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||

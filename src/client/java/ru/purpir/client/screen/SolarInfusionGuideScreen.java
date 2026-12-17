@@ -17,6 +17,7 @@ import ru.purpir.block.ModBlocks;
 import ru.purpir.client.screen.widget.ScrollableTextPanel;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.item.ModItems;
+import ru.purpir.solar.BladeDance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ public class SolarInfusionGuideScreen extends Screen {
     private static final int INFUSIONS_SECTION = 4;
     private static final int AWAKENING_SECTION = 5;
     private static final int EVENT_ALTAR_SECTION = 6;
+    private static final int BLADE_DANCE_SECTION = 7;
     private static final Identifier AWAKENING_PREVIEW = Identifier.of(Caveborn.MOD_ID, "textures/gui/solar_awakening.png");
     private static final Identifier EVENT_ALTAR_PREVIEW = Identifier.of(Caveborn.MOD_ID, "textures/gui/event_altar_preview.png");
     private static final int ABILITY_COLUMNS = 4;
@@ -43,6 +45,7 @@ public class SolarInfusionGuideScreen extends Screen {
         new Section("guide.caveborn.solar.section.infusion", "guide.caveborn.solar.content.abilities"),
         new Section("guide.caveborn.solar.section.awakening", "guide.caveborn.solar.content.awakening"),
         new Section("guide.caveborn.solar.section.event_altar", "guide.caveborn.solar.content.event_altar"),
+        new Section("guide.caveborn.solar.section.blade_dance", "guide.caveborn.solar.content.blade_dance"),
         new Section("guide.caveborn.solar.section.cooldowns", "guide.caveborn.solar.content.cooldowns")
     };
     static final AbilityEntry[] ABILITIES = new AbilityEntry[] {
@@ -112,7 +115,7 @@ public class SolarInfusionGuideScreen extends Screen {
                         this.selectedSection = sectionIndex;
                         refreshTabButtons();
                     })
-                .dimensions(x + 12, y + 30 + i * 22, TAB_WIDTH, 20)
+                .dimensions(x + 12, y + 28 + i * 21, TAB_WIDTH, 19)
                 .build();
             this.tabButtons.add(button);
             this.addDrawableChild(button);
@@ -213,6 +216,14 @@ public class SolarInfusionGuideScreen extends Screen {
         }
         if (showAbilities) {
             updateItemDescription(ABILITIES[selectedAbility]);
+        } else if (this.selectedSection == BLADE_DANCE_SECTION) {
+            this.abilityTextPanel.setBounds((this.width - PANEL_WIDTH) / 2 + 120,
+                (this.height - PANEL_HEIGHT) / 2 + 50, 290, 161);
+            this.abilityTextPanel.setText(translateForBook(SECTIONS[BLADE_DANCE_SECTION].contentKey()));
+            for (var blade : BladeDance.MATERIALS) {
+                this.abilityTextPanel.appendSection(new ItemStack(blade.item).getName().copy().withColor(0x124d54),
+                    translateForBook(blade.descriptionKey()));
+            }
         }
 
         for (int i = 0; i < this.abilityButtons.size(); i++) {
@@ -257,6 +268,8 @@ public class SolarInfusionGuideScreen extends Screen {
             renderAbilitiesPage(context, x, y);
         } else if (this.selectedSection == AWAKENING_SECTION) {
             renderAwakeningPage(context, x, y, section);
+        } else if (this.selectedSection == BLADE_DANCE_SECTION) {
+            this.abilityTextPanel.render(context, 0xff3b372d);
         } else if (this.selectedSection == EVENT_ALTAR_SECTION) {
             renderEventAltarPage(context, x, y, section);
         } else {
@@ -415,7 +428,7 @@ public class SolarInfusionGuideScreen extends Screen {
     }
 
     private boolean showsTextPanel() {
-        return selectedSection == INFUSIONS_SECTION && abilityTextPanel != null;
+        return (selectedSection == INFUSIONS_SECTION || selectedSection == BLADE_DANCE_SECTION) && abilityTextPanel != null;
     }
 
     @Override
