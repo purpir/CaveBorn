@@ -9,6 +9,8 @@ import ru.purpir.bestiary.Mail;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.city.CitizenKind;
 import ru.purpir.city.CityGear;
+import ru.purpir.element.Element;
+import ru.purpir.element.reactions.ReactionManager;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionSystem;
 import ru.purpir.item.ModItems;
@@ -24,7 +26,17 @@ final class BestiaryCatalog {
     static final Identifier ALTAR = Identifier.of(Caveborn.MOD_ID, "textures/gui/event_altar_preview.png");
     static final Identifier AWAKENING = Identifier.of(Caveborn.MOD_ID, "textures/gui/solar_awakening.png");
 
-    record Entry(String id, String title, ItemStack icon, String body) {}
+    record ElementIcon(Identifier texture, String name) {
+        ElementIcon(Element element) {
+            this(Identifier.of(Caveborn.MOD_ID, "textures/element/" + element.getId() + ".png"),
+                element.getDisplayName().getString());
+        }
+    }
+    record Entry(String id, String title, ItemStack icon, String body, String searchAlias, List<ElementIcon> elements) {
+        Entry(String id, String title, ItemStack icon, String body) {
+            this(id, title, icon, body, "", List.of());
+        }
+    }
     final Map<String, List<Entry>> chapters = new LinkedHashMap<>();
     final Map<Item, Entry> articles = new HashMap<>();
     final Map<Item, Entry> powers = new HashMap<>();
@@ -78,9 +90,14 @@ final class BestiaryCatalog {
         topic("mechanics", "altar", Items.RESPAWN_ANCHOR);
         topic("mechanics", "quests", Items.WRITABLE_BOOK);
         topic("mechanics", "waves", Items.SHIELD);
-        topic("mechanics", "elements", Items.SNOWBALL);
-        topic("mechanics", "roots", Items.VINE);
-        topic("mechanics", "steam", Items.BLAZE_POWDER);
+        chapters.get("mechanics").add(new Entry("elements", tr("topic.elements"), new ItemStack(Items.SNOWBALL),
+            tr("text.elements"), "", Element.values().stream().map(ElementIcon::new).toList()));
+        reaction("roots", "root_binding", Items.VINE);
+        reaction("steam", "steam_explosion", Items.BLAZE_POWDER);
+        reaction("boiling", "boiling", Items.WATER_BUCKET);
+        reaction("flame_bloom", "flame_bloom", Items.TORCHFLOWER);
+        reaction("freeze", "freeze", Items.BLUE_ICE);
+        reaction("frost_thorns", "frost_thorns", Items.SWEET_BERRIES);
         topic("mechanics", "effects", Items.BLAZE_ROD);
         topic("dungeons", "camp", Items.BARREL);
         topic("dungeons", "cache", ModBlocks.LOCKED_MINER_CRATE);
@@ -212,6 +229,13 @@ final class BestiaryCatalog {
 
     private void topic(String chapter, String id, ItemConvertible icon) {
         chapters.get(chapter).add(new Entry(id, tr("topic." + id), new ItemStack(icon), tr("text." + id)));
+    }
+
+    private void reaction(String id, String reactionId, Item icon) {
+        var reaction = ReactionManager.byId(reactionId);
+        var elements = reaction.getRequiredElements().stream().map(ElementIcon::new).toList();
+        chapters.get("mechanics").add(new Entry(id, reaction.getDisplayName().getString(),
+            new ItemStack(icon), tr("text." + id), tr("topic." + id), elements));
     }
 
     private void solarChapters() {

@@ -1,6 +1,8 @@
 package ru.purpir.element.reactions;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
@@ -9,8 +11,6 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.entity.EntityType;
-import ru.purpir.element.Element;
 import ru.purpir.element.ElementInstance;
 import ru.purpir.element.ElementSavedData;
 import ru.purpir.network.ModPackets;
@@ -19,7 +19,8 @@ import java.util.*;
 
 public class ReactionManager {
     private static final Map<String, Reaction> REGISTRY = new LinkedHashMap<>();
-    private static final Map<UUID, Set<String>> activeReactions = new HashMap<>();
+    // Two element slots allow exactly one pair. Deactivate the previous pair before applying the next.
+    private static final Map<UUID, Reaction> activeReactions = new HashMap<>();
     private static final Map<Integer, ReactionChain> chains = new HashMap<>();
     private static final Map<UUID, Integer> entityToChain = new HashMap<>();
     private static boolean processingChainDamage = false;
@@ -36,8 +37,15 @@ public class ReactionManager {
     }
 
     public static void registerEvents() {
+        // Evaluate the final tick of a pair before ElementTickHandler decrements both durations.
         ServerTickEvents.END_SERVER_TICK.register(ReactionManager::tick);
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> deactivate(entity));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            activeReactions.clear();
+            clearAllChains();
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (source.getSource() instanceof LivingEntity attacker && ElementalReaction.frozen(attacker)) return false;
             if (amount > 0) shareDamage(entity, source, amount);
             return true;
         });
@@ -47,17 +55,12 @@ public class ReactionManager {
         tickCounter++;
 
         ElementSavedData data = ElementSavedData.get(server);
-        Set<UUID> loadedEntities = new HashSet<>();
-
-        for (UUID uuid : data.getAllEntityUuids()) {
+        Set<UUID> candidates = new HashSet<>(data.getAllEntityUuids());
+        candidates.addAll(activeReactions.keySet()); // also clean up when both elements expired together
+        for (UUID uuid : candidates) {
             Entity entity = findEntity(server, uuid);
-            if (entity != null) {
-                loadedEntities.add(uuid);
-                updateEntityReactions(entity, data);
-            }
+            if (entity != null) updateEntityReactions(entity, data);
         }
-
-        activeReactions.keySet().retainAll(loadedEntities);
 
         if (tickCounter % CHAIN_UPDATE_INTERVAL == 0) {
             updateChains(server);
@@ -67,32 +70,37 @@ public class ReactionManager {
     private static void updateEntityReactions(Entity entity, ElementSavedData data) {
         List<ElementInstance> elements = data.getElements(entity);
         UUID uuid = entity.getUuid();
-        Set<String> active = activeReactions.computeIfAbsent(uuid, k -> new HashSet<>());
-
-        for (Reaction reaction : REGISTRY.values()) {
-            boolean hasAll = reaction.getRequiredElements().stream()
-                .allMatch(req -> elements.stream().anyMatch(e -> e.element() == req));
-
-            if (hasAll && !active.contains(reaction.getId())) {
-                active.add(reaction.getId());
-                reaction.onActivate(entity);
-            } else if (!hasAll && active.contains(reaction.getId())) {
-                active.remove(reaction.getId());
-                reaction.onDeactivate(entity);
-            } else if (hasAll && active.contains(reaction.getId())) {
-                // Если реакция активна, тикаем её (для SteamExplosion)
-                if (reaction instanceof SteamExplosionReaction steamReaction) {
-                    steamReaction.tick(entity);
+        Reaction next = null;
+        if (entity.isAlive() && elements.size() == 2) {
+            for (Reaction reaction : REGISTRY.values()) {
+                var pair = reaction.getRequiredElements();
+                if (pair.contains(elements.getFirst().element()) && pair.contains(elements.getLast().element())) {
+                    next = reaction;
+                    break;
                 }
             }
         }
+        if (activeReactions.get(uuid) != next) {
+            deactivate(entity);
+            if (next != null) {
+                activeReactions.put(uuid, next);
+                next.onActivate(entity);
+            }
+        } else if (next != null) {
+            next.tick(entity);
+        }
+    }
+
+    private static void deactivate(Entity entity) {
+        Reaction previous = activeReactions.remove(entity.getUuid());
+        if (previous != null) previous.onDeactivate(entity);
     }
 
     private static void updateChains(MinecraftServer server) {
         List<CandidateEntity> candidates = new ArrayList<>();
 
-        for (Map.Entry<UUID, Set<String>> entry : activeReactions.entrySet()) {
-            if (!entry.getValue().contains("root_binding")) continue;
+        for (Map.Entry<UUID, Reaction> entry : activeReactions.entrySet()) {
+            if (entry.getValue() != RootBindingReaction.INSTANCE) continue;
             Entity entity = findEntity(server, entry.getKey());
             if (entity != null && entity.isAlive()) {
                 candidates.add(new CandidateEntity(entity, (ServerWorld) entity.getEntityWorld()));

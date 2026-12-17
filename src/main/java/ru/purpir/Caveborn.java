@@ -80,8 +80,8 @@ public class Caveborn implements ModInitializer {
         ru.purpir.event.VacuumiteSwordHandler.register();
         ru.purpir.eventaltar.EventAltarHandler.register();
         ru.purpir.item.CrackHammerItem.registerTicker();
-        ElementTickHandler.register();
         ReactionManager.registerEvents();
+        ElementTickHandler.register();
         
         ru.purpir.solar.SolarPointBank.register();
         ru.purpir.util.WallManager.register();

@@ -1,36 +1,74 @@
 package ru.purpir.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.event.BladeEffects;
 import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.event.SolarTotemHandler;
 import ru.purpir.eventaltar.EventAltarHandler;
+import ru.purpir.element.reactions.ElementalReaction;
 
 @Mixin(LivingEntity.class)
-public class LivingEntityMixin {
+public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
+    @Shadow protected float lastDamageTaken;
+
+    @Override public void caveborn$periodicDamage(ServerWorld world, float damage) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        // Keep periodic damage independent of both the previous and the next weapon hit.
+        int cooldown = self.timeUntilRegen;
+        float previous = lastDamageTaken;
+        try {
+            self.timeUntilRegen = 0;
+            self.damage(world, world.getDamageSources().magic(), damage);
+        } finally {
+            self.timeUntilRegen = cooldown;
+            lastDamageTaken = previous;
+        }
+    }
+
+    @ModifyReturnValue(method = "modifyAppliedDamage", at = @At("RETURN"))
+    private float caveborn$reactionHit(float damage, DamageSource source, float base) {
+        return ElementalReaction.onHit((LivingEntity) (Object) this, source, damage);
+    }
+
+    @ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
+    private float caveborn$boiling(float amount) {
+        var effect = ElementalReaction.effect((LivingEntity) (Object) this);
+        return effect != null && effect.kind() == ElementalReaction.Kind.BOILING ? amount * .5f : amount;
+    }
+
     @Unique
     private boolean caveborn$hadSolarTotem;
 
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void caveborn$reactionParticles(CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self.getEntityWorld().isClient()) ElementalReaction.particles(self);
+    }
+
     @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
     private void caveborn$bladeStun(CallbackInfoReturnable<Boolean> cir) {
-        if (BladeEffects.stunned((LivingEntity) (Object) this)) cir.setReturnValue(true);
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (ElementalReaction.frozen(self) || BladeEffects.stunned(self)) cir.setReturnValue(true);
     }
 
     @Inject(method = "jump", at = @At("HEAD"), cancellable = true)
     private void caveborn$preventBladeJump(CallbackInfo ci) {
         var entity = (LivingEntity) (Object) this;
-        if (BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
+        if (ElementalReaction.frozen(entity) || BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
     }
 
     @ModifyArg(method = "applyArmorToDamage", index = 3, at = @At(value = "INVOKE",

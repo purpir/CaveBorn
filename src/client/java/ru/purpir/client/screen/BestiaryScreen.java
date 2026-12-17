@@ -173,6 +173,7 @@ public final class BestiaryScreen extends Screen {
             if (chapter.equals(HOME) && key.equals(RECIPES) && catalog.articles.containsKey(e.icon().getItem())) continue;
             if (query.isEmpty() && !tab.isEmpty() && !tab.equals("all") && !tab.equals(catalog.group(key, e))) continue;
             if (query.isEmpty() || e.title().toLowerCase(Locale.ROOT).contains(query) || e.id().contains(query)
+                    || e.searchAlias().toLowerCase(Locale.ROOT).contains(query)
                     || Registries.ITEM.getId(e.icon().getItem()).getPath().contains(query) && catalog.powers.get(e.icon().getItem()) == e) {
                 rows.add(new Row(key, e));
             }
@@ -561,6 +562,7 @@ public final class BestiaryScreen extends Screen {
         }
         boolean article = catalog.articles.get(item) == selected;
         y = paragraph(g, selected.body(), RIGHT, y, PAGE, INK);
+        if (!selected.elements().isEmpty()) return elementIcons(g, y, selected.elements());
         if (article) {
             y = recipeLinks(g, item, RIGHT, y, PAGE);
             if (catalog.powers.containsKey(item)) {
@@ -581,6 +583,29 @@ public final class BestiaryScreen extends Screen {
             return y + 22;
         }
         return related(g, id, y);
+    }
+
+    private int elementIcons(DrawContext g, int y, List<ElementIcon> elements) {
+        int mid = RIGHT + PAGE / 2;
+        boolean pair = elements.size() == 2;
+        int spacing = pair ? 48 : PAGE / elements.size();
+        y = Math.max(y + 5, END - scroll - (pair ? 80 : 64));
+        ornament(g, mid, y + 4, 62);
+        y += 16;
+        if (pair) {
+            center(g, tr("reaction_elements"), mid, y, MUTED);
+            y += 16;
+            center(g, "+", mid, y + 9, MUTED);
+        }
+        for (int i = 0; i < elements.size(); i++) {
+            var element = elements.get(i);
+            int x = mid - (elements.size() - 1) * spacing / 2 + i * spacing;
+            frame(g, x - 13, y, 26, 26, false, false);
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, element.texture(), x - 8, y + 5,
+                0, 0, 16, 16, 16, 16);
+            center(g, element.name(), x, y + 31, TEAL);
+        }
+        return y + 48;
     }
 
     private int illustration(DrawContext g, String id, int y) {

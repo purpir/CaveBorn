@@ -49,6 +49,7 @@ public class SteamExplosionReaction extends Reaction {
         entityTimers.remove(entity.getUuid());
     }
     
+    @Override
     public void tick(Entity entity) {
         UUID uuid = entity.getUuid();
         Integer timer = entityTimers.get(uuid);

@@ -4,6 +4,7 @@
   "package": "ru.purpir.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "LivingReactionRendererMixin",
     "DrawContextMixin",
     "WorldRendererMixin",
     "BlockColorsMixin",

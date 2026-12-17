@@ -13,6 +13,12 @@ import ru.purpir.city.CityPlan.District;
 import java.util.List;
 
 public class ModPackets {
+    public record HpLogPayload(boolean enabled) implements CustomPayload {
+        public static final Id<HpLogPayload> ID = new Id<>(Identifier.of(Caveborn.MOD_ID, "hplog"));
+        public static final PacketCodec<RegistryByteBuf, HpLogPayload> CODEC =
+            PacketCodec.tuple(PacketCodecs.BOOLEAN, HpLogPayload::enabled, HpLogPayload::new);
+        @Override public Id<HpLogPayload> getId() { return ID; }
+    }
     
     public static final Identifier OPEN_ALTAR_SCREEN = Identifier.of(Caveborn.MOD_ID, "open_altar_screen");
     public static final Identifier SUBMIT_ALTAR_TASK = Identifier.of(Caveborn.MOD_ID, "submit_altar_task");
@@ -174,6 +180,7 @@ public class ModPackets {
     }
     
     public static void registerServer() {
+        PayloadTypeRegistry.playS2C().register(HpLogPayload.ID, HpLogPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenCityMapPayload.ID, OpenCityMapPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenAltarScreenPayload.ID, OpenAltarScreenPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SubmitAltarTaskPayload.ID, SubmitAltarTaskPayload.CODEC);

@@ -31,6 +31,8 @@ public abstract class Reaction {
 
     public abstract void onActivate(Entity entity);
 
+    public void tick(Entity entity) {}
+
     public abstract void onDeactivate(Entity entity);
 
     @Override

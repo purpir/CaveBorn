@@ -3,6 +3,10 @@ package ru.purpir.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.hit.EntityHitResult;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -49,6 +53,7 @@ public class CavebornClient implements ClientModInitializer {
 
     private boolean caveborn$bronzeAxeAirJumpUsed;
     private boolean caveborn$jumpWasDown;
+    private boolean hpLog;
     private int caveborn$bronzeAxeAirTicks;
 
     @Override
@@ -73,6 +78,19 @@ public class CavebornClient implements ClientModInitializer {
             }
         });
         SolarPointsHud.register();
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.HpLogPayload.ID,
+            (payload, context) -> hpLog = payload.enabled());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> hpLog = false);
+        HudRenderCallback.EVENT.register((draw, ticks) -> {
+            if (!hpLog) return;
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client.options.hudHidden || client.player == null || !client.player.hasPermissionLevel(2)
+                || !(client.crosshairTarget instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) return;
+            String hp = "♥ " + Math.round(target.getHealth() * 10) / 10f + " / " + Math.round(target.getMaxHealth() * 10) / 10f;
+            draw.drawCenteredTextWithShadow(client.textRenderer, hp, draw.getScaledWindowWidth() / 2,
+                draw.getScaledWindowHeight() / 2 + 16, 0xffff7676);
+        });
         BladeDanceRenderer.register();
         TitaniumArcRenderer.register();
         EventHorizonRenderer.register();
