@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.event.BladeDanceHandler;
+import ru.purpir.event.EventHorizon;
 import ru.purpir.solar.BladeDance;
 
 @Mixin(PlayerEntity.class)
@@ -18,9 +19,10 @@ public class PlayerEntityMixin {
     // This point runs once after a successful primary hit, excluding sweep damage and missed attacks.
     @Inject(method = "attack", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/entity/player/PlayerEntity;onAttacking(Lnet/minecraft/entity/Entity;)V"))
-    private void caveborn$bladeDance(Entity victim, CallbackInfo ci, @Local(index = 3) ItemStack weapon,
+    private void caveborn$meleeHit(Entity victim, CallbackInfo ci, @Local(index = 3) ItemStack weapon,
             @Local(index = 6) float charge, @Local(index = 9) boolean critical, @Local(index = 10) float damage) {
         if ((Object) this instanceof ServerPlayerEntity player && victim instanceof LivingEntity target) {
+            EventHorizon.shareHit(player, target, damage);
             var blade = BladeDance.infused(weapon);
             if (blade != null) BladeDanceHandler.hit(player, target, blade, damage, charge, critical);
         }

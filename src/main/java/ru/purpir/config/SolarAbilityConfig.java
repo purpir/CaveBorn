@@ -31,6 +31,7 @@ public class SolarAbilityConfig {
         abilities.put("diamond_sword", true);
         abilities.put("netherite_sword", true);
         abilities.put("bronze_sword", true);
+        abilities.put("vacuumite_sword", true);
         abilities.put("mace", true);
         abilities.put("wind_charge", true);
     }

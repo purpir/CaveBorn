@@ -28,11 +28,11 @@ public class VacuumiteSwordHandler {
     private static final long MARK_DURATION_TICKS = 80;
     private static final long VOID_STRIKE_COOLDOWN_TICKS = 10;
     private static final float COLLAPSE_DAMAGE = 4.0F;
-    private static final float ACTIVE_FIRE_SECONDS = 4.0F;
     private static final Map<UUID, VoidMark> MARKS = new HashMap<>();
     private static final Map<UUID, Long> NEXT_VOID_STRIKE = new HashMap<>();
 
     public static void register() {
+        EventHorizon.register();
         UseItemCallback.EVENT.register(VacuumiteSwordHandler::onUseItem);
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -50,12 +50,6 @@ public class VacuumiteSwordHandler {
                 return ActionResult.PASS;
             }
 
-            if (infused && SolarPointBank.isVacuumiteSwordActive(player, serverWorld)) {
-                putVoidStrikeOnCooldown(player, serverWorld);
-                triggerActiveStrike(serverWorld, player, target);
-                return ActionResult.PASS;
-            }
-
             handleHit(serverWorld, player, target, infused);
             return ActionResult.PASS;
         });
@@ -63,7 +57,8 @@ public class VacuumiteSwordHandler {
 
     private static ActionResult onUseItem(PlayerEntity player, net.minecraft.world.World world, Hand hand) {
         ItemStack stack = player.getStackInHand(hand);
-        if (!stack.isOf(ModItems.VACUUMITE_SWORD) || !SolarInfusionSystem.isInfused(stack)) {
+        if (player.isSpectator() || player.isSneaking() || !stack.isOf(ModItems.VACUUMITE_SWORD)
+                || !SolarInfusionSystem.isInfused(stack)) {
             return ActionResult.PASS;
         }
 
@@ -71,9 +66,8 @@ public class VacuumiteSwordHandler {
             return ActionResult.SUCCESS;
         }
 
-        if (player instanceof ServerPlayerEntity serverPlayer && world instanceof ServerWorld serverWorld) {
-            boolean success = SolarPointBank.tryActivateVacuumiteSword(serverPlayer, serverWorld);
-            return success ? ActionResult.SUCCESS : ActionResult.FAIL;
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            return EventHorizon.cast(serverPlayer, stack) ? ActionResult.SUCCESS : ActionResult.FAIL;
         }
 
         return ActionResult.PASS;
@@ -94,7 +88,7 @@ public class VacuumiteSwordHandler {
             }
             DamageSource source = player.getDamageSources().playerAttack(player);
             target.damage(world, source, COLLAPSE_DAMAGE);
-            if (infused && player instanceof ServerPlayerEntity serverPlayer) {
+            if (infused && player instanceof ServerPlayerEntity serverPlayer && !serverPlayer.hasAttached(EventHorizon.ACTIVE)) {
                 SolarPointBank.addVoidWoundPoints(serverPlayer);
             }
             putVoidStrikeOnCooldown(player, world);
@@ -116,15 +110,6 @@ public class VacuumiteSwordHandler {
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, (int) MARK_DURATION_TICKS, 0, false, false, true));
         spawnMark(world, target);
         world.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_AMETHYST_CLUSTER_HIT, SoundCategory.PLAYERS, 0.6f, 0.55f);
-    }
-
-    private static void triggerActiveStrike(ServerWorld world, PlayerEntity player, LivingEntity target) {
-        DamageSource source = player.getDamageSources().playerAttack(player);
-        target.damage(world, source, COLLAPSE_DAMAGE);
-        target.setOnFireFor(ACTIVE_FIRE_SECONDS);
-        spawnCollapse(world, target);
-        world.spawnParticles(ParticleTypes.FLAME, target.getX(), target.getBodyY(0.5), target.getZ(), 8, 0.24, 0.28, 0.24, 0.02);
-        world.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, SoundCategory.PLAYERS, 0.65f, 0.8f);
     }
 
     private static void spawnMark(ServerWorld world, LivingEntity target) {

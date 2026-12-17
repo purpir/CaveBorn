@@ -80,6 +80,18 @@ public class ModPackets {
         }
     }
 
+    public record TitaniumArcPayload(List<Integer> targets) implements CustomPayload {
+        public static final Id<TitaniumArcPayload> ID = new Id<>(Identifier.of(Caveborn.MOD_ID, "titanium_arc"));
+        public static final PacketCodec<RegistryByteBuf, TitaniumArcPayload> CODEC = PacketCodec.tuple(
+            PacketCodecs.VAR_INT.collect(PacketCodecs.toList(3)), TitaniumArcPayload::targets, TitaniumArcPayload::new);
+
+        public TitaniumArcPayload {
+            targets = List.copyOf(targets);
+        }
+
+        @Override public Id<TitaniumArcPayload> getId() { return ID; }
+    }
+
     public record RootBindingChainsPayload(java.util.List<Integer> entityLinks) implements CustomPayload {
         public static final Id<RootBindingChainsPayload> ID = new Id<>(ROOT_BINDING_CHAINS);
         public static final PacketCodec<RegistryByteBuf, RootBindingChainsPayload> CODEC = PacketCodec.tuple(
@@ -168,6 +180,7 @@ public class ModPackets {
         PayloadTypeRegistry.playC2S().register(AltarActionPayload.ID, AltarActionPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(AltarScenePayload.ID, AltarScenePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SolarPointsPayload.ID, SolarPointsPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(TitaniumArcPayload.ID, TitaniumArcPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RootBindingChainsPayload.ID, RootBindingChainsPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(BronzeAxeDoubleJumpPayload.ID, BronzeAxeDoubleJumpPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(MinecartControlPayload.ID, MinecartControlPayload.CODEC);

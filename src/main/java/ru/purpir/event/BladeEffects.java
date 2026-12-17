@@ -3,6 +3,8 @@ package ru.purpir.event;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.damage.DamageType;
@@ -19,12 +21,12 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import ru.purpir.Caveborn;
+import ru.purpir.network.ModPackets.TitaniumArcPayload;
 import ru.purpir.solar.BladeDance;
 import ru.purpir.solar.BladeDance.Blade;
 
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 
 public final class BladeEffects {
     static final AttachmentType<Long> STUN_UNTIL = AttachmentRegistry.create(
@@ -71,6 +73,7 @@ public final class BladeEffects {
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL, origin.x, origin.y, origin.z, 12, 0.18, 0.3, 0.18, 0.04);
         }
         if (!target.damage(world, new BladeDamage(player, blade, origin), damage)) return;
+        EventHorizon.shareHit(player, target, damage);
         world.spawnParticles(ParticleTypes.CRIT, center.x, center.y, center.z, 4, 0.18, 0.22, 0.18, 0.1);
         switch (blade) {
             case WOOD -> {
@@ -109,7 +112,7 @@ public final class BladeEffects {
     }
 
     private static void chainLightning(ServerWorld world, ServerPlayerEntity player, LivingEntity first) {
-        Set<LivingEntity> hit = new HashSet<>();
+        var hit = new ArrayList<LivingEntity>(3);
         hit.add(first);
         LivingEntity current = first;
         world.playSound(null, first.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.45f, 1.8f);
@@ -121,13 +124,12 @@ public final class BladeEffects {
                 .stream().min(Comparator.comparingDouble(from::squaredDistanceTo)).orElse(null);
             if (current == null) break;
             hit.add(current);
-            Vec3d start = from.getBoundingBox().getCenter();
-            Vec3d end = current.getBoundingBox().getCenter();
-            for (int i = 0; i <= 12; i++) {
-                Vec3d spark = start.lerp(end, i / 12.0);
-                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, spark.x, spark.y, spark.z, 2, 0.07, 0.07, 0.07, 0.01);
-            }
-            current.damage(world, new BladeDamage(player, Blade.TITANIUM, start), 3);
+            current.damage(world, new BladeDamage(player, Blade.TITANIUM, from.getBoundingBox().getCenter()), 3);
+        }
+        if (hit.size() < 2) return;
+        var packet = new TitaniumArcPayload(hit.stream().map(LivingEntity::getId).toList());
+        for (var viewer : PlayerLookup.around(world, first.getEntityPos(), 48)) {
+            if (ServerPlayNetworking.canSend(viewer, TitaniumArcPayload.ID)) ServerPlayNetworking.send(viewer, packet);
         }
     }
 }

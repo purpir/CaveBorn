@@ -18,6 +18,7 @@ import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
 import ru.purpir.client.render.BladeDanceRenderer;
+import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
@@ -27,6 +28,7 @@ import ru.purpir.client.render.RootBindingChainRenderer;
 import ru.purpir.client.render.LaserTransmitterRenderer;
 import ru.purpir.client.render.SolarBurnOverlay;
 import ru.purpir.client.render.SolarPointsHud;
+import ru.purpir.client.render.TitaniumArcRenderer;
 import ru.purpir.client.screen.BagScreen;
 import ru.purpir.client.screen.BestiaryScreen;
 import ru.purpir.client.screen.CityMapScreen;
@@ -72,6 +74,8 @@ public class CavebornClient implements ClientModInitializer {
         });
         SolarPointsHud.register();
         BladeDanceRenderer.register();
+        TitaniumArcRenderer.register();
+        EventHorizonRenderer.register();
         SolarBurnOverlay.register();
         if (MinecartTransportHandler.ENABLED) {
             MinecartSpeedHud.register();
