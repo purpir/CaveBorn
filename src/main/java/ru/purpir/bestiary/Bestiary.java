@@ -107,7 +107,7 @@ public final class Bestiary {
     }
 
     static void claim(ServerPlayerEntity player, String id) {
-        if (!player.isAlive() || player.isSpectator() || !player.isHolding(ModItems.BESTIARY)) return;
+        if (!player.isAlive() || player.isSpectator()) return;
         var state = MailState.get(player.getEntityWorld().getServer());
         var account = state.account(player.getUuid());
         if (account == null) return;

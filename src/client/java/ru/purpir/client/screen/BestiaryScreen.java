@@ -45,6 +45,7 @@ public final class BestiaryScreen extends Screen {
     private static final List<String> SETS = List.of("bronze", "alloy", "workwear");
     private static final int COLS = 4, PER_PAGE = COLS * 5;
     private static List<Mail> inbox = List.of();
+    private static long pendingRewards;
     private static final SystemToast.Type MAIL_TOAST = new SystemToast.Type(6000);
     private record Row(String chapter, Entry entry) {}
     private record View(String chapter, String tab, String id, Item recipe, boolean usages, int variant,
@@ -55,6 +56,7 @@ public final class BestiaryScreen extends Screen {
         }
     }
 
+    private final Screen parent;
     private final List<Hit> hits = new ArrayList<>();
     private final Deque<View> history = new ArrayDeque<>();
     private final List<Row> rows = new ArrayList<>();
@@ -72,13 +74,18 @@ public final class BestiaryScreen extends Screen {
     private CityMob portrait;
 
     public BestiaryScreen() {
+        this(null);
+    }
+
+    public BestiaryScreen(Screen parent) {
         super(Text.translatable("item.caveborn.bestiary"));
+        this.parent = parent;
     }
 
     public static void register() {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> inbox = List.of());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> setInbox(List.of()));
         ClientPlayNetworking.registerGlobalReceiver(Mail.Inbox.ID, (payload, context) -> {
-            inbox = List.copyOf(payload.letters());
+            setInbox(payload.letters());
             var client = context.client();
             if (client.currentScreen instanceof BestiaryScreen screen) screen.refresh();
             if (payload.notice() != Mail.Notice.NONE) {
@@ -88,6 +95,18 @@ public final class BestiaryScreen extends Screen {
                 client.getToastManager().add(SystemToast.create(client, MAIL_TOAST, subject, message));
             }
         });
+    }
+
+    private static void setInbox(List<Mail> letters) {
+        inbox = List.copyOf(letters);
+        pendingRewards = inbox.stream().filter(Mail::pending).count();
+    }
+
+    public static void drawRewardDot(DrawContext g, int x, int y) {
+        if (pendingRewards == 0) return;
+        int red = 0xffff3030;
+        g.fill(x + 1, y, x + 4, y + 5, red);
+        g.fill(x, y + 1, x + 5, y + 4, red);
     }
 
     @Override protected void init() {
@@ -311,11 +330,7 @@ public final class BestiaryScreen extends Screen {
                 default -> ModItems.BESTIARY;
             };
             g.drawItem(new ItemStack(icon), x, y + 8);
-            if (id.equals(MAIL) && inbox.stream().anyMatch(Mail::pending)) {
-                int red = 0xffff3030;
-                g.fill(x + 12, y + 4, x + 15, y + 9, red);
-                g.fill(x + 11, y + 5, x + 16, y + 8, red);
-            }
+            if (id.equals(MAIL)) drawRewardDot(g, x + 11, y + 4);
             if (over) tooltip = Text.literal(tr("chapter." + id));
         }
     }
@@ -344,11 +359,9 @@ public final class BestiaryScreen extends Screen {
             if (over) g.fill(RIGHT - 2, y, RIGHT + PAGE + 2, y + 21, 0x3fba7731);
             g.drawItem(entry.icon(), RIGHT + 3, y + 2);
             String label = entry.title();
-            if (entry.id().equals(MAIL)) {
-                long n = inbox.stream().filter(Mail::pending).count();
-                if (n > 0) label += "  (" + n + ")";
-            }
-            int labelColor = over || entry.id().equals(MAIL) && inbox.stream().anyMatch(Mail::pending) ? RED : INK;
+            boolean showRewards = entry.id().equals(MAIL) && pendingRewards > 0;
+            if (showRewards) label += "  (" + pendingRewards + ")";
+            int labelColor = over || showRewards ? RED : INK;
             g.drawText(textRenderer, label, RIGHT + 26, y + 6, labelColor, false);
             for (int x = RIGHT + 31 + textRenderer.getWidth(label); x < RIGHT + PAGE - 23; x += 4) {
                 g.fill(x, y + 12, x + 1, y + 13, RULE);
@@ -608,6 +621,9 @@ public final class BestiaryScreen extends Screen {
         g.drawText(textRenderer, fit(reward.getName().getString() + " × " + reward.getCount(), PAGE - 40),
             RIGHT + 36, y + 9, INK, false);
         if (letter.pending()) {
+            if (client.player != null && client.player.isSpectator()) {
+                return paragraph(g, tr("mail.spectator"), RIGHT, y + 34, PAGE, RED);
+            }
             button(g, RIGHT, y + 34, PAGE, tr("mail.claim"), () -> ClientPlayNetworking.send(new Mail.Claim(letter.id())));
         } else center(g, tr("mail.claimed"), RIGHT + PAGE / 2, y + 39, TEAL);
         return y + 55;
@@ -990,5 +1006,7 @@ public final class BestiaryScreen extends Screen {
         return super.keyPressed(input);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override public void close() { client.setScreen(parent); }
+
+    @Override public boolean shouldPause() { return parent != null && parent.shouldPause(); }
 }
