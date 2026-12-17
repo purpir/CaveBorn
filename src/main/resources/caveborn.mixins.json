@@ -25,6 +25,8 @@
     "RangedWeaponItemMixin",
     "PersistentProjectileEntityMixin",
     "VanillaBiomeParametersMixin",
+    "MultiNoiseBiomeSourceMixin",
+    "LocateCommandMixin",
     "GeodeFeatureMixin",
     "AbstractMinecartEntityMixin"
   ],

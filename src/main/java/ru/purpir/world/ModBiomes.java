@@ -11,11 +11,21 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeEffects;
 import net.minecraft.world.biome.GenerationSettings;
 import net.minecraft.world.biome.SpawnSettings;
+import net.minecraft.world.biome.source.util.MultiNoiseUtil;
 import net.minecraft.world.gen.GenerationStep;
 import ru.purpir.Caveborn;
 
 public class ModBiomes {
     public static final RegistryKey<Biome> AMETHYST_PLAINS = register("amethyst_plains");
+    public static final RegistryKey<Biome> DEEP_CAVE_LABYRINTHS = register("deep_cave_labyrinths");
+    public static final int LABYRINTH_MIN_Y = -52;
+    public static final int LABYRINTH_MAX_Y = -5;
+    // Outside the natural climate range. Only the height-aware Overworld sampler selects it.
+    private static final float MARKER = 2f;
+    public static final MultiNoiseUtil.NoiseValuePoint LABYRINTH_POINT =
+        MultiNoiseUtil.createNoiseValuePoint(MARKER, MARKER, MARKER, MARKER, MARKER, MARKER);
+    public static final MultiNoiseUtil.NoiseHypercube LABYRINTH_PARAMETERS =
+        MultiNoiseUtil.createNoiseHypercube(MARKER, MARKER, MARKER, MARKER, MARKER, MARKER, 0f);
     
     private static RegistryKey<Biome> register(String name) {
         return RegistryKey.of(RegistryKeys.BIOME, Identifier.of(Caveborn.MOD_ID, name));

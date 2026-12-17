@@ -15,6 +15,7 @@ import ru.purpir.Caveborn;
 import java.util.List;
 
 public class ModPlacedFeatures {
+    public static final RegistryKey<PlacedFeature> LABYRINTH_PLACED_KEY = registerKey("labyrinth");
     public static final RegistryKey<PlacedFeature> BRONZE_ORE_PLACED_KEY = registerKey("bronze_ore");
     public static final RegistryKey<PlacedFeature> TITANIUM_ORE_PLACED_KEY = registerKey("titanium_ore");
     public static final RegistryKey<PlacedFeature> DEEPSLATE_TITANIUM_ORE_PLACED_KEY = registerKey("deepslate_titanium_ore");
@@ -36,6 +37,8 @@ public class ModPlacedFeatures {
 
     public static void bootstrap(Registerable<PlacedFeature> context) {
         var configuredFeatures = context.getRegistryLookup(RegistryKeys.CONFIGURED_FEATURE);
+        // One invocation per chunk. The feature checks the underground biome at each cut.
+        register(context, LABYRINTH_PLACED_KEY, configuredFeatures.getOrThrow(ModConfiguredFeatures.LABYRINTH_KEY), List.of());
 
         // Bronze ore in End - common (20 veins per chunk)
         register(context, BRONZE_ORE_PLACED_KEY, 

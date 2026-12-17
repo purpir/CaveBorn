@@ -17,6 +17,7 @@ import ru.purpir.block.ModBlocks;
 import java.util.List;
 
 public class ModConfiguredFeatures {
+    public static final RegistryKey<ConfiguredFeature<?, ?>> LABYRINTH_KEY = registerKey("labyrinth");
     public static final RegistryKey<ConfiguredFeature<?, ?>> BRONZE_ORE_KEY = registerKey("bronze_ore");
     public static final RegistryKey<ConfiguredFeature<?, ?>> TITANIUM_ORE_KEY = registerKey("titanium_ore");
     public static final RegistryKey<ConfiguredFeature<?, ?>> DEEPSLATE_TITANIUM_ORE_KEY = registerKey("deepslate_titanium_ore");
@@ -37,6 +38,7 @@ public class ModConfiguredFeatures {
     public static final RegistryKey<ConfiguredFeature<?, ?>> BROKEN_ALTAR_KEY = registerKey("broken_altar");
 
     public static void bootstrap(Registerable<ConfiguredFeature<?, ?>> context) {
+        register(context, LABYRINTH_KEY, ModFeatures.LABYRINTH, DefaultFeatureConfig.INSTANCE);
         RuleTest endStoneReplaceable = new BlockMatchRuleTest(Blocks.END_STONE);
         RuleTest stoneReplaceable = new TagMatchRuleTest(BlockTags.STONE_ORE_REPLACEABLES);
         RuleTest deepslateReplaceable = new TagMatchRuleTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES);

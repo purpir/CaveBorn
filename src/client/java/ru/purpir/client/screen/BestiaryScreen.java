@@ -618,6 +618,7 @@ public final class BestiaryScreen extends Screen {
             case "throne" -> List.of(CityGear.CROWN, CityGear.ROYAL_PICKAXE, CityGear.ANCIENT_CRYSTAL);
             case "residents" -> List.of(CityGear.PACK, CityGear.PICK, CityGear.HELMET);
             case "overworld" -> List.of(ModBlocks.ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE);
+            case "labyrinths" -> List.of(ModBlocks.DEEPSLATE_ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE);
             case "end" -> List.of(ModBlocks.BRONZE_ORE, ModBlocks.VACUUMITE_ORE, ModBlocks.VOID_EYE_PLANT);
             case "flora", "amethyst" -> List.of(ModBlocks.SOLAR_IRIS, ModBlocks.CRYSTAL_GROWTH);
             default -> List.of();

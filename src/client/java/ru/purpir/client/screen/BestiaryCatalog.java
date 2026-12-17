@@ -95,6 +95,7 @@ final class BestiaryCatalog {
         topic("world", "overworld", ModBlocks.ZINC_ORE);
         topic("world", "end", ModBlocks.BRONZE_ORE);
         topic("world", "amethyst", Items.AMETHYST_SHARD);
+        topic("world", "labyrinths", Items.DEEPSLATE);
         topic("world", "flora", ModBlocks.SOLAR_IRIS);
         topic("world", "weed", ModItems.FIBER);
         topic("world", "hogweed", ModItems.HOGWEED_JUICE);
