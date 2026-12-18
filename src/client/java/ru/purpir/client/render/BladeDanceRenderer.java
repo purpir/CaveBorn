@@ -16,6 +16,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
+import ru.purpir.component.ModComponents;
 import ru.purpir.solar.BladeDance;
 import ru.purpir.solar.BladeDance.Blade;
 
@@ -34,6 +35,7 @@ public final class BladeDanceRenderer {
     public static void register() {
         for (Blade blade : BladeDance.MATERIALS) {
             var stack = new ItemStack(blade.item);
+            stack.set(ModComponents.SOLAR_INFUSED, true);
             stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             ICONS.put(blade, stack);
         }
