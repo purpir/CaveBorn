@@ -36,6 +36,7 @@ import ru.purpir.eventaltar.EventAltarHandler;
 import ru.purpir.solar.SolarPointBank;
 
 import java.util.List;
+import java.util.function.BiPredicate;
 
 /** One stationary field per caster. Only its origin and start time need to cross the network. */
 public record EventHorizon(Vec3d center, long start) {
@@ -83,7 +84,7 @@ public record EventHorizon(Vec3d center, long start) {
                 .formatted(Formatting.RED), true);
             return false;
         }
-        Vec3d point = aim(player, RANGE);
+        Vec3d point = aim(player, RANGE, EventHorizon::enemyOf);
         if (point == null) {
             player.sendMessage(Text.translatable(MESSAGE + "aim").formatted(Formatting.YELLOW), true);
             return false;
@@ -98,18 +99,18 @@ public record EventHorizon(Vec3d center, long start) {
         return true;
     }
 
-    static Vec3d aim(ServerPlayerEntity player, double range) {
+    static Vec3d aim(ServerPlayerEntity player, double range, BiPredicate<ServerPlayerEntity, LivingEntity> canTarget) {
         Vec3d eye = player.getEyePos();
         HitResult block = player.raycast(range, 1, false);
         Vec3d ray = block.getPos().subtract(eye);
-        var enemy = ProjectileUtil.raycast(player, eye, block.getPos(), player.getBoundingBox().stretch(ray).expand(1),
-            e -> e instanceof LivingEntity living && living.isAlive() && enemyOf(player, living), ray.lengthSquared());
-        if (enemy != null) return enemy.getEntity().getBoundingBox().getCenter();
+        var target = ProjectileUtil.raycast(player, eye, block.getPos(), player.getBoundingBox().stretch(ray).expand(1),
+            e -> e instanceof LivingEntity living && living.isAlive() && canTarget.test(player, living), ray.lengthSquared());
+        if (target != null) return target.getEntity().getBoundingBox().getCenter();
         if (!(block instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
         return hit.getPos().add(Vec3d.of(hit.getSide().getVector()).multiply(0.85));
     }
 
-    static boolean enemyOf(ServerPlayerEntity owner, LivingEntity target) {
+    private static boolean enemyOf(ServerPlayerEntity owner, LivingEntity target) {
         return (target instanceof PlayerEntity || target.getType().getSpawnGroup() == SpawnGroup.MONSTER
             || BladeDanceHandler.hostile(owner, target)) && BladeDanceHandler.eligible(owner, target);
     }

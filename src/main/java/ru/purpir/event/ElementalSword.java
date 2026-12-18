@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.*;
 import net.minecraft.component.ComponentType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
@@ -108,8 +109,14 @@ public final class ElementalSword {
         return e.getAttachedOrElse(ROOT,0L) > e.getEntityWorld().getTime();
     }
 
+    private static boolean canTarget(ServerPlayerEntity p, LivingEntity target) {
+        // Tamed mounts don't extend TameableEntity, so they need their own check.
+        return !(target instanceof AbstractHorseEntity horse && horse.isTame())
+            && BladeDanceHandler.eligible(p, target);
+    }
+
     public static void hit(ServerPlayerEntity p, LivingEntity target) {
-        if (!BladeDanceHandler.eligible(p,target)) return;
+        if (!canTarget(p,target)) return;
         var state = p.getAttachedOrElse(STATE, DEFAULT);
         if (target.isAlive()) data(p).addSwordHit(target, ELEMENTS.get(state.get(FORM).intValue()));
         var combat = p.getAttached(ACTIVE);
@@ -209,7 +216,7 @@ public final class ElementalSword {
     private static List<LivingEntity> around(ServerPlayerEntity p, Vec3d pos, double r) {
         var w = p.getEntityWorld();
         return w.getEntitiesByClass(LivingEntity.class, Box.of(pos,2*r,2*r,2*r), e ->
-            e.isAlive() && EventHorizon.enemyOf(p,e) && e.getBoundingBox().squaredMagnitude(pos) <= r*r
+            e.isAlive() && e.getBoundingBox().squaredMagnitude(pos) <= r*r && canTarget(p,e)
             && w.raycast(new RaycastContext(pos,e.getBoundingBox().getCenter(),RaycastContext.ShapeType.COLLIDER,
                 RaycastContext.FluidHandling.NONE,p)).getType() == HitResult.Type.MISS);
     }
@@ -230,7 +237,7 @@ public final class ElementalSword {
             || attacker == p || source.isOf(net.minecraft.entity.damage.DamageTypes.INDIRECT_MAGIC)) return false;
         p.setAttached(SHIELD,n-1);
         sound(p.getEntityWorld(),p.getEntityPos(),SoundEvents.BLOCK_GLASS_BREAK,1.4f);
-        if (attacker.isAlive() && BladeDanceHandler.eligible(p,attacker) && p.canSee(attacker)) {
+        if (attacker.isAlive() && canTarget(p,attacker) && p.canSee(attacker)) {
             fx(p,16,p.getEyePos(),attacker.getBoundingBox().getCenter(),attacker,6);
             strike(p,attacker,2,8,4);
         }
@@ -410,7 +417,7 @@ public final class ElementalSword {
                 }
                 case 2 -> duration = 20;
                 case 5 -> {
-                    start = EventHorizon.aim(p,16);
+                    start = EventHorizon.aim(p,16,ElementalSword::canTarget);
                     if (start == null) return false;
                     end = start;
                     duration = 120;
@@ -424,7 +431,7 @@ public final class ElementalSword {
                 case 9,10 -> {
                     Vec3d ray = p.raycast(14,1,false).getPos();
                     var hit = ProjectileUtil.raycast(p,eye,ray,p.getBoundingBox().stretch(ray.subtract(eye)).expand(1),
-                        e -> e instanceof LivingEntity living && e.isAlive() && BladeDanceHandler.eligible(p,living),
+                        e -> e instanceof LivingEntity living && e.isAlive() && canTarget(p,living),
                         eye.squaredDistanceTo(ray));
                     if (hit == null) return false;
                     target = (LivingEntity)hit.getEntity();
@@ -462,7 +469,7 @@ public final class ElementalSword {
             if (pull != null) {
                 Vec3d delta = p.getEntityPos().subtract(pull.getEntityPos());
                 if (now >= pullEnd || !pull.isAlive() || pull.getEntityWorld() != p.getEntityWorld()
-                    || delta.length() < 1.8 || delta.length() > 18 || !p.canSee(pull)) pull = null;
+                    || delta.length() < 1.8 || delta.length() > 18 || !canTarget(p,pull) || !p.canSee(pull)) pull = null;
                 else push(pull,delta.normalize().multiply(Math.min(1.1,delta.length()*.3)).add(0,.11,0));
             }
             if (seed != null) {
