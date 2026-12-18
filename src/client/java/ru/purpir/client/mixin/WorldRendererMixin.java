@@ -1,5 +1,15 @@
 package ru.purpir.client.mixin;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.ObjectAllocator;
+import net.minecraft.entity.Entity;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import ru.purpir.client.render.TimeStopRenderer;
+import ru.purpir.event.TimeStop;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumer;
@@ -25,6 +35,24 @@ import ru.purpir.eventaltar.EventAltarHandler;
  */
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin {
+    @Unique private final TimeStopRenderer caveborn$timeStop = new TimeStopRenderer();
+
+    @Inject(method = "setWorld", at = @At("HEAD"))
+    private void caveborn$clearTimeStop(CallbackInfo ci) {
+        caveborn$timeStop.clear();
+    }
+
+    @ModifyVariable(method = "getAndUpdateRenderState", at = @At("HEAD"), argsOnly = true)
+    private float caveborn$pauseAnimation(float progress, Entity entity, float delta) {
+        return TimeStop.frozen(entity) ? 1f : progress;
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void caveborn$distortTime(ObjectAllocator pool, RenderTickCounter ticks, boolean outline,
+            Camera camera, Matrix4f view, Matrix4f projection, Matrix4f culling, GpuBufferSlice fog,
+            Vector4f fogColor, boolean sky, CallbackInfo ci) {
+        caveborn$timeStop.render(pool, camera.getPos(), view, projection, ticks.getTickProgress(false));
+    }
 
     @Unique
     private static BlockPos lastMultiblockOrigin = null;

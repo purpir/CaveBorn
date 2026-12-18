@@ -11,13 +11,15 @@ public record CooldownComponent(long lastUsedTime) {
         ).apply(instance, CooldownComponent::new)
     );
     
-    public static final CooldownComponent DEFAULT = new CooldownComponent(0L);
+    // Tick zero is a valid use time. A missing component means the ability is ready.
+    public static final CooldownComponent DEFAULT = new CooldownComponent(-1L);
     
     public boolean isOnCooldown(long currentTime, long cooldownTicks) {
-        return currentTime - lastUsedTime < cooldownTicks;
+        return getRemainingCooldown(currentTime, cooldownTicks) > 0;
     }
     
     public long getRemainingCooldown(long currentTime, long cooldownTicks) {
+        if (lastUsedTime < 0) return 0;
         long remaining = cooldownTicks - (currentTime - lastUsedTime);
         return Math.max(0, remaining);
     }

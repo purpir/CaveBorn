@@ -73,6 +73,7 @@ public class Caveborn implements ModInitializer {
         ru.purpir.event.SolarShieldHandler.register();
         ru.purpir.event.SolarCrystalDustHandler.register();
         ru.purpir.event.SolarTotemHandler.register();
+        ru.purpir.event.TimeStop.register();
         ru.purpir.event.SolarRustedMinerKeyHandler.register();
         ru.purpir.event.SolarBronzeAxeHandler.register();
         ru.purpir.event.ZincKnifeHandler.register();

@@ -42,6 +42,10 @@ public final class SolarZincKnifeHandler {
     private SolarZincKnifeHandler() {
     }
 
+    public static void clearCooldown(ServerPlayerEntity player) {
+        NEXT_ATTACK.remove(player.getUuid());
+    }
+
     public static void register() {
         AttackEntityCallback.EVENT.register(SolarZincKnifeHandler::onAttackEntity);
         UseItemCallback.EVENT.register(SolarZincKnifeHandler::onUseItem);

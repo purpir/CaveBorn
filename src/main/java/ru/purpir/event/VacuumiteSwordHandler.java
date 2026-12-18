@@ -31,6 +31,10 @@ public class VacuumiteSwordHandler {
     private static final Map<UUID, VoidMark> MARKS = new HashMap<>();
     private static final Map<UUID, Long> NEXT_VOID_STRIKE = new HashMap<>();
 
+    public static void clearCooldown(ServerPlayerEntity player) {
+        NEXT_VOID_STRIKE.remove(player.getUuid());
+    }
+
     public static void register() {
         EventHorizon.register();
         UseItemCallback.EVENT.register(VacuumiteSwordHandler::onUseItem);

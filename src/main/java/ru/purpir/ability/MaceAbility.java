@@ -57,6 +57,11 @@ public class MaceAbility implements SwordAbility {
     private static final AttachmentType<List<ScheduledAction>> ACTIONS = AttachmentRegistry.create(
         Identifier.of(Caveborn.MOD_ID, "mace_actions"));
 
+    public static void clearCooldowns(ServerPlayerEntity player) {
+        player.removeAttached(STORM_READY);
+        player.removeAttached(VOLLEY_READY);
+    }
+
     public static void registerTicker() {
         ServerTickEvents.END_WORLD_TICK.register(MaceAbility::tickWorld);
     }

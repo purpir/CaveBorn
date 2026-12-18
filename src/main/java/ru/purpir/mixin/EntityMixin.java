@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.event.SolarBronzeAxeHandler;
+import ru.purpir.event.TimeStop;
 import ru.purpir.minecart.MinecartTransportHandler;
 import ru.purpir.element.reactions.ElementalReaction;
 import ru.purpir.element.reactions.Moonlight;
@@ -32,6 +33,10 @@ public class EntityMixin {
 
     @Inject(method = "move", at = @At("HEAD"), cancellable = true)
     private void caveborn$beforeMove(MovementType type, Vec3d delta, CallbackInfo ci) {
+        if (TimeStop.frozen((Entity) (Object) this)) {
+            ci.cancel();
+            return;
+        }
         if (!((Object) this instanceof LivingEntity self)) return;
         var effect = ElementalReaction.effect(self);
         if (ElementalReaction.frozen(self) || Moonlight.rooted(self) || ru.purpir.event.ElementalSword.rooted(self)) {
@@ -44,6 +49,11 @@ public class EntityMixin {
             }
             caveborn$beforeMove = self.getEntityPos();
         }
+    }
+
+    @Inject(method = "pushAwayFrom", at = @At("HEAD"), cancellable = true)
+    private void caveborn$preventPush(Entity other, CallbackInfo ci) {
+        if (TimeStop.frozen((Entity) (Object) this) || TimeStop.frozen(other)) ci.cancel();
     }
 
     @Inject(method = "move", at = @At("RETURN"))

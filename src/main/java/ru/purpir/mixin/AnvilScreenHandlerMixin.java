@@ -50,7 +50,7 @@ public abstract class AnvilScreenHandlerMixin {
                 handler.getSlot(2).setStack(result);
                 this.levelCost.set(5);
                 this.repairItemUsage = 1;
-                this.caveborn$singleItemSolarInfusionResult = result.isOf(ModItems.RUSTED_MINER_KEY);
+                this.caveborn$singleItemSolarInfusionResult = result.isOf(ModItems.RUSTED_MINER_KEY) || result.isOf(Items.CLOCK);
                 ci.cancel();
             }
         }

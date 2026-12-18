@@ -44,6 +44,10 @@ public final class SolarTridentHandler {
 
     private SolarTridentHandler() {}
 
+    public static void clearCooldown(ServerPlayerEntity player) {
+        player.removeAttached(IMPACT_READY);
+    }
+
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             for (ServerPlayerEntity player : world.getPlayers()) {

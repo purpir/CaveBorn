@@ -34,6 +34,7 @@ public class SolarAbilityConfig {
         abilities.put("vacuumite_sword", true);
         abilities.put("mace", true);
         abilities.put("wind_charge", true);
+        abilities.put("clock", true);
     }
     
     public static SolarAbilityConfig getInstance() {

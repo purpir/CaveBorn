@@ -13,10 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.event.BladeDanceHandler;
 import ru.purpir.element.reactions.ElementalReaction;
 import ru.purpir.event.EventHorizon;
+import ru.purpir.event.TimeStop;
 import ru.purpir.solar.BladeDance;
 
 @Mixin(PlayerEntity.class)
 public class PlayerEntityMixin {
+    @Inject(method = "collideWithEntity", at = @At("HEAD"), cancellable = true)
+    private void caveborn$pausePickup(Entity entity, CallbackInfo ci) {
+        if (TimeStop.frozen(entity)) ci.cancel();
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void caveborn$preventFrozenAttack(Entity victim, CallbackInfo ci) {
         if (ElementalReaction.frozen((PlayerEntity) (Object) this)) ci.cancel();

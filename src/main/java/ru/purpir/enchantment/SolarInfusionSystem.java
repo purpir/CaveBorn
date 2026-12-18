@@ -61,6 +61,11 @@ public class SolarInfusionSystem {
         result.set(ModComponents.SOLAR_INFUSED, true);
         result.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
 
+        if (result.isOf(net.minecraft.item.Items.CLOCK)) {
+            result.setCount(1);
+            return result;
+        }
+
         if (result.isOf(ModItems.RUSTED_MINER_KEY)) {
             result.setCount(1);
             result.set(DataComponentTypes.MAX_STACK_SIZE, 1);
@@ -164,7 +169,7 @@ public class SolarInfusionSystem {
                 stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
             return 0.0f;
         }
-        if (stack.isOf(net.minecraft.item.Items.BOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||
+        if (stack.isOf(net.minecraft.item.Items.CLOCK) || stack.isOf(net.minecraft.item.Items.BOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||
             stack.isOf(net.minecraft.item.Items.SPECTRAL_ARROW) || stack.isOf(net.minecraft.item.Items.TRIDENT) ||
             stack.isOf(ModItems.RUSTED_MINER_KEY) || stack.isOf(ModItems.BRONZE_AXE) || stack.isOf(ModItems.ZINC_KNIFE) ||
             stack.isOf(ModItems.CRACK_HAMMER)) {

@@ -12,6 +12,8 @@
     "LivingReactionRendererMixin",
     "DrawContextMixin",
     "WorldRendererMixin",
+    "TimeStopParticleMixin",
+    "TimeStopParticleRendererMixin",
     "BlockColorsMixin",
     "CameraMixin",
     "MinecraftClientMixin",

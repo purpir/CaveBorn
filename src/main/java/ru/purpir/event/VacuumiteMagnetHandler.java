@@ -77,6 +77,7 @@ public class VacuumiteMagnetHandler {
         Box searchBox = player.getBoundingBox().expand(stats.radius());
 
         for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, searchBox, ItemEntity::isAlive)) {
+            if (TimeStop.frozen(item)) continue;
             Vec3d target = new Vec3d(player.getX(), player.getY() + 0.75, player.getZ());
             Vec3d itemPos = new Vec3d(item.getX(), item.getY(), item.getZ());
             Vec3d offset = target.subtract(itemPos);
