@@ -180,6 +180,7 @@ final class BestiaryCatalog {
         shelf("blocks", "building", MapleBlocks.TIMBER.toArray(ItemConvertible[]::new));
         shelf("blocks", "nature", MapleBlocks.PLANTS.toArray(ItemConvertible[]::new));
         shelf("items", "tools", ModItems.ZINC_KNIFE, ModItems.BAG, ModItems.CRACK_HAMMER, ModItems.VACUUMITE_MAGNET,
+            ModItems.VACUUMITE_PICKAXE, ModItems.VACUUMITE_BOW,
             ModItems.BRONZE_PICKAXE, ModItems.BRONZE_AXE, ModItems.BRONZE_SHOVEL, ModItems.BRONZE_HOE,
             ModItems.NETHERITE_TITANIUM_PICKAXE, ModItems.NETHERITE_TITANIUM_AXE,
             ModItems.NETHERITE_TITANIUM_SHOVEL, ModItems.NETHERITE_TITANIUM_HOE,

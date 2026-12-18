@@ -82,6 +82,8 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerator.register(ModItems.RAW_VACUUMITE, Models.GENERATED);
         itemModelGenerator.register(ModItems.VACUUMITE_MAGNET, Models.GENERATED);
         itemModelGenerator.register(ModItems.VACUUMITE_SWORD, Models.HANDHELD);
+        itemModelGenerator.register(ModItems.VACUUMITE_PICKAXE, Models.HANDHELD);
+        itemModelGenerator.registerBow(ModItems.VACUUMITE_BOW);
         itemModelGenerator.register(ModItems.LIMESTONE_DUST, Models.GENERATED);
         itemModelGenerator.register(ModItems.CRYSTAL_DUST, Models.GENERATED);
         itemModelGenerator.register(ModItems.ENDER_PEARL_SHARD, Models.GENERATED);

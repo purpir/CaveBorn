@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.component.type.ConsumableComponents;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.item.BowItem;
 import net.minecraft.item.HoeItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
@@ -88,6 +89,10 @@ public class ModItems {
     public static final Item VACUUMITE_MAGNET = registerItem("vacuumite_magnet", Item::new, new Item.Settings().maxCount(1).maxDamage(300));
     public static final Item VACUUMITE_SWORD = registerItem("vacuumite_sword", Item::new,
         new Item.Settings().sword(ModToolMaterials.VACUUMITE, 3, -2.4f));
+    public static final Item VACUUMITE_PICKAXE = registerItem("vacuumite_pickaxe", VacuumitePickaxeItem::new,
+        new Item.Settings().pickaxe(ModToolMaterials.VACUUMITE, 1, -2.8f));
+    public static final Item VACUUMITE_BOW = registerItem("vacuumite_bow", BowItem::new,
+        new Item.Settings().maxDamage(768).enchantable(10).repairable(ModTags.Items.VACUUMITE_REPAIR));
     public static final Item LIMESTONE_DUST = registerItem("limestone_dust", Item::new, new Item.Settings());
     public static final Item CRYSTAL_DUST = registerItem("crystal_dust", Item::new, new Item.Settings());
     public static final Item ENDER_PEARL_SHARD = registerItem("ender_pearl_shard", Item::new, new Item.Settings());
@@ -200,6 +205,8 @@ public class ModItems {
                     entries.add(RAW_VACUUMITE);
                     entries.add(VACUUMITE_MAGNET);
                     entries.add(VACUUMITE_SWORD);
+                    entries.add(VACUUMITE_PICKAXE);
+                    entries.add(VACUUMITE_BOW);
                     // Natural stone
                     entries.add(ModBlocks.DEEP_GRANITE);
                     entries.add(ModBlocks.ASHEN_LIMESTONE);

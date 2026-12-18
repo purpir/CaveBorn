@@ -2,13 +2,14 @@ package ru.purpir.enchantment;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import ru.purpir.item.ModItems;
+import ru.purpir.item.VacuumitePickaxeItem;
 
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -16,10 +17,11 @@ import java.util.Queue;
 import java.util.Set;
 
 public class VeinMinerEnchantment {
+    private static final ThreadLocal<Boolean> MINING_NEIGHBOR = ThreadLocal.withInitial(() -> false);
     private static final int MAX_BLOCKS = 32; // Максимум блоков за раз
     
     public static void onBlockBroken(World world, BlockPos pos, BlockState state, PlayerEntity player, ItemStack tool) {
-        if (world.isClient() || !hasVeinMiner(tool)) {
+        if (world.isClient() || MINING_NEIGHBOR.get() || !hasVeinMiner(tool)) {
             return;
         }
         
@@ -110,8 +112,19 @@ public class VeinMinerEnchantment {
     
     private static boolean breakBlock(World world, BlockPos pos, BlockState state, PlayerEntity player, ItemStack tool) {
         // Проверяем что инструмент может сломать блок
-        if (!tool.isSuitableFor(state)) {
+        if (tool.isEmpty() || !tool.isSuitableFor(state)) {
             return false;
+        }
+
+        // Keep the tool in the loot context and avoid starting another vein search from AFTER.
+        if (tool.isOf(ModItems.VACUUMITE_PICKAXE) && player instanceof ServerPlayerEntity serverPlayer) {
+            if (state.getHardness(world, pos) < 0) return false;
+            MINING_NEIGHBOR.set(true);
+            try {
+                return VacuumitePickaxeItem.mine(serverPlayer, pos);
+            } finally {
+                MINING_NEIGHBOR.remove();
+            }
         }
         
         // Уменьшаем прочность инструмента

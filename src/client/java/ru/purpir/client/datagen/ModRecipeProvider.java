@@ -322,6 +322,24 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                     .criterion(hasItem(ModItems.VACUUMITE_INGOT), conditionsFromItem(ModItems.VACUUMITE_INGOT))
                     .offerTo(exporter);
 
+                createShaped(RecipeCategory.TOOLS, ModItems.VACUUMITE_PICKAXE)
+                    .pattern("VVV")
+                    .pattern(" S ")
+                    .pattern(" S ")
+                    .input('V', ModItems.VACUUMITE_INGOT)
+                    .input('S', Items.STICK)
+                    .criterion(hasItem(ModItems.VACUUMITE_INGOT), conditionsFromItem(ModItems.VACUUMITE_INGOT))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.COMBAT, ModItems.VACUUMITE_BOW)
+                    .pattern(" VS")
+                    .pattern("V S")
+                    .pattern(" VS")
+                    .input('V', ModItems.VACUUMITE_INGOT)
+                    .input('S', Items.STRING)
+                    .criterion(hasItem(ModItems.VACUUMITE_INGOT), conditionsFromItem(ModItems.VACUUMITE_INGOT))
+                    .offerTo(exporter);
+
                 createShaped(RecipeCategory.COMBAT, ModItems.VACUUMITE_SWORD)
                     .pattern("V")
                     .pattern("V")

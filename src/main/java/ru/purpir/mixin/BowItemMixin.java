@@ -18,7 +18,7 @@ public class BowItemMixin {
     private void caveborn$shootSolarArrow(LivingEntity shooter, ProjectileEntity projectile, int index,
                                           float speed, float divergence, float yaw,
                                           LivingEntity target, CallbackInfo ci) {
-        if (!isUsingSolarBow(shooter)) {
+        if ((Object) this != Items.BOW || !isUsingSolarBow(shooter)) {
             return;
         }
 

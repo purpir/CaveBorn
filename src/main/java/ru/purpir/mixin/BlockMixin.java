@@ -1,5 +1,6 @@
 package ru.purpir.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -7,6 +8,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.GameRules;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,9 +19,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.block.ModBlocks;
+import ru.purpir.item.ModItems;
 import ru.purpir.multiblock.MultiblockManager;
 import ru.purpir.multiblock.MultiblockStructure;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -114,6 +119,20 @@ public class BlockMixin {
         }
 
         return new ItemStack(ModBlocks.EXAMPLE_MULTIBLOCK);
+    }
+
+    // Intercept the rolled loot only. Vanilla still runs onStacksDropped for XP.
+    @ModifyExpressionValue(
+        method = "dropStacks(Lnet/minecraft/block/BlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/entity/BlockEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/item/ItemStack;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/block/Block;getDroppedStacks(Lnet/minecraft/block/BlockState;Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/entity/BlockEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/item/ItemStack;)Ljava/util/List;"))
+    private static List<ItemStack> caveborn$collectLoot(List<ItemStack> loot, BlockState state, World world,
+            BlockPos pos, BlockEntity blockEntity, Entity entity, ItemStack tool) {
+        if (tool.isOf(ModItems.VACUUMITE_PICKAXE) && entity instanceof PlayerEntity player
+                && world instanceof ServerWorld server && server.getGameRules().getBoolean(GameRules.DO_TILE_DROPS)) {
+            loot.forEach(player.getInventory()::offerOrDrop);
+            return List.of();
+        }
+        return loot;
     }
 
     @Inject(method = "dropStacks(Lnet/minecraft/block/BlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/entity/BlockEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)

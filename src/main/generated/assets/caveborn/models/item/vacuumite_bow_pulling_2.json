@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "caveborn:item/vacuumite_bow_pulling_2"
+  }
+}

@@ -21,14 +21,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.enchantment.SolarInfusionSystem;
+import ru.purpir.event.VacuumiteArrow;
+import ru.purpir.item.ModItems;
 
 @Mixin(PersistentProjectileEntity.class)
 public abstract class PersistentProjectileEntityMixin {
 
     @Shadow public abstract ItemStack getWeaponStack();
     @Shadow public abstract ItemStack getItemStack();
+    @Shadow protected abstract boolean isInGround();
 
     @Unique private int caveborn$solarBrokenBlocks;
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void caveborn$guideArrow(CallbackInfo ci) {
+        ItemStack weapon = getWeaponStack();
+        if (weapon != null && weapon.isOf(ModItems.VACUUMITE_BOW) && !isInGround()) {
+            VacuumiteArrow.steer((PersistentProjectileEntity) (Object) this);
+        }
+    }
 
     @Inject(method = "onEntityHit", at = @At("TAIL"))
     private void caveborn$applySolarArrowHit(EntityHitResult entityHitResult, CallbackInfo ci) {
