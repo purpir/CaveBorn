@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.minecart.MinecartTransportHandler;
 import ru.purpir.element.reactions.ElementalReaction;
+import ru.purpir.element.reactions.Moonlight;
 
 @Mixin(Entity.class)
 public class EntityMixin {
@@ -33,11 +34,10 @@ public class EntityMixin {
     private void caveborn$beforeMove(MovementType type, Vec3d delta, CallbackInfo ci) {
         if (!((Object) this instanceof LivingEntity self)) return;
         var effect = ElementalReaction.effect(self);
-        if (effect == null) return;
-        if (effect.kind() == ElementalReaction.Kind.FREEZE) {
+        if (ElementalReaction.frozen(self) || Moonlight.rooted(self)) {
             self.setVelocity(Vec3d.ZERO);
             ci.cancel();
-        } else if (effect.kind() == ElementalReaction.Kind.THORNS && self.getEntityWorld() instanceof ServerWorld) {
+        } else if (effect != null && effect.kind() == ElementalReaction.Kind.THORNS && self.getEntityWorld() instanceof ServerWorld) {
             if (caveborn$thornStart != effect.start()) {
                 caveborn$thornStart = effect.start();
                 caveborn$thornDistance = 0;
@@ -56,7 +56,8 @@ public class EntityMixin {
         int blocks = (int) caveborn$thornDistance;
         if (blocks > 0) {
             caveborn$thornDistance -= blocks;
-            ((ElementalReaction.PeriodicDamage) self).caveborn$periodicDamage((ServerWorld) self.getEntityWorld(), blocks);
+            ((ElementalReaction.PeriodicDamage) self).caveborn$periodicDamage((ServerWorld) self.getEntityWorld(),
+                Moonlight.active(self) ? 2f * blocks : blocks);
         }
     }
 

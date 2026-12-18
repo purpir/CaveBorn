@@ -98,12 +98,22 @@ public class ModPackets {
         @Override public Id<TitaniumArcPayload> getId() { return ID; }
     }
 
-    public record RootBindingChainsPayload(java.util.List<Integer> entityLinks) implements CustomPayload {
+    public record RootLink(int fromEntityId, int toEntityId, boolean lunar, long pulseAt) {
+        static final PacketCodec<RegistryByteBuf, RootLink> CODEC = PacketCodec.tuple(
+            PacketCodecs.VAR_INT, RootLink::fromEntityId, PacketCodecs.VAR_INT, RootLink::toEntityId,
+            PacketCodecs.BOOLEAN, RootLink::lunar, PacketCodecs.VAR_LONG, RootLink::pulseAt, RootLink::new);
+    }
+
+    public record RootBindingChainsPayload(List<RootLink> entityLinks) implements CustomPayload {
         public static final Id<RootBindingChainsPayload> ID = new Id<>(ROOT_BINDING_CHAINS);
         public static final PacketCodec<RegistryByteBuf, RootBindingChainsPayload> CODEC = PacketCodec.tuple(
-            PacketCodecs.collection(java.util.ArrayList::new, PacketCodecs.INTEGER), RootBindingChainsPayload::entityLinks,
+            RootLink.CODEC.collect(PacketCodecs.toList()), RootBindingChainsPayload::entityLinks,
             RootBindingChainsPayload::new
         );
+
+        public RootBindingChainsPayload {
+            entityLinks = List.copyOf(entityLinks);
+        }
 
         @Override
         public Id<? extends CustomPayload> getId() {

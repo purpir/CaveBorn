@@ -22,6 +22,7 @@ public class RootBindingReaction extends Reaction {
 
     @Override
     public void onDeactivate(Entity entity) {
+        entity.removeAttached(Moonlight.WEB);
         ReactionManager.removeEntityFromChains(entity.getUuid());
     }
 }

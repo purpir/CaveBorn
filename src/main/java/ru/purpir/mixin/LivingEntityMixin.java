@@ -20,6 +20,7 @@ import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.event.SolarTotemHandler;
 import ru.purpir.eventaltar.EventAltarHandler;
 import ru.purpir.element.reactions.ElementalReaction;
+import ru.purpir.element.reactions.Moonlight;
 
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
@@ -46,8 +47,12 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
 
     @ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
     private float caveborn$boiling(float amount) {
-        var effect = ElementalReaction.effect((LivingEntity) (Object) this);
-        return effect != null && effect.kind() == ElementalReaction.Kind.BOILING ? amount * .5f : amount;
+        return ElementalReaction.healing((LivingEntity) (Object) this, amount);
+    }
+
+    @Inject(method = "setAbsorptionAmount", at = @At("HEAD"))
+    private void caveborn$bloomHearts(float next, CallbackInfo ci) {
+        Moonlight.absorptionChanging((LivingEntity) (Object) this, next);
     }
 
     @Unique
@@ -57,6 +62,7 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     private void caveborn$reactionParticles(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.getEntityWorld().isClient()) ElementalReaction.particles(self);
+        else Moonlight.tickShield(self);
     }
 
     @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
@@ -68,7 +74,8 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     @Inject(method = "jump", at = @At("HEAD"), cancellable = true)
     private void caveborn$preventBladeJump(CallbackInfo ci) {
         var entity = (LivingEntity) (Object) this;
-        if (ElementalReaction.frozen(entity) || BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
+        if (ElementalReaction.frozen(entity) || Moonlight.rooted(entity)
+            || BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
     }
 
     @ModifyArg(method = "applyArmorToDamage", index = 3, at = @At(value = "INVOKE",

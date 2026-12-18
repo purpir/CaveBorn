@@ -587,19 +587,19 @@ public final class BestiaryScreen extends Screen {
 
     private int elementIcons(DrawContext g, int y, List<ElementIcon> elements) {
         int mid = RIGHT + PAGE / 2;
-        boolean pair = elements.size() == 2;
-        int spacing = pair ? 48 : PAGE / elements.size();
-        y = Math.max(y + 5, END - scroll - (pair ? 80 : 64));
+        boolean reaction = elements.size() == 2 || elements.size() == 3;
+        int spacing = reaction ? 48 : PAGE / elements.size();
+        y = Math.max(y + 5, END - scroll - (reaction ? 80 : 64));
         ornament(g, mid, y + 4, 62);
         y += 16;
-        if (pair) {
+        if (reaction) {
             center(g, tr("reaction_elements"), mid, y, MUTED);
             y += 16;
-            center(g, "+", mid, y + 9, MUTED);
         }
         for (int i = 0; i < elements.size(); i++) {
             var element = elements.get(i);
             int x = mid - (elements.size() - 1) * spacing / 2 + i * spacing;
+            if (reaction && i > 0) center(g, "+", x - spacing / 2, y + 9, MUTED);
             frame(g, x - 13, y, 26, 26, false, false);
             g.drawTexture(RenderPipelines.GUI_TEXTURED, element.texture(), x - 8, y + 5,
                 0, 0, 16, 16, 16, 16);

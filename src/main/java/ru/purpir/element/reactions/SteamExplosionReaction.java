@@ -1,174 +1,113 @@
 package ru.purpir.element.reactions;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.particle.TrailParticleEffect;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Identifier;
+import ru.purpir.Caveborn;
 import ru.purpir.element.elements.FireElement;
 import ru.purpir.element.elements.IceElement;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
-public class SteamExplosionReaction extends Reaction {
+public final class SteamExplosionReaction extends Reaction {
     public static final SteamExplosionReaction INSTANCE = new SteamExplosionReaction();
-    
-    private static final float EXPLOSION_RADIUS = 4.0F;
-    private static final float HP_DAMAGE_PERCENT = 0.1F; // 10% от текущего HP
-    private static final float KNOCKBACK_STRENGTH = 1.5F;
-    private static final int BLINDNESS_DURATION = 60; // 3 секунды
-    private static final int REACTION_INTERVAL_TICKS = 300; // 15 секунд
-    
-    private final Map<UUID, Integer> entityTimers = new HashMap<>();
+    private static final AttachmentType<Long> LAST_BLAST = AttachmentRegistry.create(
+        Identifier.of(Caveborn.MOD_ID, "last_steam_blast"));
+    private static final int WINDUP = 40;
 
     private SteamExplosionReaction() {
         super("steam_explosion", Text.translatable("reaction.caveborn.steam_explosion"),
             List.of(FireElement.INSTANCE, IceElement.INSTANCE));
     }
 
-    @Override
-    public void onActivate(Entity entity) {
-        // Немедленно запускаем взрыв при активации
-        triggerExplosion(entity);
-        // Устанавливаем таймер для следующего взрыва
-        entityTimers.put(entity.getUuid(), REACTION_INTERVAL_TICKS);
+    @Override public void onActivate(Entity entity) {
+        tick(entity);
     }
 
-    @Override
-    public void onDeactivate(Entity entity) {
-        // Убираем таймер когда реакция деактивируется
-        entityTimers.remove(entity.getUuid());
+    @Override public void onDeactivate(Entity entity) {
+        entity.removeAttached(Moonlight.COLLAPSE);
+        entity.removeAttached(LAST_BLAST);
     }
-    
-    @Override
-    public void tick(Entity entity) {
-        UUID uuid = entity.getUuid();
-        Integer timer = entityTimers.get(uuid);
-        
-        if (timer == null) {
-            return;
-        }
-        
-        if (timer <= 0) {
-            // Время для взрыва!
-            triggerExplosion(entity);
-            entityTimers.put(uuid, REACTION_INTERVAL_TICKS);
+
+    @Override public void tick(Entity entity) {
+        ServerWorld world = (ServerWorld) entity.getEntityWorld();
+        long now = world.getTime();
+        boolean lunar = Moonlight.active(entity);
+        Long last = entity.getAttached(LAST_BLAST);
+        Long collapse = entity.getAttached(Moonlight.COLLAPSE);
+        if (!lunar) {
+            if (collapse != null) entity.removeAttached(Moonlight.COLLAPSE);
+            if (last != null && now - last < 300) return;
         } else {
-            // Уменьшаем таймер
-            entityTimers.put(uuid, timer - 1);
+            // The first collapse and late upgrades both get the full two-second warning.
+            if (collapse == null || last != null && collapse.equals(last)) {
+                if (last != null && now - last < 200 - WINDUP) return;
+                collapse = now + WINDUP;
+                entity.setAttached(Moonlight.COLLAPSE, collapse);
+                world.playSound(null, entity.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.HOSTILE, .8f, 1.65f);
+            }
+            if (now < collapse) {
+                pull(world, entity);
+                return;
+            }
+        }
+        entity.setAttached(LAST_BLAST, now);
+        explode(world, entity, lunar);
+    }
+
+    private static List<LivingEntity> nearby(ServerWorld world, Entity center, int radius) {
+        return world.getEntitiesByClass(LivingEntity.class, center.getBoundingBox().expand(radius),
+            e -> e != center && e.isAlive() && !e.isSpectator() && e.squaredDistanceTo(center) <= radius * radius);
+    }
+
+    private static void pull(ServerWorld world, Entity center) {
+        var focus = center.getBoundingBox().getCenter();
+        for (var target : nearby(world, center, 6)) {
+            var delta = center.getEntityPos().subtract(target.getEntityPos());
+            if (delta.lengthSquared() < 1) continue;
+            target.addVelocity(delta.normalize().multiply(.105));
+            target.velocityModified = true;
+        }
+        if (world.getTime() % 3 == 0) {
+            world.spawnParticles(new TrailParticleEffect(focus, 0xb690ff, 9),
+                focus.x, focus.y, focus.z, 7, 2.2, 1.2, 2.2, 0);
         }
     }
-    
-    private void triggerExplosion(Entity entity) {
-        if (!(entity.getEntityWorld() instanceof ServerWorld world)) {
-            return;
-        }
-        
-        // Урон и слепота самой сущности с эффектом (10% от текущего HP)
-        if (entity instanceof LivingEntity living) {
-            float currentHealth = living.getHealth();
-            float damage = currentHealth * HP_DAMAGE_PERCENT;
-            living.damage(world, world.getDamageSources().magic(), damage);
-            
-            // Ослепление сущности с эффектом
-            living.addStatusEffect(new StatusEffectInstance(
-                StatusEffects.BLINDNESS,
-                BLINDNESS_DURATION,
-                0,
-                false,
-                true
-            ));
-        }
-        
-        double x = entity.getX();
-        double y = entity.getY();
-        double z = entity.getZ();
-        
-        // Звук шипящего пара
-        world.playSound(null, x, y, z, 
-            SoundEvents.BLOCK_FIRE_EXTINGUISH, 
-            SoundCategory.HOSTILE, 
-            2.0F, 
-            0.5F + world.random.nextFloat() * 0.2F);
 
-        // Партиклы пара
-        for (int i = 0; i < 100; i++) {
-            double offsetX = (world.random.nextDouble() - 0.5) * EXPLOSION_RADIUS;
-            double offsetY = world.random.nextDouble() * EXPLOSION_RADIUS;
-            double offsetZ = (world.random.nextDouble() - 0.5) * EXPLOSION_RADIUS;
-            
-            world.spawnParticles(
-                ParticleTypes.CLOUD,
-                x + offsetX,
-                y + offsetY,
-                z + offsetZ,
-                1,
-                0.0, 0.2, 0.0,
-                0.05
-            );
+    private static void explode(ServerWorld world, Entity center, boolean lunar) {
+        float damage = 0;
+        if (center instanceof LivingEntity living) {
+            damage = living.getHealth() * (lunar ? .15f : .10f);
+            if (lunar) ((ElementalReaction.PeriodicDamage) living).caveborn$periodicDamage(world, damage);
+            else living.damage(world, world.getDamageSources().magic(), damage);
+            living.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 60, 0));
         }
 
-        // Добавляем эффект облака пара
-        for (int i = 0; i < 50; i++) {
-            double offsetX = (world.random.nextDouble() - 0.5) * EXPLOSION_RADIUS * 0.5;
-            double offsetY = world.random.nextDouble() * EXPLOSION_RADIUS * 0.5;
-            double offsetZ = (world.random.nextDouble() - 0.5) * EXPLOSION_RADIUS * 0.5;
-            
-            world.spawnParticles(
-                ParticleTypes.WHITE_SMOKE,
-                x + offsetX,
-                y + offsetY,
-                z + offsetZ,
-                1,
-                0.0, 0.1, 0.0,
-                0.02
-            );
+        double x = center.getX(), y = center.getY(), z = center.getZ();
+        world.playSound(null, x, y, z, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE,
+            2f, .5f + world.random.nextFloat() * .2f);
+        world.spawnParticles(ParticleTypes.CLOUD, x, y + 1.4, z, lunar ? 32 : 100, 1, .84, 1, .05);
+        world.spawnParticles(ParticleTypes.WHITE_SMOKE, x, y + .8, z, lunar ? 16 : 50, .5, .48, .5, .02);
+        if (lunar) {
+            world.playSound(null, x, y, z, SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE, SoundCategory.HOSTILE, 1f, 1.5f);
+            world.spawnParticles(ParticleTypes.END_ROD, x, y + 1, z, 42, .3, .3, .3, .38);
         }
-
-        // Находим всех существ в радиусе
-        Box box = Box.of(new Vec3d(x, y, z), EXPLOSION_RADIUS * 2, EXPLOSION_RADIUS * 2, EXPLOSION_RADIUS * 2);
-        List<LivingEntity> entities = world.getEntitiesByClass(
-            LivingEntity.class, 
-            box, 
-            e -> e != entity && e.isAlive()
-        );
-
-        for (LivingEntity target : entities) {
-            double targetX = target.getX();
-            double targetY = target.getY();
-            double targetZ = target.getZ();
-            double distance = Math.sqrt(Math.pow(x - targetX, 2) + Math.pow(y - targetY, 2) + Math.pow(z - targetZ, 2));
-            
-            if (distance > EXPLOSION_RADIUS) {
-                continue;
-            }
-
-            // Только отбрасывание окружающих (без урона и слепоты)
-            double dirX = targetX - x;
-            double dirY = targetY - y;
-            double dirZ = targetZ - z;
-            double length = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
-            if (length > 0) {
-                dirX /= length;
-                dirY /= length;
-                dirZ /= length;
-            }
-            
-            double knockbackMultiplier = 1.0 - (distance / EXPLOSION_RADIUS);
-            target.setVelocity(
-                dirX * KNOCKBACK_STRENGTH * knockbackMultiplier,
-                0.4 * knockbackMultiplier,
-                dirZ * KNOCKBACK_STRENGTH * knockbackMultiplier
-            );
+        for (var target : nearby(world, center, 4)) {
+            if (lunar && damage > 0) ((ElementalReaction.PeriodicDamage) target).caveborn$periodicDamage(world, damage * .5f);
+            var delta = target.getEntityPos().subtract(center.getEntityPos());
+            double force = 1 - delta.length() / 4;
+            var push = delta.normalize().multiply(1.5 * force);
+            target.setVelocity(push.x, .4 * force, push.z);
             target.velocityModified = true;
         }
     }

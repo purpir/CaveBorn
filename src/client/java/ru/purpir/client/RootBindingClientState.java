@@ -1,30 +1,24 @@
 package ru.purpir.client;
 
-import java.util.ArrayList;
+import ru.purpir.network.ModPackets.RootLink;
+
 import java.util.List;
 
 public final class RootBindingClientState {
-    private static volatile List<Link> links = List.of();
+    private static volatile List<RootLink> links = List.of();
 
     private RootBindingClientState() {
     }
 
-    public static void setLinks(List<Integer> entityLinks) {
-        List<Link> nextLinks = new ArrayList<>();
-        for (int i = 0; i + 1 < entityLinks.size(); i += 2) {
-            nextLinks.add(new Link(entityLinks.get(i), entityLinks.get(i + 1)));
-        }
-        links = List.copyOf(nextLinks);
+    public static void setLinks(List<RootLink> entityLinks) {
+        links = List.copyOf(entityLinks);
     }
 
     public static void clear() {
         links = List.of();
     }
 
-    public static List<Link> getLinks() {
+    public static List<RootLink> getLinks() {
         return links;
-    }
-
-    public record Link(int fromEntityId, int toEntityId) {
     }
 }

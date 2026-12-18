@@ -7,6 +7,7 @@ public final class ModReactions {
     }
 
     public static void register() {
+        Moonlight.register();
         ReactionManager.register(RootBindingReaction.INSTANCE);
         ReactionManager.register(SteamExplosionReaction.INSTANCE);
         ElementalReaction.register();

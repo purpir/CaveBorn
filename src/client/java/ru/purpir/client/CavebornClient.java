@@ -112,6 +112,7 @@ public class CavebornClient implements ClientModInitializer {
             });
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.RootBindingChainsPayload.ID,
             (payload, context) -> RootBindingClientState.setLinks(payload.entityLinks()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RootBindingClientState.clear());
         if (MinecartTransportHandler.ENABLED) {
             ClientPlayNetworking.registerGlobalReceiver(ModPackets.MinecartChainsPayload.ID,
                 (payload, context) -> MinecartChainClientState.setLinks(payload.entityLinks()));

@@ -64,7 +64,7 @@ public class ElementCommand {
         ElementSavedData data = ElementSavedData.get(context.getSource().getServer());
 
         for (Entity target : targets) {
-            data.addElement(target, element, seconds);
+            data.addElement(target, element, seconds, context.getSource().getEntity());
         }
 
         Element finalElement = element;
@@ -121,7 +121,7 @@ public class ElementCommand {
         );
 
         for (ElementInstance instance : elements) {
-            int remaining = (instance.remainingTicks() + 19) / 20;
+            int remaining = (int) ((instance.remainingTicks() + 19L) / 20);
             source.sendFeedback(
                 () -> Text.literal("  ")
                     .append(instance.element().getDisplayName())

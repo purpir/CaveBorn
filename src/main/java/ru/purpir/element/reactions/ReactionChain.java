@@ -6,14 +6,18 @@ import java.util.List;
 import java.util.UUID;
 
 public class ReactionChain {
-    public static final int MAX_LENGTH = 10;
-
+    private final boolean lunar;
     private final int id;
     private final List<UUID> entityUuids = new ArrayList<>();
 
-    public ReactionChain(int id) {
+    public ReactionChain(int id, boolean lunar) {
         this.id = id;
+        this.lunar = lunar;
     }
+
+    public boolean lunar() { return lunar; }
+    public int range() { return lunar ? 15 : 10; }
+    public boolean full() { return size() >= (lunar ? 15 : 10); }
 
     public int getId() {
         return id;
@@ -32,7 +36,7 @@ public class ReactionChain {
     }
 
     public boolean addEntity(UUID uuid) {
-        if (entityUuids.size() >= MAX_LENGTH || entityUuids.contains(uuid)) {
+        if (full() || entityUuids.contains(uuid)) {
             return false;
         }
         entityUuids.add(uuid);

@@ -6,18 +6,20 @@ import net.minecraft.entity.Entity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.PersistentStateType;
+import ru.purpir.element.elements.MoonElement;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 public class ElementSavedData extends PersistentState {
     private static final String NAME = "caveborn_elements";
-    private static final int MAX_ELEMENTS = 2;
+    private static final int PAIR_SIZE = 2;
 
     private final Map<UUID, List<ElementInstance>> elements = new HashMap<>();
 
@@ -44,7 +46,8 @@ public class ElementSavedData extends PersistentState {
         for (Map.Entry<UUID, List<ElementInstance>> entry : elements.entrySet()) {
             List<ElementInstance> cleaned = new ArrayList<>();
             for (ElementInstance inst : entry.getValue()) {
-                if (inst.remainingTicks() > 0 && cleaned.size() < MAX_ELEMENTS) {
+                if (inst.remainingTicks() > 0 && cleaned.stream().noneMatch(e -> e.element() == inst.element())
+                    && (inst.element() == MoonElement.INSTANCE || pairSize(cleaned) < PAIR_SIZE)) {
                     cleaned.add(inst);
                 }
             }
@@ -59,27 +62,36 @@ public class ElementSavedData extends PersistentState {
     }
 
     public void addElement(Entity entity, Element element, int seconds) {
-        int ticks = seconds * 20;
+        addElement(entity, element, seconds, null);
+    }
+
+    private static long pairSize(List<ElementInstance> list) {
+        return list.stream().filter(e -> e.element() != MoonElement.INSTANCE).count();
+    }
+
+    public void addElement(Entity entity, Element element, int seconds, Entity source) {
+        if (seconds <= 0) return;
+        int ticks = (int) Math.min(Integer.MAX_VALUE, seconds * 20L);
+        boolean moon = element == MoonElement.INSTANCE;
+        Optional<UUID> owner = moon && source != null ? Optional.of(source.getUuid()) : Optional.empty();
         UUID uuid = entity.getUuid();
         List<ElementInstance> list = elements.computeIfAbsent(uuid, k -> new ArrayList<>());
 
         for (int i = 0; i < list.size(); i++) {
             if (list.get(i).element() == element) {
-                int newTicks = Math.max(list.get(i).remainingTicks(), ticks);
-                list.set(i, new ElementInstance(element, newTicks));
+                int remaining = list.get(i).remainingTicks();
+                int newTicks = moon ? (int) Math.min(Integer.MAX_VALUE, (long) remaining + ticks)
+                    : Math.max(remaining, ticks);
+                list.set(i, new ElementInstance(element, newTicks, owner));
                 markDirty();
                 return;
             }
         }
 
-        if (list.size() < MAX_ELEMENTS) {
-            list.add(new ElementInstance(element, ticks));
-            markDirty();
-            return;
+        if (!moon && pairSize(list) >= PAIR_SIZE) {
+            list.remove(list.getFirst().element() == MoonElement.INSTANCE ? 1 : 0);
         }
-
-        list.remove(0);
-        list.add(new ElementInstance(element, ticks));
+        list.add(new ElementInstance(element, ticks, owner));
         markDirty();
     }
 
@@ -134,7 +146,7 @@ public class ElementSavedData extends PersistentState {
                     changed = true;
                     continue;
                 }
-                updated.add(new ElementInstance(instance.element(), instance.remainingTicks() - 1));
+                updated.add(new ElementInstance(instance.element(), instance.remainingTicks() - 1, instance.source()));
                 changed = true;
             }
 

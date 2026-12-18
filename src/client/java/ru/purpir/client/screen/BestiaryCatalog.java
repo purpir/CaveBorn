@@ -10,6 +10,7 @@ import ru.purpir.block.ModBlocks;
 import ru.purpir.city.CitizenKind;
 import ru.purpir.city.CityGear;
 import ru.purpir.element.Element;
+import ru.purpir.element.elements.MoonElement;
 import ru.purpir.element.reactions.ReactionManager;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionSystem;
@@ -98,6 +99,12 @@ final class BestiaryCatalog {
         reaction("flame_bloom", "flame_bloom", Items.TORCHFLOWER);
         reaction("freeze", "freeze", Items.BLUE_ICE);
         reaction("frost_thorns", "frost_thorns", Items.SWEET_BERRIES);
+        lunar("lunar_web", "roots", "root_binding", Items.GLOW_LICHEN);
+        lunar("lunar_collapse", "steam", "steam_explosion", Items.END_CRYSTAL);
+        lunar("lunar_boiling", "boiling", "boiling", Items.DRAGON_BREATH);
+        lunar("blood_moon_bloom", "flame_bloom", "flame_bloom", Items.WITHER_ROSE);
+        lunar("permafrost", "freeze", "freeze", Items.AMETHYST_CLUSTER);
+        lunar("eclipse_thorns", "frost_thorns", "frost_thorns", Items.AMETHYST_SHARD);
         topic("mechanics", "effects", Items.BLAZE_ROD);
         topic("dungeons", "camp", Items.BARREL);
         topic("dungeons", "cache", ModBlocks.LOCKED_MINER_CRATE);
@@ -236,6 +243,16 @@ final class BestiaryCatalog {
         var elements = reaction.getRequiredElements().stream().map(ElementIcon::new).toList();
         chapters.get("mechanics").add(new Entry(id, reaction.getDisplayName().getString(),
             new ItemStack(icon), tr("text." + id), tr("topic." + id), elements));
+    }
+
+    private void lunar(String id, String topic, String baseId, Item icon) {
+        var base = ReactionManager.byId(baseId);
+        var elements = new ArrayList<>(base.getRequiredElements());
+        elements.add(MoonElement.INSTANCE);
+        String aliases = tr("topic." + topic) + " + " + MoonElement.INSTANCE.getDisplayName().getString()
+            + " " + base.getDisplayName().getString();
+        chapters.get("mechanics").add(new Entry(id, I18n.translate("reaction.caveborn." + id),
+            new ItemStack(icon), tr("text." + id), aliases, elements.stream().map(ElementIcon::new).toList()));
     }
 
     private void solarChapters() {

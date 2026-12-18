@@ -40,18 +40,18 @@ public final class RootBindingChainRenderer {
         Vec3d cameraPos = camera.getPos();
         Vector3f horizontalPlane = camera.getHorizontalPlane();
         Vec3d cameraForward = new Vec3d(horizontalPlane.x, horizontalPlane.y, horizontalPlane.z);
-        VertexConsumer vertices = context.consumers().getBuffer(LAYER);
+        float tickDelta = client.getRenderTickCounter().getTickProgress(false);
         MatrixStack.Entry entry = context.matrices().peek();
 
-        for (RootBindingClientState.Link link : RootBindingClientState.getLinks()) {
+        for (var link : RootBindingClientState.getLinks()) {
             Entity from = client.world.getEntityById(link.fromEntityId());
             Entity to = client.world.getEntityById(link.toEntityId());
             if (from == null || to == null || !from.isAlive() || !to.isAlive()) {
                 continue;
             }
 
-            Vec3d start = anchor(from);
-            Vec3d end = anchor(to);
+            Vec3d start = anchor(from, tickDelta);
+            Vec3d end = anchor(to, tickDelta);
             Vec3d delta = end.subtract(start);
             double length = delta.length();
             if (length < 0.001D) {
@@ -68,6 +68,13 @@ public final class RootBindingChainRenderer {
             }
 
             side = side.normalize().multiply(HALF_WIDTH);
+            if (link.lunar()) {
+                float age = link.pulseAt() == 0 ? Float.MAX_VALUE : client.world.getTime() - link.pulseAt() + tickDelta;
+                strands(context.consumers().getBuffer(LunarRenderer.LIGHT), entry, start.subtract(cameraPos),
+                    delta, side, from.age + tickDelta, age);
+                continue;
+            }
+            VertexConsumer vertices = context.consumers().getBuffer(LAYER);
             Vec3d p1 = start.add(side).subtract(cameraPos);
             Vec3d p2 = start.subtract(side).subtract(cameraPos);
             Vec3d p3 = end.subtract(side).subtract(cameraPos);
@@ -81,9 +88,35 @@ public final class RootBindingChainRenderer {
         }
     }
 
-    private static Vec3d anchor(Entity entity) {
-        double y = entity.getY() + MathHelper.clamp(entity.getHeight() * 0.45D, 0.35D, 1.0D);
-        return new Vec3d(entity.getX(), y, entity.getZ());
+    private static Vec3d anchor(Entity entity, float delta) {
+        return entity.getLerpedPos(delta).add(0, MathHelper.clamp(entity.getHeight() * .45, .35, 1), 0);
+    }
+
+    private static void strands(VertexConsumer out, MatrixStack.Entry m, Vec3d origin, Vec3d delta, Vec3d side,
+                                float time, float age) {
+        int steps = Math.max(12, (int) (delta.length() * 8));
+        for (int j = 0; j < 3; j++) {
+            Vec3d previous = origin;
+            for (int i = 1; i <= steps; i++) {
+                float t = (float) i / steps;
+                float envelope = MathHelper.sin(t * MathHelper.PI);
+                float twist = MathHelper.sin(i * .49f + time * .1f + j * 2.094f);
+                Vec3d next = origin.add(delta.multiply(t)).add(side.multiply(twist * envelope))
+                    .add(0, -.16 * envelope, 0);
+                float flare = Math.max(0, 1 - Math.abs(t - age / 12) * 7);
+                int color = flare > .3f ? 0xffffffff : j == 0 ? 0xff7941d6 : j == 1 ? 0xffca8aff : 0xfff3eeff;
+                Vec3d r = side.multiply((j == 0 ? .75 : .29) + flare * 1.3);
+                point(out, m, previous.add(r), color);
+                point(out, m, previous.subtract(r), color);
+                point(out, m, next.subtract(r), color);
+                point(out, m, next.add(r), color);
+                previous = next;
+            }
+        }
+    }
+
+    private static void point(VertexConsumer out, MatrixStack.Entry m, Vec3d p, int color) {
+        ReactionRenderer.vertex(out, m, (float) p.x, (float) p.y, (float) p.z, color);
     }
 
     private static void vertex(VertexConsumer vertices, MatrixStack.Entry entry, Vec3d pos, float u, float v) {

@@ -13,6 +13,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Quaternionf;
 import ru.purpir.element.reactions.ElementalReaction;
+import ru.purpir.element.reactions.Moonlight;
 import ru.purpir.element.reactions.ElementalReaction.Effect;
 import ru.purpir.element.reactions.ElementalReaction.Kind;
 
@@ -28,18 +29,22 @@ public final class ReactionRenderer {
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
     private static final WeakHashMap<LivingEntity, LivingEntityRenderState> STATUES = new WeakHashMap<>();
 
-    private record Frame(Effect effect, float elapsed, float strikeAge, LivingEntityRenderState statue) {}
+    private record Frame(Effect effect, float elapsed, float strikeAge, LivingEntityRenderState statue,
+                         float moonAge, float blastAge, boolean rooted, boolean lunar) {}
     private record Part(MatrixStack.Entry transform, ModelPart.Cuboid box, float weight, int side) {}
 
     private ReactionRenderer() {}
 
     public static void extract(LivingEntity entity, LivingEntityRenderState state, float delta) {
         Effect effect = ElementalReaction.effect(entity);
-        if (effect == null || effect.kind() != Kind.FREEZE) STATUES.remove(entity);
-        if (effect == null || state.invisible || !entity.isAlive()) return;
         long now = entity.getEntityWorld().getTime();
+        Long moon = entity.getAttached(Moonlight.SINCE);
+        boolean shard = ElementalReaction.encased(entity);
+        if (shard) effect = new Effect(Kind.FREEZE, entity.getAttached(Moonlight.FROZEN_UNTIL) - 40, 0, -1, 0);
+        if (effect == null || effect.kind() != Kind.FREEZE) STATUES.remove(entity);
+        if (effect == null && moon == null || state.invisible || !entity.isAlive()) return;
         LivingEntityRenderState statue = null;
-        if (effect.kind() == Kind.FREEZE) {
+        if (effect != null && effect.kind() == Kind.FREEZE) {
             // Keep the entire species-specific pose, including wings, tails and attack animations.
             statue = STATUES.get(entity);
             if (statue == null || statue.getDataOrDefault(FRAME, null).effect.start() != effect.start()) {
@@ -48,8 +53,14 @@ public final class ReactionRenderer {
                 STATUES.put(entity, state);
             }
         }
-        state.setData(FRAME, new Frame(effect, now - effect.start() + delta,
-            effect.strike() < 0 ? Float.MAX_VALUE : now - effect.strike() + delta, statue));
+        Long blast = entity.getAttached(Moonlight.COLLAPSE);
+        Frame frame = new Frame(effect, effect == null ? 0 : now - effect.start() + delta,
+            effect == null || effect.strike() < 0 ? Float.MAX_VALUE : now - effect.strike() + delta, statue,
+            moon == null ? -1 : Math.max(0, now - moon + delta),
+            blast == null ? Float.MAX_VALUE : now - blast + delta, Moonlight.rooted(entity), moon != null || shard);
+        state.setData(FRAME, frame);
+        // Keep the pose still while the moon, stars and fractures continue to move.
+        if (statue != null && statue != state) statue.setData(FRAME, frame);
     }
 
     public static LivingEntityRenderState pose(LivingEntityRenderState state) {
@@ -60,7 +71,11 @@ public final class ReactionRenderer {
     public static void bubbles(LivingEntityRenderState state, MatrixStack matrices,
                                OrderedRenderCommandQueue queue, CameraRenderState camera) {
         Frame frame = state.getDataOrDefault(FRAME, null);
-        if (frame == null || frame.effect.kind() != Kind.BOILING || state.squaredDistanceToCamera > 40 * 40) return;
+        if (frame == null || state.squaredDistanceToCamera > 40 * 40) return;
+        boolean boiling = frame.effect != null && frame.effect.kind() == Kind.BOILING;
+        if (frame.moonAge >= 0) LunarRenderer.render(state, matrices, queue, camera, frame.moonAge,
+            frame.blastAge, boiling, frame.rooted);
+        if (!boiling) return;
         queue.submitCustom(matrices, GLOW, (entry, out) -> {
             for (int i = 0; i < 17; i++) {
                 float t = (frame.elapsed * .043f + i * .38197f) % 1;
@@ -71,14 +86,17 @@ public final class ReactionRenderer {
                     radius * MathHelper.sin(angle));
                 bubble.rotate(camera.orientation);
                 float size = (.038f + .015f * (i % 4)) * MathHelper.sin(t * MathHelper.PI);
+                if (frame.lunar) size *= 1.32f;
                 bubble.scale(size, size, size);
                 for (int j = 0; j < 8; j++) {
                     float a = j * MathHelper.TAU / 8, b = (j + 1) * MathHelper.TAU / 8;
                     int rim = j == 2 ? 0xffffffff : j < 4 ? 0xb9acffff : 0xb9ffb65c;
+                    if (frame.lunar && j != 2) rim = j < 4 ? 0xffe6d9ff : 0xf49b58ff;
+                    int water = frame.lunar ? 0xb28243fb : 0x4072cdff;
                     vertex(out, bubble, MathHelper.cos(a), MathHelper.sin(a), 0, rim);
                     vertex(out, bubble, MathHelper.cos(b), MathHelper.sin(b), 0, rim);
-                    vertex(out, bubble, MathHelper.cos(b) * .7f, MathHelper.sin(b) * .7f, 0, 0x4072cdff);
-                    vertex(out, bubble, MathHelper.cos(a) * .7f, MathHelper.sin(a) * .7f, 0, 0x4072cdff);
+                    vertex(out, bubble, MathHelper.cos(b) * .7f, MathHelper.sin(b) * .7f, 0, water);
+                    vertex(out, bubble, MathHelper.cos(a) * .7f, MathHelper.sin(a) * .7f, 0, water);
                 }
             }
         });
@@ -87,7 +105,7 @@ public final class ReactionRenderer {
     public static void render(EntityModel<LivingEntityRenderState> model, LivingEntityRenderState state,
                               MatrixStack matrices, OrderedRenderCommandQueue queue) {
         Frame frame = state.getDataOrDefault(FRAME, null);
-        if (frame == null || state.squaredDistanceToCamera > 64 * 64) return;
+        if (frame == null || frame.effect == null || state.squaredDistanceToCamera > 64 * 64) return;
         Kind kind = frame.effect.kind();
         if (kind == Kind.BOILING || kind == Kind.CHILL) return;
         boolean opening = frame.strikeAge < 10 && frame.effect.spent() > 0;
@@ -110,7 +128,14 @@ public final class ReactionRenderer {
         if (parts.isEmpty()) return;
         if (kind == Kind.FREEZE) {
             queue.submitCustom(matrices, FROST, (entry, vertices) -> {
-                for (Part part : parts) ice(vertices, part);
+                for (Part part : parts) ice(vertices, part, frame.lunar);
+            });
+            // Draw the fine veins after the translucent shell, regardless of texture batching order.
+            if (frame.lunar) queue.getBatchingQueue(1).submitCustom(matrices, GLOW, (entry, vertices) -> {
+                int i = 0;
+                for (Part part : parts) {
+                    if (part.weight > 14 && i < 16) fractures(vertices, part, frame.elapsed, i++);
+                }
             });
             return;
         }
@@ -122,8 +147,8 @@ public final class ReactionRenderer {
             matrices.peek().copy(part.transform);
             // Grow from the front and sides of the largest articulated segments.
             float side = part.side != 0 ? part.side : i == 0 ? 0 : (i % 2 == 0 ? 1 : -1);
-            float x = MathHelper.lerp(.5f + side * .34f, box.minX, box.maxX);
-            float y = MathHelper.lerp(i == 0 ? .4f : i <= 2 ? .24f : .68f, box.minY, box.maxY);
+            float x = MathHelper.lerp(i >= 5 ? .5f - side * .27f : .5f + side * .34f, box.minX, box.maxX);
+            float y = MathHelper.lerp(i == 0 ? .4f : i <= 2 ? .24f : i >= 5 ? .52f : .68f, box.minY, box.maxY);
             matrices.translate(x / 16, y / 16, box.minZ / 16);
             matrices.multiply(new Quaternionf().rotationY(-side * .72f).rotateX(-.48f).rotateZ(i * 1.7f));
             float size = Math.clamp((box.maxX - box.minX + box.maxY - box.minY) / 17f, .64f, 1.45f);
@@ -148,12 +173,13 @@ public final class ReactionRenderer {
         return part.visible && !part.hidden;
     }
 
-    private static void ice(VertexConsumer out, Part part) {
+    private static void ice(VertexConsumer out, Part part, boolean lunar) {
         for (var face : part.box.sides) {
             var normal = face.direction();
             for (int i = 0; i < 4; i++) {
                 var point = face.vertices()[i];
                 int color = i == 0 ? 0xf6ffffff : i == 2 ? 0xb07eddff : 0xdaaaffff;
+                if (lunar) color = i == 0 ? 0xfff2fbff : i == 2 ? 0xe16e56ec : 0xd895baff;
                 // Expand from the center so the adjacent faces still meet at every edge.
                 var box = part.box;
                 out.vertex(part.transform, point.worldX() + Math.copySign(.012f, point.x() - (box.minX + box.maxX) / 2),
@@ -166,18 +192,51 @@ public final class ReactionRenderer {
         }
     }
 
+    private static void fractures(VertexConsumer out, Part part, float time, int seed) {
+        var box = part.box;
+        // Draw the cracks on the four vertical faces in local coordinates, including moving limbs.
+        for (int face = 0; face < 4; face++) {
+            var m = part.transform.copy();
+            m.translate((box.minX + box.maxX) / 32, box.minY / 16, (box.minZ + box.maxZ) / 32);
+            m.rotate(new Quaternionf().rotationY(face * MathHelper.HALF_PI));
+            float w = (face % 2 == 0 ? box.maxX - box.minX : box.maxZ - box.minZ) / 16;
+            float depth = (face % 2 == 0 ? box.maxZ - box.minZ : box.maxX - box.minX) / 16;
+            float h = (box.maxY - box.minY) / 16;
+            if (w < .08f || h < .08f) continue;
+            m.translate(0, 0, -depth * .5f - .016f);
+            float phase = seed * 1.65f + face * 3;
+            float x = w * .28f * MathHelper.sin(phase);
+            for (int j = 0; j < 5; j++) {
+                float y = h * j / 5;
+                float next = w * .32f * MathHelper.sin(phase + (j + 1) * 2.45f);
+                float r = .009f + .004f * MathHelper.sin(time * .16f - j + phase);
+                vertex(out, m, x - r, y, 0, 0xffb9ecff);
+                vertex(out, m, x + r, y, 0, 0xffffffff);
+                vertex(out, m, next + r, y + h / 5, 0, 0xfff8fdff);
+                vertex(out, m, next - r, y + h / 5, 0, 0xbeb9dfff);
+                x = next;
+            }
+            float t = (time * .012f + phase) % 1;
+            m.translate(.31f * w * MathHelper.sin(phase + t * 5), (1 - t) * h, -.003f);
+            LunarRenderer.star(out, m, Math.min(.064f, w * .21f) * MathHelper.sin(t * MathHelper.PI));
+        }
+    }
+
     private static void flower(VertexConsumer out, MatrixStack.Entry m, Frame frame, int slot, boolean opening) {
         float open = opening ? Math.clamp(frame.strikeAge / 8, 0, 1) : 0;
-        float growth = opening ? 1 : Math.clamp((frame.elapsed - (slot + 1) * 40 + 2) / 9, .06f, 1);
+        boolean lunar = frame.lunar;
+        float growth = opening || slot < frame.effect.buds() - 1 ? 1 : Math.clamp((frame.elapsed + 2) / 9, .06f, 1);
         float pulse = MathHelper.sin(frame.elapsed * .19f + slot) * .007f;
         m.scale(growth, growth, growth);
         m.rotate(new Quaternionf().rotationZ(frame.elapsed * .018f));
-        crystal(out, m, .039f, .02f, -.18f, -.24f, 0xff311526, 0xff712425, 0xfff45c13);
+        if (lunar) crystal(out, m, .039f, .02f, -.18f, -.24f, 0xff291338, 0xff66278a, 0xffac62ec);
+        else crystal(out, m, .039f, .02f, -.18f, -.24f, 0xff311526, 0xff712425, 0xfff45c13);
         m.translate(0, 0, -.09f);
         for (int i = 0; i < 2; i++) {
             var leaf = m.copy();
             leaf.rotate(new Quaternionf().rotationY(i == 0 ? 1.03f : -1.03f));
-            crystal(out, leaf, .046f, 0, -.09f, -.18f, 0xff3d1926, 0xff993010, 0xffffb025);
+            if (lunar) crystal(out, leaf, .046f, 0, -.09f, -.18f, 0xff311047, 0xff722391, 0xffdaa6ff);
+            else crystal(out, leaf, .046f, 0, -.09f, -.18f, 0xff3d1926, 0xff993010, 0xffffb025);
         }
         m.translate(0, 0, -.105f);
         for (int i = 0; i < 6; i++) {
@@ -186,13 +245,18 @@ public final class ReactionRenderer {
             float tip = .095f + open * .38f;
             float drop = open * open * .24f;
             int edge = i % 2 == 0 ? 0xffff4012 : 0xffde192e;
+            if (lunar) edge = i % 2 == 0 ? 0xffe50039 : 0xff99043a;
             // Each petal folds around the core, then flies out on impact.
             vertex(out, m, -.018f, drop, 0, 0xffbc1932);
             vertex(out, m, -.059f, radius + drop, -.1f, edge);
-            vertex(out, m, 0, tip + drop, -.21f + open * .17f, 0xffffed61);
-            vertex(out, m, .059f, radius + drop, -.1f, 0xffff8614);
+            vertex(out, m, 0, tip + drop, -.21f + open * .17f, lunar ? 0xffff90af : 0xffffed61);
+            vertex(out, m, .059f, radius + drop, -.1f, lunar ? 0xffef073f : 0xffff8614);
         }
-        crystal(out, m, .064f + pulse, 0, -.12f, -.24f, 0xffff3e16, 0xffffa512, 0xffffff9e);
+        if (lunar) {
+            crystal(out, m, .073f + pulse, 0, -.16f, -.27f, 0xffd64b83, 0xfff6caff, 0xffffffff);
+            m.translate(0, 0, -.265f);
+            LunarRenderer.star(out, m, .082f + pulse);
+        } else crystal(out, m, .064f + pulse, 0, -.12f, -.24f, 0xffff3e16, 0xffffa512, 0xffffff9e);
     }
 
     private static void thorns(VertexConsumer out, MatrixStack.Entry m, Frame frame, int slot) {
@@ -200,6 +264,26 @@ public final class ReactionRenderer {
         float plunge = MathHelper.sin(strike * MathHelper.HALF_PI);
         float regrow = Math.clamp((frame.strikeAge - 5) / 9, 0, 1);
         float length = (.31f + slot % 2 * .09f) * (.44f + .56f * regrow);
+        if (frame.lunar) {
+            int stacks = frame.effect.stacks();
+            boolean bursting = frame.effect.spent() == 5 && frame.strikeAge < 10;
+            if (slot < stacks || bursting) {
+                var spear = m.copy();
+                float flash = bursting ? frame.strikeAge / 10 : 0;
+                float arrival = slot == stacks - 1 || bursting ? .74f * (1 - plunge) : 0;
+                spear.translate(.068f, -.03f, -.10f - arrival - flash * .94f);
+                spear.rotate(new Quaternionf().rotationY(.42f + flash).rotateX(-.39f));
+                spear.scale(1 - flash, 1 - flash, 1 - flash);
+                int mid = bursting ? 0xffffffff : 0xff673fff + stacks * 0x001d2500;
+                crystal(out, spear, .085f, .25f, -.26f, -.59f, 0xff5d30b4, mid, 0xffffffff);
+                spear.translate(0, 0, -.59f);
+                LunarRenderer.star(out, spear, .037f + .015f * stacks);
+            }
+            crystal(out, m, .093f, .045f, -.067f, -length, 0xff302081, 0xff885aff, 0xfff2eeff);
+            m.rotate(new Quaternionf().rotationY(-.74f));
+            crystal(out, m, .055f, .015f, -.057f, -length * .7f, 0xff532597, 0xffad6aff, 0xffd3faff);
+            return;
+        }
         if (frame.strikeAge < 7) {
             var spear = m.copy();
             spear.translate(0, 0, -.86f + 1.07f * plunge);
@@ -212,7 +296,7 @@ public final class ReactionRenderer {
         crystal(out, m, .043f, .015f, -.03f, -length * .48f, 0xff3270b5, 0xff8fdcff, 0xffffffff);
     }
 
-    private static void crystal(VertexConsumer out, MatrixStack.Entry m, float r, float base, float shoulder,
+    static void crystal(VertexConsumer out, MatrixStack.Entry m, float r, float base, float shoulder,
                                 float tip, int root, int mid, int highlight) {
         for (int i = 0; i < 5; i++) {
             float a = i * MathHelper.TAU / 5, b = (i + 1) * MathHelper.TAU / 5;
@@ -223,7 +307,7 @@ public final class ReactionRenderer {
         }
     }
 
-    private static void vertex(VertexConsumer out, MatrixStack.Entry m, float x, float y, float z, int color) {
+    static void vertex(VertexConsumer out, MatrixStack.Entry m, float x, float y, float z, int color) {
         out.vertex(m, x, y, z).color(color).texture(.5f, .5f).overlay(OverlayTexture.DEFAULT_UV)
             .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(m, 0, 0, -1);
     }
