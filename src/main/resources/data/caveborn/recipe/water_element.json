@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TAT",
+    "BCB",
+    "DAD"
+  ],
+  "key": {
+    "T": "caveborn:titanium_nugget",
+    "A": "minecraft:sea_lantern",
+    "B": "minecraft:sponge",
+    "C": "minecraft:conduit",
+    "D": "caveborn:enriched_crystal_dust"
+  },
+  "result": {
+    "id": "caveborn:water_element",
+    "count": 1
+  }
+}

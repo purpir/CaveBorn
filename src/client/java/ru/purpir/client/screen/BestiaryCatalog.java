@@ -187,6 +187,8 @@ final class BestiaryCatalog {
             ModItems.BRONZE_SWORD, ModItems.VACUUMITE_SWORD, ModItems.ELEMENTAL_SWORD, ModItems.NETHERITE_TITANIUM_SWORD,
             CityGear.DRILL, ModItems.BESTIARY);
         shelf("items", "materials", ModItems.ZINC_INGOT, ModItems.COBALT_INGOT, ModItems.TITANIUM_INGOT,
+            ModItems.TITANIUM_NUGGET, ModItems.TITANIUM_STICK,
+            ModItems.FIRE_ELEMENT, ModItems.WATER_ELEMENT, ModItems.ICE_ELEMENT, ModItems.GRASS_ELEMENT, ModItems.MOON_ELEMENT,
             ModItems.NETHERITE_TITANIUM_INGOT, ModItems.BRONZE_INGOT, ModItems.VACUUMITE_INGOT,
             ModItems.LIMESTONE_DUST, ModItems.OBSIDIAN_PLATE, ModItems.CRYSTAL_DUST,
             ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
@@ -219,7 +221,9 @@ final class BestiaryCatalog {
             Item item = value.asItem();
             var id = Registries.ITEM.getId(item).getPath();
             var stack = new ItemStack(item);
-            var article = new Entry(id, stack.getName().getString(), stack, tr("entry." + id));
+            String body = tr("entry." + id);
+            if (id.endsWith("_element")) body += "\n\n" + tr("element_loot");
+            var article = new Entry(id, stack.getName().getString(), stack, body);
             articles.put(item, article);
             groups.put(item, group);
             sections.put(item, chapter);

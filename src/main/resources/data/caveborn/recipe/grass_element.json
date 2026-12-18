@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TAT",
+    "BCB",
+    "DAD"
+  ],
+  "key": {
+    "T": "caveborn:titanium_nugget",
+    "A": "minecraft:spore_blossom",
+    "B": "caveborn:maple_syrup",
+    "C": "minecraft:creaking_heart",
+    "D": "caveborn:enriched_crystal_dust"
+  },
+  "result": {
+    "id": "caveborn:grass_element",
+    "count": 1
+  }
+}

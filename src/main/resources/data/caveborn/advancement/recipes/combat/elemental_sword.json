@@ -1,8 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "sword": {
-      "conditions": {"items": [{"items": "caveborn:vacuumite_sword"}]},
+    "ingredient": {
+      "conditions": {"items": [{"items": [
+        "caveborn:titanium_stick", "caveborn:ancient_solar_crystal",
+        "caveborn:fire_element", "caveborn:water_element", "caveborn:ice_element", "caveborn:grass_element"
+      ]}]},
       "trigger": "minecraft:inventory_changed"
     }
   },

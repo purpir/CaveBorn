@@ -2,13 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "F": "minecraft:blaze_powder",
-    "W": "minecraft:heart_of_the_sea",
-    "I": "minecraft:blue_ice",
-    "G": "minecraft:spore_blossom",
-    "S": "caveborn:vacuumite_sword",
+    "F": "caveborn:fire_element",
+    "W": "caveborn:water_element",
+    "I": "caveborn:ice_element",
+    "G": "caveborn:grass_element",
+    "N": "minecraft:nether_star",
+    "S": "caveborn:titanium_stick",
+    "C": "caveborn:ancient_solar_crystal",
     "T": "caveborn:titanium_ingot"
   },
-  "pattern": ["TFT", "WSI", " G "],
+  "pattern": ["TFT", "WGI", "NSC"],
   "result": {"id": "caveborn:elemental_sword", "count": 1}
 }

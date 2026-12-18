@@ -17,6 +17,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Rarity;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.MapleBlocks;
@@ -39,7 +40,7 @@ public class ModItems {
     public static final Item MAPLE_SYRUP = registerItem("maple_syrup", Item::new, new Item.Settings().maxCount(16)
         .food(new FoodComponent.Builder().nutrition(12).saturationModifier(0.8f).build(),
             ConsumableComponents.drink().sound(SoundEvents.ITEM_HONEY_BOTTLE_DRINK).build())
-        .useRemainder(Items.GLASS_BOTTLE));
+        .useRemainder(Items.GLASS_BOTTLE).recipeRemainder(Items.GLASS_BOTTLE));
     public static final Item BAG = registerItem("bag", BagItem::new, new Item.Settings().maxCount(1));
     public static final Item CRACK_HAMMER = registerItem("crack_hammer", CrackHammerItem::new,
         new Item.Settings().pickaxe(ModToolMaterials.CRACK_HAMMER, 4.0F, -3.2F));
@@ -71,6 +72,8 @@ public class ModItems {
 
     // Titanium Items
     public static final Item TITANIUM_INGOT = registerItem("titanium_ingot", Item::new, new Item.Settings());
+    public static final Item TITANIUM_NUGGET = registerItem("titanium_nugget", Item::new, new Item.Settings());
+    public static final Item TITANIUM_STICK = registerItem("titanium_stick", Item::new, new Item.Settings());
     public static final Item RAW_TITANIUM = registerItem("raw_titanium", Item::new, new Item.Settings());
 
     // Cobalt Items
@@ -87,6 +90,11 @@ public class ModItems {
     public static final Item VACUUMITE_INGOT = registerItem("vacuumite_ingot", Item::new, new Item.Settings());
     public static final Item RAW_VACUUMITE = registerItem("raw_vacuumite", Item::new, new Item.Settings());
     public static final Item VACUUMITE_MAGNET = registerItem("vacuumite_magnet", Item::new, new Item.Settings().maxCount(1).maxDamage(300));
+    public static final Item FIRE_ELEMENT = registerItem("fire_element", Item::new, new Item.Settings().rarity(Rarity.RARE));
+    public static final Item WATER_ELEMENT = registerItem("water_element", Item::new, new Item.Settings().rarity(Rarity.RARE));
+    public static final Item ICE_ELEMENT = registerItem("ice_element", Item::new, new Item.Settings().rarity(Rarity.RARE));
+    public static final Item GRASS_ELEMENT = registerItem("grass_element", Item::new, new Item.Settings().rarity(Rarity.RARE));
+    public static final Item MOON_ELEMENT = registerItem("moon_element", Item::new, new Item.Settings().rarity(Rarity.EPIC));
     public static final Item ELEMENTAL_SWORD = registerItem("elemental_sword", Item::new,
         new Item.Settings().sword(ModToolMaterials.VACUUMITE, 5, -2.4f).maxDamage(3500)
             .rarity(net.minecraft.util.Rarity.EPIC));
@@ -187,6 +195,8 @@ public class ModItems {
                     entries.add(ModBlocks.TITANIUM_DOOR);
                     entries.add(ModBlocks.TITANIUM_TRAPDOOR);
                     entries.add(TITANIUM_INGOT);
+                    entries.add(TITANIUM_NUGGET);
+                    entries.add(TITANIUM_STICK);
                     entries.add(RAW_TITANIUM);
                     // Cobalt
                     entries.add(ModBlocks.COBALT_ORE);
@@ -208,9 +218,14 @@ public class ModItems {
                     entries.add(RAW_VACUUMITE);
                     entries.add(VACUUMITE_MAGNET);
                     entries.add(VACUUMITE_SWORD);
-                    entries.add(ELEMENTAL_SWORD);
                     entries.add(VACUUMITE_PICKAXE);
                     entries.add(VACUUMITE_BOW);
+                    entries.add(FIRE_ELEMENT);
+                    entries.add(WATER_ELEMENT);
+                    entries.add(ICE_ELEMENT);
+                    entries.add(GRASS_ELEMENT);
+                    entries.add(MOON_ELEMENT);
+                    entries.add(ELEMENTAL_SWORD);
                     // Natural stone
                     entries.add(ModBlocks.DEEP_GRANITE);
                     entries.add(ModBlocks.ASHEN_LIMESTONE);

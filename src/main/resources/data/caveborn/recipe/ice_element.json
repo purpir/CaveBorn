@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TAT",
+    "BCB",
+    "DAD"
+  ],
+  "key": {
+    "T": "caveborn:titanium_nugget",
+    "A": "minecraft:breeze_rod",
+    "B": "minecraft:blue_ice",
+    "C": "minecraft:echo_shard",
+    "D": "caveborn:enriched_crystal_dust"
+  },
+  "result": {
+    "id": "caveborn:ice_element",
+    "count": 1
+  }
+}

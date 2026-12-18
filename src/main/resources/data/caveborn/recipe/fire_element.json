@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TAT",
+    "BCB",
+    "DAD"
+  ],
+  "key": {
+    "T": "caveborn:titanium_nugget",
+    "A": "minecraft:ghast_tear",
+    "B": "minecraft:blaze_rod",
+    "C": "minecraft:netherite_ingot",
+    "D": "caveborn:enriched_crystal_dust"
+  },
+  "result": {
+    "id": "caveborn:fire_element",
+    "count": 1
+  }
+}

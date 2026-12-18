@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "caveborn:titanium_ingot"
+  ],
+  "result": {
+    "id": "caveborn:titanium_nugget",
+    "count": 6
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "conditions": {
+        "items": [
+          {
+            "items": "caveborn:titanium_nugget"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "caveborn:titanium_ingot_from_nuggets"
+    ]
+  }
+}

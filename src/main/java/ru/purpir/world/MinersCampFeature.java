@@ -29,7 +29,7 @@ import ru.purpir.city.MinersCity;
 
 public class MinersCampFeature extends Feature<DefaultFeatureConfig> {
     private static final int HALF_WIDTH = 3, HALF_DEPTH = 2, MAX_CEILING = 10;
-    private static final RegistryKey<LootTable> BARREL_LOOT_TABLE = RegistryKey.of(
+    public static final RegistryKey<LootTable> BARREL_LOOT_TABLE = RegistryKey.of(
         RegistryKeys.LOOT_TABLE,
         Identifier.of(Caveborn.MOD_ID, "chests/miners_camp_barrel")
     );
