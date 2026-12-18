@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "caveborn:block/cobalt_door_bottom",
+    "top": "caveborn:block/cobalt_door_top"
+  }
+}

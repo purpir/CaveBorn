@@ -169,10 +169,12 @@ public class CavebornClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlock(ModBlocks.AUTOMATIC_SPAWNER, BlockRenderLayer.CUTOUT);
         
         // Прозрачность для титановых блоков
-        BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_GRATE, BlockRenderLayer.CUTOUT);
-        BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_BARS, BlockRenderLayer.CUTOUT);
-        BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_DOOR, BlockRenderLayer.CUTOUT);
-        BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_TRAPDOOR, BlockRenderLayer.CUTOUT);
+        for (var metal : ModBlocks.METALS) {
+            BlockRenderLayerMap.putBlock(metal.grate(), BlockRenderLayer.CUTOUT);
+            BlockRenderLayerMap.putBlock(metal.bars(), BlockRenderLayer.CUTOUT);
+            BlockRenderLayerMap.putBlock(metal.door(), BlockRenderLayer.CUTOUT);
+            BlockRenderLayerMap.putBlock(metal.trapdoor(), BlockRenderLayer.CUTOUT);
+        }
         MapleBlocks.PLANTS.forEach(block -> BlockRenderLayerMap.putBlock(block, BlockRenderLayer.CUTOUT));
         BlockRenderLayerMap.putBlocks(BlockRenderLayer.CUTOUT, MapleBlocks.DOOR, MapleBlocks.TRAPDOOR,
             MapleBlocks.POTTED_SAPLING, MapleBlocks.POTTED_FERN, MapleBlocks.POTTED_GOLDENROD);

@@ -16,18 +16,13 @@ public class ModModelProvider extends FabricModelProvider {
     @Override
     public void generateBlockStateModels(BlockStateModelGenerator blockStateModelGenerator) {
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.BRONZE_ORE);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.BRONZE_BLOCK);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.TITANIUM_ORE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.DEEPSLATE_TITANIUM_ORE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.COBALT_ORE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.DEEPSLATE_COBALT_ORE);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.COBALT_BLOCK);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.ZINC_ORE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.DEEPSLATE_ZINC_ORE);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.ZINC_BLOCK);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.NETHERITE_TITANIUM_BLOCK);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.VACUUMITE_ORE);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.VACUUMITE_BLOCK);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.DEEP_GRANITE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.ASHEN_LIMESTONE);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.IRON_CASING);
@@ -36,16 +31,15 @@ public class ModModelProvider extends FabricModelProvider {
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.AUTOMATIC_PLAYBACK_BLOCK);
         blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.CHAOS_CORE);
         
-        // Titanium building blocks - используем pool для titanium_block чтобы избежать дубликата
-        BlockStateModelGenerator.BlockTexturePool titaniumPool = blockStateModelGenerator.registerCubeAllModelTexturePool(ModBlocks.TITANIUM_BLOCK);
-        blockStateModelGenerator.registerSimpleCubeAll(ModBlocks.TITANIUM_GRATE);
-        titaniumPool.stairs(ModBlocks.TITANIUM_STAIRS);
-        titaniumPool.slab(ModBlocks.TITANIUM_SLAB);
-        
-        // Titanium bars - модели создаются вручную (см. resources/assets/caveborn/)
-        blockStateModelGenerator.registerDoor(ModBlocks.TITANIUM_DOOR);
-        blockStateModelGenerator.registerTrapdoor(ModBlocks.TITANIUM_TRAPDOOR);
-
+        for (var metal : ModBlocks.METALS) {
+            var pool = blockStateModelGenerator.registerCubeAllModelTexturePool(metal.base());
+            pool.stairs(metal.stairs());
+            pool.slab(metal.slab());
+            blockStateModelGenerator.registerSimpleCubeAll(metal.grate());
+            blockStateModelGenerator.registerBars(metal.bars());
+            blockStateModelGenerator.registerDoor(metal.door());
+            blockStateModelGenerator.registerTrapdoor(metal.trapdoor());
+        }
     }
 
     @Override

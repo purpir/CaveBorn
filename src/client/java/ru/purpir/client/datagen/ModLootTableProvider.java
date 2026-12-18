@@ -41,6 +41,14 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         // Vacuumite ore drops raw vacuumite
         addDrop(ModBlocks.VACUUMITE_ORE, oreDrops(ModBlocks.VACUUMITE_ORE, ModItems.RAW_VACUUMITE));
         addDrop(ModBlocks.VACUUMITE_BLOCK);
+        for (var metal : ModBlocks.METALS) {
+            addDrop(metal.grate());
+            addDrop(metal.stairs());
+            addDrop(metal.slab(), slabDrops(metal.slab()));
+            addDrop(metal.bars());
+            addDrop(metal.door(), doorDrops(metal.door()));
+            addDrop(metal.trapdoor());
+        }
         addDrop(ModBlocks.DEEP_GRANITE);
         addDrop(ModBlocks.ASHEN_LIMESTONE);
         addDrop(ModBlocks.IRON_CASING);

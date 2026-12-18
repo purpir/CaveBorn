@@ -1,5 +1,10 @@
 {
   "values": [
-    "caveborn:titanium_door"
+    "caveborn:titanium_door",
+    "caveborn:vacuumite_door",
+    "caveborn:cobalt_door",
+    "caveborn:zinc_door",
+    "caveborn:netherite_titanium_door",
+    "caveborn:bronze_door"
   ]
 }

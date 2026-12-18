@@ -1,5 +1,10 @@
 {
   "values": [
-    "caveborn:titanium_stairs"
+    "caveborn:titanium_stairs",
+    "caveborn:vacuumite_stairs",
+    "caveborn:cobalt_stairs",
+    "caveborn:zinc_stairs",
+    "caveborn:netherite_titanium_stairs",
+    "caveborn:bronze_stairs"
   ]
 }

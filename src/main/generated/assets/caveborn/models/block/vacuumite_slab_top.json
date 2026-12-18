@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "caveborn:block/vacuumite_block",
+    "side": "caveborn:block/vacuumite_block",
+    "top": "caveborn:block/vacuumite_block"
+  }
+}

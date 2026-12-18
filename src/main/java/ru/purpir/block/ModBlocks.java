@@ -10,11 +10,11 @@ import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.intprovider.UniformIntProvider;
 import ru.purpir.Caveborn;
 
+import java.util.List;
 import java.util.function.Function;
 
 public class ModBlocks {
@@ -296,75 +296,34 @@ public class ModBlocks {
             .sounds(BlockSoundGroup.NETHERITE)
             .luminance(state -> 6));
 
-    // Titanium building blocks
-    public static final Block TITANIUM_GRATE = registerBlock("titanium_grate",
-        GrateBlock::new,
-        AbstractBlock.Settings.create()
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .sounds(BlockSoundGroup.COPPER_GRATE)
-            .nonOpaque()
-            .allowsSpawning(Blocks::never)
-            .solidBlock(Blocks::never)
-            .suffocates(Blocks::never)
-            .blockVision(Blocks::never));
+    public record MetalBlocks(Block base, Block grate, Block stairs, Block slab, Block bars, Block door, Block trapdoor) {
+        public List<Block> all() {
+            return List.of(base, grate, stairs, slab, bars, door, trapdoor);
+        }
+    }
 
-    public static final Block TITANIUM_STAIRS = registerBlock("titanium_stairs",
-        settings -> new StairsBlock(TITANIUM_BLOCK.getDefaultState(), settings),
-        AbstractBlock.Settings.create()
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .sounds(BlockSoundGroup.METAL));
+    public static final MetalBlocks TITANIUM = registerMetal("titanium", TITANIUM_BLOCK, MapColor.LIGHT_GRAY);
+    public static final MetalBlocks VACUUMITE = registerMetal("vacuumite", VACUUMITE_BLOCK, MapColor.WHITE);
+    public static final MetalBlocks COBALT = registerMetal("cobalt", COBALT_BLOCK, MapColor.LIGHT_BLUE);
+    public static final MetalBlocks ZINC = registerMetal("zinc", ZINC_BLOCK, MapColor.IRON_GRAY);
+    public static final MetalBlocks NETHERITE_TITANIUM = registerMetal("netherite_titanium", NETHERITE_TITANIUM_BLOCK, MapColor.DEEPSLATE_GRAY);
+    public static final MetalBlocks BRONZE = registerMetal("bronze", BRONZE_BLOCK, MapColor.ORANGE);
+    public static final List<MetalBlocks> METALS = List.of(TITANIUM, VACUUMITE, COBALT, ZINC, NETHERITE_TITANIUM, BRONZE);
 
-    public static final Block TITANIUM_SLAB = registerBlock("titanium_slab",
-        SlabBlock::new,
-        AbstractBlock.Settings.create()
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .sounds(BlockSoundGroup.METAL));
-
-    public static final Block TITANIUM_BARS = registerBlock("titanium_bars",
-        PaneBlock::new,
-        AbstractBlock.Settings.create()
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .sounds(BlockSoundGroup.METAL)
-            .nonOpaque());
-
-    public static final BlockSetType TITANIUM_BLOCK_SET_TYPE = new BlockSetType(
-        "titanium",
-        false, // canOpenByHand - false для редстоун-only (как железная дверь)
-        false, // canOpenByWindCharge
-        false, // canButtonBeActivatedByArrows
-        BlockSetType.ActivationRule.MOBS, // pressurePlateSensitivity
-        BlockSoundGroup.METAL,
-        SoundEvents.BLOCK_IRON_DOOR_CLOSE,
-        SoundEvents.BLOCK_IRON_DOOR_OPEN,
-        SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
-        SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN,
-        SoundEvents.BLOCK_METAL_PRESSURE_PLATE_CLICK_OFF,
-        SoundEvents.BLOCK_METAL_PRESSURE_PLATE_CLICK_ON,
-        SoundEvents.BLOCK_STONE_BUTTON_CLICK_OFF,
-        SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON
-    );
-
-    public static final Block TITANIUM_DOOR = registerBlock("titanium_door",
-        settings -> new DoorBlock(TITANIUM_BLOCK_SET_TYPE, settings),
-        AbstractBlock.Settings.create()
-            .mapColor(MapColor.LIGHT_GRAY)
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .nonOpaque()
-            .pistonBehavior(PistonBehavior.DESTROY));
-
-    public static final Block TITANIUM_TRAPDOOR = registerBlock("titanium_trapdoor",
-        settings -> new TrapdoorBlock(TITANIUM_BLOCK_SET_TYPE, settings),
-        AbstractBlock.Settings.create()
-            .mapColor(MapColor.LIGHT_GRAY)
-            .strength(50.0f, 1200.0f)
-            .requiresTool()
-            .nonOpaque()
-            .allowsSpawning(Blocks::never));
+    private static MetalBlocks registerMetal(String name, Block base, MapColor color) {
+        Block grate = registerBlock(name + "_grate", GrateBlock::new, AbstractBlock.Settings.copy(base)
+            .mapColor(color).sounds(BlockSoundGroup.COPPER_GRATE).nonOpaque()
+            .allowsSpawning(Blocks::never).solidBlock(Blocks::never).suffocates(Blocks::never).blockVision(Blocks::never));
+        Block stairs = registerBlock(name + "_stairs", settings -> new StairsBlock(base.getDefaultState(), settings),
+            AbstractBlock.Settings.copy(base).mapColor(color));
+        Block slab = registerBlock(name + "_slab", SlabBlock::new, AbstractBlock.Settings.copy(base).mapColor(color));
+        Block bars = registerBlock(name + "_bars", PaneBlock::new, AbstractBlock.Settings.copy(base).mapColor(color).nonOpaque());
+        Block door = registerBlock(name + "_door", settings -> new DoorBlock(BlockSetType.IRON, settings),
+            AbstractBlock.Settings.copy(base).mapColor(color).nonOpaque().pistonBehavior(PistonBehavior.DESTROY));
+        Block trapdoor = registerBlock(name + "_trapdoor", settings -> new TrapdoorBlock(BlockSetType.IRON, settings),
+            AbstractBlock.Settings.copy(base).mapColor(color).nonOpaque().allowsSpawning(Blocks::never));
+        return new MetalBlocks(base, grate, stairs, slab, bars, door, trapdoor);
+    }
 
     // Example multiblock block (for testing)
     public static final Block EXAMPLE_MULTIBLOCK = registerBlock("example_multiblock",

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "caveborn:block/cobalt_slab"
+    },
+    "type=double": {
+      "model": "caveborn:block/cobalt_block"
+    },
+    "type=top": {
+      "model": "caveborn:block/cobalt_slab_top"
+    }
+  }
+}

@@ -1,5 +1,10 @@
 {
   "values": [
-    "caveborn:titanium_trapdoor"
+    "caveborn:titanium_trapdoor",
+    "caveborn:vacuumite_trapdoor",
+    "caveborn:cobalt_trapdoor",
+    "caveborn:zinc_trapdoor",
+    "caveborn:netherite_titanium_trapdoor",
+    "caveborn:bronze_trapdoor"
   ]
 }

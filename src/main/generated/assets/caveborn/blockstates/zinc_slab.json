@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "caveborn:block/zinc_slab"
+    },
+    "type=double": {
+      "model": "caveborn:block/zinc_block"
+    },
+    "type=top": {
+      "model": "caveborn:block/zinc_slab_top"
+    }
+  }
+}

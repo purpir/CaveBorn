@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "T": "caveborn:vacuumite_ingot"
+  },
+  "pattern": [
+    "TT",
+    "TT",
+    "TT"
+  ],
+  "result": {
+    "count": 3,
+    "id": "caveborn:vacuumite_door"
+  }
+}

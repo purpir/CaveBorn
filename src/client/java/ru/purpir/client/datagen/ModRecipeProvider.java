@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.data.recipe.RecipeExporter;
 import net.minecraft.data.recipe.RecipeGenerator;
+import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.recipe.book.RecipeCategory;
 import net.minecraft.registry.RegistryWrapper;
@@ -231,50 +232,12 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                     .criterion(hasItem(ModItems.NETHERITE_TITANIUM_INGOT), conditionsFromItem(ModItems.NETHERITE_TITANIUM_INGOT))
                     .offerTo(exporter);
 
-                // Titanium building blocks
-                createShaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TITANIUM_GRATE, 4)
-                    .pattern(" T ")
-                    .pattern("T T")
-                    .pattern(" T ")
-                    .input('T', ModItems.TITANIUM_INGOT)
-                    .criterion(hasItem(ModItems.TITANIUM_INGOT), conditionsFromItem(ModItems.TITANIUM_INGOT))
-                    .offerTo(exporter);
-
-                createShaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TITANIUM_STAIRS, 4)
-                    .pattern("T  ")
-                    .pattern("TT ")
-                    .pattern("TTT")
-                    .input('T', ModBlocks.TITANIUM_BLOCK)
-                    .criterion(hasItem(ModBlocks.TITANIUM_BLOCK), conditionsFromItem(ModBlocks.TITANIUM_BLOCK))
-                    .offerTo(exporter);
-
-                createShaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.TITANIUM_SLAB, 6)
-                    .pattern("TTT")
-                    .input('T', ModBlocks.TITANIUM_BLOCK)
-                    .criterion(hasItem(ModBlocks.TITANIUM_BLOCK), conditionsFromItem(ModBlocks.TITANIUM_BLOCK))
-                    .offerTo(exporter);
-
-                createShaped(RecipeCategory.DECORATIONS, ModBlocks.TITANIUM_BARS, 16)
-                    .pattern("TTT")
-                    .pattern("TTT")
-                    .input('T', ModItems.TITANIUM_INGOT)
-                    .criterion(hasItem(ModItems.TITANIUM_INGOT), conditionsFromItem(ModItems.TITANIUM_INGOT))
-                    .offerTo(exporter);
-
-                createShaped(RecipeCategory.REDSTONE, ModBlocks.TITANIUM_DOOR, 3)
-                    .pattern("TT")
-                    .pattern("TT")
-                    .pattern("TT")
-                    .input('T', ModItems.TITANIUM_INGOT)
-                    .criterion(hasItem(ModItems.TITANIUM_INGOT), conditionsFromItem(ModItems.TITANIUM_INGOT))
-                    .offerTo(exporter);
-
-                createShaped(RecipeCategory.REDSTONE, ModBlocks.TITANIUM_TRAPDOOR)
-                    .pattern("TT")
-                    .pattern("TT")
-                    .input('T', ModItems.TITANIUM_INGOT)
-                    .criterion(hasItem(ModItems.TITANIUM_INGOT), conditionsFromItem(ModItems.TITANIUM_INGOT))
-                    .offerTo(exporter);
+                metalRecipes(ModBlocks.TITANIUM, ModItems.TITANIUM_INGOT);
+                metalRecipes(ModBlocks.VACUUMITE, ModItems.VACUUMITE_INGOT);
+                metalRecipes(ModBlocks.COBALT, ModItems.COBALT_INGOT);
+                metalRecipes(ModBlocks.ZINC, ModItems.ZINC_INGOT);
+                metalRecipes(ModBlocks.NETHERITE_TITANIUM, ModItems.NETHERITE_TITANIUM_INGOT);
+                metalRecipes(ModBlocks.BRONZE, ModItems.BRONZE_INGOT);
 
                 createShaped(RecipeCategory.TOOLS, ModItems.CRACK_HAMMER)
                     .pattern("BGB")
@@ -468,6 +431,52 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                     .input('L', Items.LANTERN)
                     .criterion(hasItem(ModBlocks.VOID_EYE_PLANT), conditionsFromItem(ModBlocks.VOID_EYE_PLANT))
                     .criterion(hasItem(ModItems.ENDER_PEARL_SHARD), conditionsFromItem(ModItems.ENDER_PEARL_SHARD))
+                    .offerTo(exporter);
+            }
+
+            private void metalRecipes(ModBlocks.MetalBlocks metal, Item ingot) {
+                createShaped(RecipeCategory.BUILDING_BLOCKS, metal.grate(), 4)
+                    .pattern(" T ")
+                    .pattern("T T")
+                    .pattern(" T ")
+                    .input('T', ingot)
+                    .criterion(hasItem(ingot), conditionsFromItem(ingot))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.BUILDING_BLOCKS, metal.stairs(), 4)
+                    .pattern("T  ")
+                    .pattern("TT ")
+                    .pattern("TTT")
+                    .input('T', metal.base())
+                    .criterion(hasItem(metal.base()), conditionsFromItem(metal.base()))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.BUILDING_BLOCKS, metal.slab(), 6)
+                    .pattern("TTT")
+                    .input('T', metal.base())
+                    .criterion(hasItem(metal.base()), conditionsFromItem(metal.base()))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.DECORATIONS, metal.bars(), 16)
+                    .pattern("TTT")
+                    .pattern("TTT")
+                    .input('T', ingot)
+                    .criterion(hasItem(ingot), conditionsFromItem(ingot))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.REDSTONE, metal.door(), 3)
+                    .pattern("TT")
+                    .pattern("TT")
+                    .pattern("TT")
+                    .input('T', ingot)
+                    .criterion(hasItem(ingot), conditionsFromItem(ingot))
+                    .offerTo(exporter);
+
+                createShaped(RecipeCategory.REDSTONE, metal.trapdoor())
+                    .pattern("TT")
+                    .pattern("TT")
+                    .input('T', ingot)
+                    .criterion(hasItem(ingot), conditionsFromItem(ingot))
                     .offerTo(exporter);
             }
         };

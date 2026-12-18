@@ -17,19 +17,19 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
     protected void configure(RegistryWrapper.WrapperLookup wrapperLookup) {
         valueLookupBuilder(BlockTags.PICKAXE_MINEABLE)
             .add(ModBlocks.BRONZE_ORE)
-            .add(ModBlocks.BRONZE_BLOCK)
+            .add(ModBlocks.BRONZE.all())
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
+            .add(ModBlocks.TITANIUM.all())
             .add(ModBlocks.COBALT_ORE)
             .add(ModBlocks.DEEPSLATE_COBALT_ORE)
-            .add(ModBlocks.COBALT_BLOCK)
+            .add(ModBlocks.COBALT.all())
             .add(ModBlocks.ZINC_ORE)
             .add(ModBlocks.DEEPSLATE_ZINC_ORE)
-            .add(ModBlocks.ZINC_BLOCK)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
+            .add(ModBlocks.ZINC.all())
+            .add(ModBlocks.NETHERITE_TITANIUM.all())
             .add(ModBlocks.VACUUMITE_ORE)
-            .add(ModBlocks.VACUUMITE_BLOCK)
+            .add(ModBlocks.VACUUMITE.all())
             .add(ModBlocks.DEEP_GRANITE)
             .add(ModBlocks.ASHEN_LIMESTONE)
             .add(ModBlocks.IRON_CASING)
@@ -37,109 +37,67 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.CRUSHER)
             .add(ModBlocks.COOKING_POT)
             .add(ModBlocks.CRYSTAL_GROWTH)
-            .add(ModBlocks.CHAOS_CORE)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.CHAOS_CORE);
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_WOODEN_TOOL)
             .add(ModBlocks.BRONZE_ORE)
-            .add(ModBlocks.BRONZE_BLOCK)
+            .add(ModBlocks.BRONZE.all())
             .add(ModBlocks.IRON_CASING)
             .add(ModBlocks.COBALT_CASING)
             .add(ModBlocks.CRYSTAL_GROWTH)
             .add(ModBlocks.CHAOS_CORE)
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
+            .add(ModBlocks.TITANIUM.all())
             .add(ModBlocks.COBALT_ORE)
             .add(ModBlocks.DEEPSLATE_COBALT_ORE)
-            .add(ModBlocks.COBALT_BLOCK)
+            .add(ModBlocks.COBALT.all())
             .add(ModBlocks.ZINC_ORE)
             .add(ModBlocks.DEEPSLATE_ZINC_ORE)
-            .add(ModBlocks.ZINC_BLOCK)
-            .add(ModBlocks.COBALT_CASING)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.ZINC.all())
+            .add(ModBlocks.NETHERITE_TITANIUM.all());
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_STONE_TOOL)
             .add(ModBlocks.BRONZE_ORE)
-            .add(ModBlocks.BRONZE_BLOCK)
+            .add(ModBlocks.BRONZE.all())
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
+            .add(ModBlocks.TITANIUM.all())
             .add(ModBlocks.COBALT_ORE)
             .add(ModBlocks.DEEPSLATE_COBALT_ORE)
-            .add(ModBlocks.COBALT_BLOCK)
+            .add(ModBlocks.COBALT.all())
             .add(ModBlocks.COBALT_CASING)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.NETHERITE_TITANIUM.all());
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_GOLD_TOOL)
             .add(ModBlocks.BRONZE_ORE)
-            .add(ModBlocks.BRONZE_BLOCK)
+            .add(ModBlocks.BRONZE.all())
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
+            .add(ModBlocks.TITANIUM.all())
             .add(ModBlocks.COBALT_ORE)
             .add(ModBlocks.DEEPSLATE_COBALT_ORE)
-            .add(ModBlocks.COBALT_BLOCK)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.COBALT.all())
+            .add(ModBlocks.COBALT_CASING)
+            .add(ModBlocks.NETHERITE_TITANIUM.all());
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_IRON_TOOL)
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.TITANIUM.all())
+            .add(ModBlocks.NETHERITE_TITANIUM.all());
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)
             .add(ModBlocks.TITANIUM_ORE)
             .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM_BLOCK)
-            .add(ModBlocks.NETHERITE_TITANIUM_BLOCK)
-            .add(ModBlocks.TITANIUM_GRATE)
-            .add(ModBlocks.TITANIUM_STAIRS)
-            .add(ModBlocks.TITANIUM_SLAB)
-            .add(ModBlocks.TITANIUM_BARS)
-            .add(ModBlocks.TITANIUM_DOOR)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
+            .add(ModBlocks.TITANIUM.all())
+            .add(ModBlocks.NETHERITE_TITANIUM.all());
 
-        // Door and trapdoor tags
-        valueLookupBuilder(BlockTags.DOORS)
-            .add(ModBlocks.TITANIUM_DOOR);
-        
-        valueLookupBuilder(BlockTags.TRAPDOORS)
-            .add(ModBlocks.TITANIUM_TRAPDOOR);
-
-        valueLookupBuilder(BlockTags.SLABS)
-            .add(ModBlocks.TITANIUM_SLAB);
-
-        valueLookupBuilder(BlockTags.STAIRS)
-            .add(ModBlocks.TITANIUM_STAIRS);
+        for (var metal : ModBlocks.METALS) {
+            valueLookupBuilder(BlockTags.DOORS).add(metal.door());
+            valueLookupBuilder(BlockTags.TRAPDOORS).add(metal.trapdoor());
+            valueLookupBuilder(BlockTags.SLABS).add(metal.slab());
+            valueLookupBuilder(BlockTags.STAIRS).add(metal.stairs());
+        }
     }
 }

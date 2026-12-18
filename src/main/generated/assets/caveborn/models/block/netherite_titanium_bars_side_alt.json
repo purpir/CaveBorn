@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_bars_side_alt",
+  "textures": {
+    "bars": "caveborn:block/netherite_titanium_bars",
+    "edge": "caveborn:block/netherite_titanium_bars"
+  }
+}

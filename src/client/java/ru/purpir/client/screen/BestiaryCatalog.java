@@ -201,10 +201,10 @@ final class BestiaryCatalog {
         shelf("blocks", "machines", ModBlocks.CRUSHER, ModBlocks.COOKING_POT, ModBlocks.AUTOMATIC_SPAWNER,
             ModBlocks.IRON_CASING, ModBlocks.COBALT_CASING, ModBlocks.REINFORCED_OBSIDIAN,
             ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.VOID_LANTERN, ModBlocks.HOGWEED_PASTE);
-        shelf("blocks", "building", ModBlocks.TITANIUM_STAIRS, ModBlocks.TITANIUM_SLAB, ModBlocks.TITANIUM_GRATE,
-            ModBlocks.TITANIUM_BARS, ModBlocks.TITANIUM_DOOR, ModBlocks.TITANIUM_TRAPDOOR,
-            ModBlocks.ZINC_BLOCK, ModBlocks.COBALT_BLOCK, ModBlocks.TITANIUM_BLOCK, ModBlocks.NETHERITE_TITANIUM_BLOCK,
-            ModBlocks.BRONZE_BLOCK, ModBlocks.VACUUMITE_BLOCK);
+        for (var metal : ModBlocks.METALS) {
+            shelf("blocks", "building", metal.base(), metal.stairs(), metal.slab(), metal.grate(),
+                metal.bars(), metal.door(), metal.trapdoor());
+        }
         shelf("blocks", "nature", ModBlocks.ZINC_ORE, ModBlocks.DEEPSLATE_ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE,
             ModBlocks.TITANIUM_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE, ModBlocks.BRONZE_ORE, ModBlocks.VACUUMITE_ORE,
             ModBlocks.ASHEN_LIMESTONE, ModBlocks.DEEP_GRANITE, ModBlocks.CRYSTAL_GROWTH, ModBlocks.SOLAR_IRIS,

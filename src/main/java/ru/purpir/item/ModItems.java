@@ -172,7 +172,7 @@ public class ModItems {
                     MapleBlocks.PLANTS.forEach(entries::add);
                     // Bronze
                     entries.add(ModBlocks.BRONZE_ORE);
-                    entries.add(ModBlocks.BRONZE_BLOCK);
+                    ModBlocks.BRONZE.all().forEach(entries::add);
                     entries.add(BRONZE_INGOT);
                     entries.add(RAW_BRONZE);
                     entries.add(BRONZE_SWORD);
@@ -187,13 +187,7 @@ public class ModItems {
                     // Titanium
                     entries.add(ModBlocks.TITANIUM_ORE);
                     entries.add(ModBlocks.DEEPSLATE_TITANIUM_ORE);
-                    entries.add(ModBlocks.TITANIUM_BLOCK);
-                    entries.add(ModBlocks.TITANIUM_GRATE);
-                    entries.add(ModBlocks.TITANIUM_STAIRS);
-                    entries.add(ModBlocks.TITANIUM_SLAB);
-                    entries.add(ModBlocks.TITANIUM_BARS);
-                    entries.add(ModBlocks.TITANIUM_DOOR);
-                    entries.add(ModBlocks.TITANIUM_TRAPDOOR);
+                    ModBlocks.TITANIUM.all().forEach(entries::add);
                     entries.add(TITANIUM_INGOT);
                     entries.add(TITANIUM_NUGGET);
                     entries.add(TITANIUM_STICK);
@@ -201,19 +195,19 @@ public class ModItems {
                     // Cobalt
                     entries.add(ModBlocks.COBALT_ORE);
                     entries.add(ModBlocks.DEEPSLATE_COBALT_ORE);
-                    entries.add(ModBlocks.COBALT_BLOCK);
+                    ModBlocks.COBALT.all().forEach(entries::add);
                     entries.add(COBALT_INGOT);
                     entries.add(RAW_COBALT);
                     // Zinc
                     entries.add(ModBlocks.ZINC_ORE);
                     entries.add(ModBlocks.DEEPSLATE_ZINC_ORE);
-                    entries.add(ModBlocks.ZINC_BLOCK);
+                    ModBlocks.ZINC.all().forEach(entries::add);
                     entries.add(ZINC_INGOT);
                     entries.add(RAW_ZINC);
                     entries.add(ZINC_KNIFE);
                     // Vacuumite
                     entries.add(ModBlocks.VACUUMITE_ORE);
-                    entries.add(ModBlocks.VACUUMITE_BLOCK);
+                    ModBlocks.VACUUMITE.all().forEach(entries::add);
                     entries.add(VACUUMITE_INGOT);
                     entries.add(RAW_VACUUMITE);
                     entries.add(VACUUMITE_MAGNET);
@@ -249,7 +243,7 @@ public class ModItems {
                     entries.add(ENRICHED_CRYSTAL_DUST);
                     entries.add(EGG_SHELL);
                     // Netherite Titanium
-                    entries.add(ModBlocks.NETHERITE_TITANIUM_BLOCK);
+                    ModBlocks.NETHERITE_TITANIUM.all().forEach(entries::add);
                     entries.add(NETHERITE_TITANIUM_INGOT);
                     entries.add(NETHERITE_TITANIUM_SWORD);
                     entries.add(NETHERITE_TITANIUM_PICKAXE);

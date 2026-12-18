@@ -1,5 +1,10 @@
 {
   "values": [
-    "caveborn:titanium_slab"
+    "caveborn:titanium_slab",
+    "caveborn:vacuumite_slab",
+    "caveborn:cobalt_slab",
+    "caveborn:zinc_slab",
+    "caveborn:netherite_titanium_slab",
+    "caveborn:bronze_slab"
   ]
 }

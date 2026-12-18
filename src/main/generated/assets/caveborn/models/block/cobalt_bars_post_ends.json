@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_bars_post_ends",
+  "textures": {
+    "bars": "caveborn:block/cobalt_bars",
+    "edge": "caveborn:block/cobalt_bars"
+  }
+}

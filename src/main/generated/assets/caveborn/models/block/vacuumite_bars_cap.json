@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_bars_cap",
+  "textures": {
+    "bars": "caveborn:block/vacuumite_bars",
+    "edge": "caveborn:block/vacuumite_bars"
+  }
+}

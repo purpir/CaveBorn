@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "caveborn:block/vacuumite_slab"
+    },
+    "type=double": {
+      "model": "caveborn:block/vacuumite_block"
+    },
+    "type=top": {
+      "model": "caveborn:block/vacuumite_slab_top"
+    }
+  }
+}
