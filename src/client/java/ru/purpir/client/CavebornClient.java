@@ -11,6 +11,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import ru.purpir.block.MapleBlocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.client.render.BlockRenderLayer;
@@ -167,6 +169,12 @@ public class CavebornClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_BARS, BlockRenderLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_DOOR, BlockRenderLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(ModBlocks.TITANIUM_TRAPDOOR, BlockRenderLayer.CUTOUT);
+        MapleBlocks.PLANTS.forEach(block -> BlockRenderLayerMap.putBlock(block, BlockRenderLayer.CUTOUT));
+        BlockRenderLayerMap.putBlocks(BlockRenderLayer.CUTOUT, MapleBlocks.DOOR, MapleBlocks.TRAPDOOR,
+            MapleBlocks.POTTED_SAPLING, MapleBlocks.POTTED_FERN, MapleBlocks.POTTED_GOLDENROD);
+        ColorProviderRegistry.BLOCK.register((state, world, pos, tint) -> 0xFFFF862C, MapleBlocks.LEAVES);
+        ColorProviderRegistry.BLOCK.register((state, world, pos, tint) -> 0xFFEB4430, MapleBlocks.RED_LEAVES);
+        ColorProviderRegistry.BLOCK.register((state, world, pos, tint) -> 0xFFFFCC42, MapleBlocks.GOLDEN_LEAVES);
     }
 
     private void tickBronzeAxeDoubleJump(MinecraftClient client) {

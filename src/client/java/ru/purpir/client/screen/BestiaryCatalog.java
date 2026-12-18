@@ -7,6 +7,7 @@ import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.bestiary.Mail;
 import ru.purpir.block.ModBlocks;
+import ru.purpir.block.MapleBlocks;
 import ru.purpir.city.CitizenKind;
 import ru.purpir.city.CityGear;
 import ru.purpir.element.Element;
@@ -119,6 +120,7 @@ final class BestiaryCatalog {
         topic("world", "overworld", ModBlocks.ZINC_ORE);
         topic("world", "end", ModBlocks.BRONZE_ORE);
         topic("world", "amethyst", Items.AMETHYST_SHARD);
+        topic("world", "maple_forest", MapleBlocks.LEAVES);
         topic("world", "labyrinths", Items.DEEPSLATE);
         topic("world", "flora", ModBlocks.SOLAR_IRIS);
         topic("world", "weed", ModItems.FIBER);
@@ -174,6 +176,8 @@ final class BestiaryCatalog {
     }
 
     private void survivalShelves() {
+        shelf("blocks", "building", MapleBlocks.TIMBER.toArray(ItemConvertible[]::new));
+        shelf("blocks", "nature", MapleBlocks.PLANTS.toArray(ItemConvertible[]::new));
         shelf("items", "tools", ModItems.ZINC_KNIFE, ModItems.BAG, ModItems.CRACK_HAMMER, ModItems.VACUUMITE_MAGNET,
             ModItems.BRONZE_PICKAXE, ModItems.BRONZE_AXE, ModItems.BRONZE_SHOVEL, ModItems.BRONZE_HOE,
             ModItems.NETHERITE_TITANIUM_PICKAXE, ModItems.NETHERITE_TITANIUM_AXE,

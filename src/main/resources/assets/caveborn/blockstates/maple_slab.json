@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "caveborn:block/maple_slab"
+    },
+    "type=double": {
+      "model": "caveborn:block/maple_planks"
+    },
+    "type=top": {
+      "model": "caveborn:block/maple_slab_top"
+    }
+  }
+}

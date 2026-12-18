@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "caveborn:block/maple_pressure_plate"
+    },
+    "powered=true": {
+      "model": "caveborn:block/maple_pressure_plate_down"
+    }
+  }
+}

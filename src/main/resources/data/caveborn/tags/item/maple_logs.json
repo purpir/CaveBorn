@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "caveborn:maple_log",
+    "caveborn:maple_wood",
+    "caveborn:stripped_maple_log",
+    "caveborn:stripped_maple_wood"
+  ]
+}

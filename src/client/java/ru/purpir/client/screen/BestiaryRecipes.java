@@ -9,6 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.context.ContextParameterMap;
 import ru.purpir.Caveborn;
+import ru.purpir.block.MapleBlocks;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.CrusherBlockEntity.CrushingRecipe;
 import ru.purpir.city.CityGear;
@@ -36,6 +37,8 @@ final class BestiaryRecipes {
                 if (display.isEnabled(world.getEnabledFeatures())) read(display, parameters, mod);
             }
         });
+        addStripping(MapleBlocks.LOG.asItem(), MapleBlocks.STRIPPED_LOG.asItem());
+        addStripping(MapleBlocks.WOOD.asItem(), MapleBlocks.STRIPPED_WOOD.asItem());
         for (var recipe : CrushingRecipe.ALL) {
             var station = new ItemStack(ModBlocks.CRUSHER);
             add(new Page(station, station.getName(), 1, List.of(List.of(new ItemStack(recipe.input()))),
@@ -47,6 +50,12 @@ final class BestiaryRecipes {
                 List.of(List.of(new ItemStack(input))), new ItemStack(output, CityGear.FOUNDRY_YIELD),
                 Text.translatable("bestiary.caveborn.foundry_hint")), true));
         results.values().forEach(pages -> pages.sort(Comparator.comparingInt(BestiaryRecipes::order)));
+    }
+
+    private void addStripping(Item input, Item output) {
+        add(new Page(new ItemStack(Items.IRON_AXE), Text.translatable("bestiary.caveborn.stripping"), 1,
+            List.of(List.of(new ItemStack(input))), new ItemStack(output),
+            Text.translatable("bestiary.caveborn.stripping_hint")), true);
     }
 
     private static int order(Page page) {

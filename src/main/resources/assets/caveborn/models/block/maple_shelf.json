@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_body",
+  "textures": {
+    "all": "minecraft:block/oak_shelf_caveborn_maple",
+    "particle": "minecraft:block/stripped_oak_log_caveborn_maple"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "caveborn:woodland_fern"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "caveborn:blocks/woodland_fern"
+}

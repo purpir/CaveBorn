@@ -15,6 +15,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
+import ru.purpir.block.MapleBlocks;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionContentRegistry;
 import ru.purpir.enchantment.SolarInfusionSystem;
@@ -140,6 +141,8 @@ public class ModItems {
                     entries.add(HOGWEED_JUICE);
                     entries.add(ModBlocks.HOGWEED_PASTE);
                     entries.add(ModBlocks.SOLAR_IRIS);
+                    MapleBlocks.TIMBER.forEach(entries::add);
+                    MapleBlocks.PLANTS.forEach(entries::add);
                     // Bronze
                     entries.add(ModBlocks.BRONZE_ORE);
                     entries.add(ModBlocks.BRONZE_BLOCK);

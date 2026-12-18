@@ -16,6 +16,7 @@ import net.minecraft.world.gen.GenerationStep;
 import ru.purpir.Caveborn;
 
 public class ModBiomes {
+    public static final RegistryKey<Biome> MAPLE_FOREST = register("maple_forest");
     public static final RegistryKey<Biome> AMETHYST_PLAINS = register("amethyst_plains");
     public static final RegistryKey<Biome> DEEP_CAVE_LABYRINTHS = register("deep_cave_labyrinths");
     public static final int LABYRINTH_MIN_Y = -52;

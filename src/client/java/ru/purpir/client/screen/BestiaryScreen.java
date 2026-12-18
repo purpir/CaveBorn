@@ -25,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 import ru.purpir.Caveborn;
 import ru.purpir.bestiary.Mail;
 import ru.purpir.block.ModBlocks;
+import ru.purpir.block.MapleBlocks;
 import ru.purpir.city.CityGear;
 import ru.purpir.city.CityMob;
 import ru.purpir.client.screen.BestiaryCatalog.Entry;
@@ -646,6 +647,7 @@ public final class BestiaryScreen extends Screen {
             case "labyrinths" -> List.of(ModBlocks.DEEPSLATE_ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE);
             case "end" -> List.of(ModBlocks.BRONZE_ORE, ModBlocks.VACUUMITE_ORE, ModBlocks.VOID_EYE_PLANT);
             case "flora", "amethyst" -> List.of(ModBlocks.SOLAR_IRIS, ModBlocks.CRYSTAL_GROWTH);
+            case "maple_forest" -> List.of(MapleBlocks.SAPLING, MapleBlocks.LOG, MapleBlocks.FERN, MapleBlocks.GOLDENROD);
             default -> List.of();
         };
         if (links.isEmpty()) return y;

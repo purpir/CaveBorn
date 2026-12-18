@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:entity/signs/hanging/oak",
+        "minecraft:entity/signs/oak"
+      ],
+      "palette_key": "caveborn:colormap/maple_source",
+      "permutations": {
+        "caveborn_maple": "caveborn:colormap/maple"
+      }
+    }
+  ]
+}

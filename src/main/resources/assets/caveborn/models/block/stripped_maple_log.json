@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "minecraft:block/stripped_oak_log_top_caveborn_maple",
+    "side": "minecraft:block/stripped_oak_log_caveborn_maple"
+  }
+}
