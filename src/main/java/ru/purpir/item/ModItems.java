@@ -1,6 +1,9 @@
 package ru.purpir.item;
 
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.component.type.ConsumableComponents;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.item.HoeItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
@@ -31,6 +34,11 @@ public class ModItems {
     public static final Item BESTIARY = registerItem("bestiary", Item::new, new Item.Settings().maxCount(1));
     public static final Item RUSTED_MINER_KEY = registerItem("rusted_miner_key", Item::new, new Item.Settings());
     public static final Item HOGWEED_JUICE = registerItem("hogweed_juice", HogweedJuiceItem::new, new Item.Settings().maxCount(16));
+    public static final Item MAPLE_SAP = registerItem("maple_sap", Item::new, new Item.Settings().maxCount(16));
+    public static final Item MAPLE_SYRUP = registerItem("maple_syrup", Item::new, new Item.Settings().maxCount(16)
+        .food(new FoodComponent.Builder().nutrition(12).saturationModifier(0.8f).build(),
+            ConsumableComponents.drink().sound(SoundEvents.ITEM_HONEY_BOTTLE_DRINK).build())
+        .useRemainder(Items.GLASS_BOTTLE));
     public static final Item BAG = registerItem("bag", BagItem::new, new Item.Settings().maxCount(1));
     public static final Item CRACK_HAMMER = registerItem("crack_hammer", CrackHammerItem::new,
         new Item.Settings().pickaxe(ModToolMaterials.CRACK_HAMMER, 4.0F, -3.2F));
@@ -139,6 +147,9 @@ public class ModItems {
                     entries.add(BESTIARY);
                     entries.add(RUSTED_MINER_KEY);
                     entries.add(HOGWEED_JUICE);
+                    entries.add(MAPLE_SAP);
+                    entries.add(ModBlocks.COOKING_POT);
+                    entries.add(MAPLE_SYRUP);
                     entries.add(ModBlocks.HOGWEED_PASTE);
                     entries.add(ModBlocks.SOLAR_IRIS);
                     MapleBlocks.TIMBER.forEach(entries::add);

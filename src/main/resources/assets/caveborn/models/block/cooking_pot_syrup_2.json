@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#all","all":"caveborn:block/pot_syrup"},
+  "elements": [
+    {
+      "from": [3,4.9,3], "to": [13,5,13],
+      "faces": {
+        "up": {"uv":[0,0,16,16],"texture":"#all"}
+      }
+    }
+  ]
+}

@@ -25,7 +25,7 @@ public final class MapleBlocks {
     private static final SaplingGenerator TREE = new SaplingGenerator("caveborn:maple",
         Optional.empty(), Optional.of(ModConfiguredFeatures.MAPLE_KEY), Optional.empty());
 
-    public static final Block LOG = wood("maple_log", Blocks.OAK_LOG, PillarBlock::new, MapColor.BROWN);
+    public static final Block LOG = wood("maple_log", Blocks.OAK_LOG, MapleLogBlock::new, MapColor.BROWN);
     public static final Block WOOD = wood("maple_wood", Blocks.OAK_WOOD, PillarBlock::new, MapColor.BROWN);
     public static final Block STRIPPED_LOG = wood("stripped_maple_log", Blocks.STRIPPED_OAK_LOG, PillarBlock::new);
     public static final Block STRIPPED_WOOD = wood("stripped_maple_wood", Blocks.STRIPPED_OAK_WOOD, PillarBlock::new);

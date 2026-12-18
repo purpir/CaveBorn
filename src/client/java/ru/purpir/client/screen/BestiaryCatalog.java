@@ -83,6 +83,7 @@ final class BestiaryCatalog {
         topic("start", "post", Items.PAPER);
         topic("mechanics", "weeding", Items.IRON_HOE);
         topic("mechanics", "harvest", ModItems.HOGWEED_JUICE);
+        topic("mechanics", "syrup", ModItems.MAPLE_SYRUP);
         topic("mechanics", "bags", ModItems.BAG);
         topic("mechanics", "veins", Items.ENCHANTED_BOOK);
         topic("mechanics", "fracture", ModItems.CRACK_HAMMER);
@@ -189,11 +190,12 @@ final class BestiaryCatalog {
             ModItems.LIMESTONE_DUST, ModItems.OBSIDIAN_PLATE, ModItems.CRYSTAL_DUST,
             ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
             ModItems.ENDER_PEARL_SHARD, CityGear.FUSE, ModItems.SOLAR_CRYSTAL);
-        shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.RUSTED_MINER_KEY, CityGear.PICK,
+        shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.MAPLE_SAP, ModItems.MAPLE_SYRUP,
+            ModItems.RUSTED_MINER_KEY, CityGear.PICK,
             ModItems.RAW_ZINC, ModItems.RAW_COBALT, ModItems.RAW_TITANIUM, ModItems.RAW_BRONZE, ModItems.RAW_VACUUMITE,
             CityGear.PACK, CityGear.ROYAL_PICKAXE, CityGear.VAULT_KEY, CityGear.CORE, CityGear.BLUEPRINT,
             CityGear.ANCIENT_CRYSTAL, CityGear.WARDEN_SEAL, CityGear.ENGINEER_SEAL, CityGear.BORER_SEAL);
-        shelf("blocks", "machines", ModBlocks.CRUSHER, ModBlocks.AUTOMATIC_SPAWNER,
+        shelf("blocks", "machines", ModBlocks.CRUSHER, ModBlocks.COOKING_POT, ModBlocks.AUTOMATIC_SPAWNER,
             ModBlocks.IRON_CASING, ModBlocks.COBALT_CASING, ModBlocks.REINFORCED_OBSIDIAN,
             ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.VOID_LANTERN, ModBlocks.HOGWEED_PASTE);
         shelf("blocks", "building", ModBlocks.TITANIUM_STAIRS, ModBlocks.TITANIUM_SLAB, ModBlocks.TITANIUM_GRATE,

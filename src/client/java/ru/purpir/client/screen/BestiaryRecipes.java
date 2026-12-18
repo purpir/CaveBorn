@@ -9,6 +9,8 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.context.ContextParameterMap;
 import ru.purpir.Caveborn;
+import ru.purpir.block.CookingPotBlock;
+import ru.purpir.item.ModItems;
 import ru.purpir.block.MapleBlocks;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.CrusherBlockEntity.CrushingRecipe;
@@ -39,6 +41,7 @@ final class BestiaryRecipes {
         });
         addStripping(MapleBlocks.LOG.asItem(), MapleBlocks.STRIPPED_LOG.asItem());
         addStripping(MapleBlocks.WOOD.asItem(), MapleBlocks.STRIPPED_WOOD.asItem());
+        addMapleRecipes();
         for (var recipe : CrushingRecipe.ALL) {
             var station = new ItemStack(ModBlocks.CRUSHER);
             add(new Page(station, station.getName(), 1, List.of(List.of(new ItemStack(recipe.input()))),
@@ -50,6 +53,23 @@ final class BestiaryRecipes {
                 List.of(List.of(new ItemStack(input))), new ItemStack(output, CityGear.FOUNDRY_YIELD),
                 Text.translatable("bestiary.caveborn.foundry_hint")), true));
         results.values().forEach(pages -> pages.sort(Comparator.comparingInt(BestiaryRecipes::order)));
+    }
+
+    private void addMapleRecipes() {
+        var tap = new Page(new ItemStack(ModItems.ZINC_KNIFE), Text.translatable("bestiary.caveborn.tapping"), 2,
+            List.of(List.of(new ItemStack(MapleBlocks.LOG)), List.of(new ItemStack(Items.GLASS_BOTTLE))),
+            new ItemStack(ModItems.MAPLE_SAP), Text.translatable("bestiary.caveborn.tapping_hint"));
+        add(tap, true);
+        uses.computeIfAbsent(ModItems.ZINC_KNIFE, key -> new ArrayList<>()).add(tap);
+
+        var pot = new ItemStack(ModBlocks.COOKING_POT);
+        var simmer = new Page(pot, pot.getName(), 2,
+            List.of(List.of(new ItemStack(ModItems.MAPLE_SAP, CookingPotBlock.BOTTLES)),
+                List.of(new ItemStack(Items.SUGAR, CookingPotBlock.SUGAR))),
+            new ItemStack(ModItems.MAPLE_SYRUP, CookingPotBlock.BOTTLES),
+            Text.translatable("bestiary.caveborn.simmer_hint", CookingPotBlock.COOK_SECONDS));
+        add(simmer, true);
+        uses.computeIfAbsent(pot.getItem(), key -> new ArrayList<>()).add(simmer);
     }
 
     private void addStripping(Item input, Item output) {
@@ -99,8 +119,13 @@ final class BestiaryRecipes {
         var result = display.result().getFirst(parameters);
         if (result.isEmpty()) return;
         var station = display.craftingStation().getFirst(parameters);
-        add(new Page(station, station.getName(), columns,
-            slots.stream().map(slot -> slot.getStacks(parameters)).toList(), result, note), mod);
+        var inputs = slots.stream().map(slot -> slot.getStacks(parameters)).toList();
+        // Show the two-row pot pattern with its iron base along the bottom of the grid.
+        if (result.isOf(ModBlocks.COOKING_POT.asItem()) && columns == 3 && inputs.size() == 6) {
+            inputs = new ArrayList<>(inputs);
+            inputs.addAll(0, Collections.nCopies(3, List.of()));
+        }
+        add(new Page(station, station.getName(), columns, inputs, result, note), mod);
     }
 
     private void add(Page page, boolean mod) {

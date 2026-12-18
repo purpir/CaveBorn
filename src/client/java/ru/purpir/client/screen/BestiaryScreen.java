@@ -632,6 +632,7 @@ public final class BestiaryScreen extends Screen {
             case "route" -> List.of(ModItems.BRONZE_INGOT, ModItems.VACUUMITE_MAGNET, ModItems.TITANIUM_INGOT);
             case "weeding", "weed" -> List.of(ModItems.ZINC_KNIFE, ModItems.FIBER);
             case "harvest", "hogweed", "effects" -> List.of(ModItems.HOGWEED_JUICE, ModItems.LIMESTONE_DUST, ModBlocks.HOGWEED_PASTE);
+            case "syrup" -> List.of(ModItems.ZINC_KNIFE, MapleBlocks.LOG, ModItems.MAPLE_SAP, ModBlocks.COOKING_POT, ModItems.MAPLE_SYRUP);
             case "bags" -> List.of(ModItems.BAG, CityGear.PACK);
             case "fracture" -> List.of(ModItems.CRACK_HAMMER);
             case "crushing" -> List.of(ModBlocks.CRUSHER, ModItems.LIMESTONE_DUST, ModItems.CRYSTAL_DUST, ModItems.OBSIDIAN_PLATE);
@@ -647,7 +648,7 @@ public final class BestiaryScreen extends Screen {
             case "labyrinths" -> List.of(ModBlocks.DEEPSLATE_ZINC_ORE, ModBlocks.DEEPSLATE_COBALT_ORE, ModBlocks.DEEPSLATE_TITANIUM_ORE);
             case "end" -> List.of(ModBlocks.BRONZE_ORE, ModBlocks.VACUUMITE_ORE, ModBlocks.VOID_EYE_PLANT);
             case "flora", "amethyst" -> List.of(ModBlocks.SOLAR_IRIS, ModBlocks.CRYSTAL_GROWTH);
-            case "maple_forest" -> List.of(MapleBlocks.SAPLING, MapleBlocks.LOG, MapleBlocks.FERN, MapleBlocks.GOLDENROD);
+            case "maple_forest" -> List.of(MapleBlocks.SAPLING, MapleBlocks.LOG, MapleBlocks.FERN, MapleBlocks.GOLDENROD, ModItems.MAPLE_SAP);
             default -> List.of();
         };
         if (links.isEmpty()) return y;

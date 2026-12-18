@@ -18,6 +18,10 @@ import ru.purpir.Caveborn;
 import java.util.function.Function;
 
 public class ModBlocks {
+    public static final Block COOKING_POT = registerBlock("cooking_pot", CookingPotBlock::new,
+        AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(2.0f, 6.0f)
+            .nonOpaque().sounds(BlockSoundGroup.METAL).pistonBehavior(PistonBehavior.BLOCK));
+
     // Bronze Ore - spawns in End
     public static final Block BRONZE_ORE = registerBlock("bronze_ore",
         settings -> new ExperienceDroppingBlock(UniformIntProvider.create(3, 7), settings),

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#all","all":"caveborn:block/pot_boiling_syrup"},
+  "elements": [
+    {
+      "from": [3,6.9,3], "to": [13,7,13],
+      "faces": {
+        "up": {"uv":[0,0,16,16],"texture":"#all"}
+      }
+    }
+  ]
+}

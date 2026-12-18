@@ -1,0 +1,109 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "caveborn:block/cooking_pot"
+      }
+    },
+    {
+      "when": {
+        "heat": "cold|lit"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_stand"
+      }
+    },
+    {
+      "when": {
+        "stage": "1"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_sap_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "2"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_sap_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "3"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_sap_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "4|5|6|7|8|9"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_sweet_sap_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "32"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_syrup_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "31"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_syrup_2"
+      }
+    },
+    {
+      "when": {
+        "stage": "30"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_syrup_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "10|11|12|13|14|15|16|17|18|19",
+        "heat": "lit"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_boiling_sap_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "10|11|12|13|14|15|16|17|18|19",
+        "heat": "none|cold"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_sap_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "20|21|22|23|24|25|26|27|28|29",
+        "heat": "lit"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_boiling_syrup_3"
+      }
+    },
+    {
+      "when": {
+        "stage": "20|21|22|23|24|25|26|27|28|29",
+        "heat": "none|cold"
+      },
+      "apply": {
+        "model": "caveborn:block/cooking_pot_syrup_3"
+      }
+    }
+  ]
+}
