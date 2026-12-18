@@ -28,6 +28,9 @@ public class PlayerEntityMixin {
     private void caveborn$meleeHit(Entity victim, CallbackInfo ci, @Local(index = 3) ItemStack weapon,
             @Local(index = 6) float charge, @Local(index = 9) boolean critical, @Local(index = 10) float damage) {
         if ((Object) this instanceof ServerPlayerEntity player && victim instanceof LivingEntity target) {
+            // Same strong-attack cutoff as vanilla, including the first tick eligible for a crit.
+            if (charge > .9F && weapon.isOf(ru.purpir.item.ModItems.ELEMENTAL_SWORD))
+                ru.purpir.event.ElementalSword.hit(player, target);
             EventHorizon.shareHit(player, target, damage);
             var blade = BladeDance.infused(weapon);
             if (blade != null) BladeDanceHandler.hit(player, target, blade, damage, charge, critical);

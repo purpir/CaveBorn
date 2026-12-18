@@ -34,7 +34,7 @@ public class EntityMixin {
     private void caveborn$beforeMove(MovementType type, Vec3d delta, CallbackInfo ci) {
         if (!((Object) this instanceof LivingEntity self)) return;
         var effect = ElementalReaction.effect(self);
-        if (ElementalReaction.frozen(self) || Moonlight.rooted(self)) {
+        if (ElementalReaction.frozen(self) || Moonlight.rooted(self) || ru.purpir.event.ElementalSword.rooted(self)) {
             self.setVelocity(Vec3d.ZERO);
             ci.cancel();
         } else if (effect != null && effect.kind() == ElementalReaction.Kind.THORNS && self.getEntityWorld() instanceof ServerWorld) {

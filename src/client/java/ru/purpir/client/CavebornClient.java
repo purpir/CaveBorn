@@ -80,6 +80,9 @@ public class CavebornClient implements ClientModInitializer {
             }
         });
         SolarPointsHud.register();
+        ru.purpir.client.render.ElementalHud.register();
+        ru.purpir.client.render.ElementalModel.register();
+        ru.purpir.client.render.ElementalEffects.register();
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.HpLogPayload.ID,
             (payload, context) -> hpLog = payload.enabled());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> hpLog = false);
@@ -92,6 +95,7 @@ public class CavebornClient implements ClientModInitializer {
             String hp = "♥ " + Math.round(target.getHealth() * 10) / 10f + " / " + Math.round(target.getMaxHealth() * 10) / 10f;
             draw.drawCenteredTextWithShadow(client.textRenderer, hp, draw.getScaledWindowWidth() / 2,
                 draw.getScaledWindowHeight() / 2 + 16, 0xffff7676);
+            ru.purpir.client.render.ElementalHud.timers(draw, target);
         });
         BladeDanceRenderer.register();
         TitaniumArcRenderer.register();

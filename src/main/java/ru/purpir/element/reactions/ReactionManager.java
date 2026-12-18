@@ -64,6 +64,7 @@ public class ReactionManager {
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (source.getSource() instanceof LivingEntity attacker && ElementalReaction.frozen(attacker)) return false;
+            if (amount > 0 && ru.purpir.event.ElementalSword.blocked(entity, source)) return false;
             // /kill sends Float.MAX_VALUE. Only the death pulse should reach other members.
             if (amount > 0 && !source.isOf(DamageTypes.GENERIC_KILL)) shareDamage(entity, source, amount);
             return true;

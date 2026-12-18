@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "sword": {
+      "conditions": {"items": [{"items": "caveborn:vacuumite_sword"}]},
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "rewards": {"recipes": ["caveborn:elemental_sword"]}
+}

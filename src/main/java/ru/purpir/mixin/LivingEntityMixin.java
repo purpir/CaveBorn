@@ -27,13 +27,17 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     @Shadow protected float lastDamageTaken;
 
     @Override public void caveborn$periodicDamage(ServerWorld world, float damage) {
-        LivingEntity self = (LivingEntity) (Object) this;
         // Keep periodic damage independent of both the previous and the next weapon hit.
+        caveborn$spellDamage(world, world.getDamageSources().magic(), damage);
+    }
+
+    @Override public void caveborn$spellDamage(ServerWorld world, DamageSource source, float damage) {
+        LivingEntity self = (LivingEntity) (Object) this;
         int cooldown = self.timeUntilRegen;
         float previous = lastDamageTaken;
         try {
             self.timeUntilRegen = 0;
-            self.damage(world, world.getDamageSources().magic(), damage);
+            self.damage(world, source, damage);
         } finally {
             self.timeUntilRegen = cooldown;
             lastDamageTaken = previous;
@@ -62,7 +66,10 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     private void caveborn$reactionParticles(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.getEntityWorld().isClient()) ElementalReaction.particles(self);
-        else Moonlight.tickShield(self);
+        else {
+            ru.purpir.event.ElementalSword.expireSlow(self);
+            Moonlight.tickShield(self);
+        }
     }
 
     @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)

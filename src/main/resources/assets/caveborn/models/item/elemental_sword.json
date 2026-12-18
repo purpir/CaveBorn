@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {"layer0": "caveborn:item/elemental_sword"},
+  "display": {
+    "gui": {"rotation": [0, 0, -42], "scale": [0.83,0.83,0.83]},
+    "ground": {"scale": [0.55,0.55,0.55], "translation": [0,4,0]},
+    "fixed": {"rotation": [0,180,-42], "scale": [0.8,0.8,0.8]},
+    "thirdperson_righthand": {"rotation": [0,-90,0], "translation": [0,6,0.5], "scale": [1.06,1.06,1.06]},
+    "thirdperson_lefthand": {"rotation": [0,90,0], "translation": [0,6,0.5], "scale": [1.06,1.06,1.06]},
+    "firstperson_righthand": {"rotation": [0,-45,10], "translation": [0,6,0], "scale": [0.68,0.72,0.68]},
+    "firstperson_lefthand": {"rotation": [0,45,-10], "translation": [0,6,0], "scale": [0.68,0.72,0.68]}
+  }
+}

@@ -103,7 +103,7 @@ public final class ElementalReaction extends Reaction {
         return Moonlight.active(entity) ? 0 : amount * .5f;
     }
 
-    private static boolean boss(LivingEntity entity) {
+    public static boolean boss(LivingEntity entity) {
         return entity instanceof WitherEntity || entity instanceof EnderDragonEntity
             || entity instanceof CityMob mob && mob.kind.boss();
     }
@@ -344,5 +344,6 @@ public final class ElementalReaction extends Reaction {
 
     public interface PeriodicDamage {
         void caveborn$periodicDamage(ServerWorld world, float damage);
+        void caveborn$spellDamage(ServerWorld world, DamageSource source, float damage);
     }
 }

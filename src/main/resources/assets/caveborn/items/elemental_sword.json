@@ -1,0 +1,8 @@
+{
+  "hand_animation_on_swap": false,
+  "model": {
+    "type": "minecraft:special",
+    "base": "caveborn:item/elemental_sword",
+    "model": {"type": "caveborn:elemental_sword"}
+  }
+}

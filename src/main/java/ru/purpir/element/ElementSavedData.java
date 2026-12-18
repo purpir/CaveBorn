@@ -69,7 +69,19 @@ public class ElementSavedData extends PersistentState {
         return list.stream().filter(e -> e.element() != MoonElement.INSTANCE).count();
     }
 
+    public void addSwordHit(Entity entity, Element element) {
+        apply(entity, element, 3, null, ElementDuration.SWORD_HIT);
+    }
+
+    public void addSwordSkill(Entity entity, Element element, int seconds) {
+        apply(entity, element, seconds, null, ElementDuration.ADD);
+    }
+
     public void addElement(Entity entity, Element element, int seconds, Entity source) {
+        apply(entity, element, seconds, source, ElementDuration.REFRESH);
+    }
+
+    private void apply(Entity entity, Element element, int seconds, Entity source, ElementDuration rule) {
         if (seconds <= 0) return;
         int ticks = (int) Math.min(Integer.MAX_VALUE, seconds * 20L);
         boolean moon = element == MoonElement.INSTANCE;
@@ -80,9 +92,10 @@ public class ElementSavedData extends PersistentState {
         for (int i = 0; i < list.size(); i++) {
             if (list.get(i).element() == element) {
                 int remaining = list.get(i).remainingTicks();
-                int newTicks = moon ? (int) Math.min(Integer.MAX_VALUE, (long) remaining + ticks)
-                    : Math.max(remaining, ticks);
+                int newTicks = (moon ? ElementDuration.ADD : rule).combine(remaining, ticks);
+                if (newTicks == remaining && !moon) return;
                 list.set(i, new ElementInstance(element, newTicks, owner));
+                syncTimers(entity);
                 markDirty();
                 return;
             }
@@ -92,6 +105,7 @@ public class ElementSavedData extends PersistentState {
             list.remove(list.getFirst().element() == MoonElement.INSTANCE ? 1 : 0);
         }
         list.add(new ElementInstance(element, ticks, owner));
+        syncTimers(entity);
         markDirty();
     }
 
@@ -103,6 +117,7 @@ public class ElementSavedData extends PersistentState {
         }
 
         list.removeIf(e -> e.element() == element);
+        syncTimers(entity);
         if (list.isEmpty()) {
             elements.remove(uuid);
         }
@@ -112,8 +127,19 @@ public class ElementSavedData extends PersistentState {
     public void clearEntity(Entity entity) {
         UUID uuid = entity.getUuid();
         if (elements.remove(uuid) != null) {
+            syncTimers(entity);
             markDirty();
         }
+    }
+
+    public void syncTimers(Entity entity) {
+        List<Long> timers = new ArrayList<>();
+        for (var instance : getElements(entity)) {
+            int id = ru.purpir.event.ElementalSword.ELEMENTS.indexOf(instance.element());
+            if (id >= 0) timers.add((entity.getEntityWorld().getTime() + instance.remainingTicks()) * 8 + id);
+        }
+        if (timers.isEmpty()) entity.removeAttached(ru.purpir.event.ElementalSword.TIMERS);
+        else entity.setAttached(ru.purpir.event.ElementalSword.TIMERS, timers);
     }
 
     public List<ElementInstance> getElements(Entity entity) {

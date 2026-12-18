@@ -41,7 +41,7 @@ public class SolarPointsHud {
         context.drawText(client.textRenderer, text, textX, textY, 0xffffffff, false);
     }
 
-    private static boolean isHoldingSolarIndicatorItem() {
+    static boolean isHoldingSolarIndicatorItem() {
         MinecraftClient client = MinecraftClient.getInstance();
         return hasSolarIndicator(client.player.getStackInHand(Hand.MAIN_HAND)) ||
             hasSolarIndicator(client.player.getStackInHand(Hand.OFF_HAND));

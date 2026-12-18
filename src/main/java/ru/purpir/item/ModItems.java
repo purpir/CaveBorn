@@ -87,6 +87,9 @@ public class ModItems {
     public static final Item VACUUMITE_INGOT = registerItem("vacuumite_ingot", Item::new, new Item.Settings());
     public static final Item RAW_VACUUMITE = registerItem("raw_vacuumite", Item::new, new Item.Settings());
     public static final Item VACUUMITE_MAGNET = registerItem("vacuumite_magnet", Item::new, new Item.Settings().maxCount(1).maxDamage(300));
+    public static final Item ELEMENTAL_SWORD = registerItem("elemental_sword", Item::new,
+        new Item.Settings().sword(ModToolMaterials.VACUUMITE, 5, -2.4f).maxDamage(3500)
+            .rarity(net.minecraft.util.Rarity.EPIC));
     public static final Item VACUUMITE_SWORD = registerItem("vacuumite_sword", Item::new,
         new Item.Settings().sword(ModToolMaterials.VACUUMITE, 3, -2.4f));
     public static final Item VACUUMITE_PICKAXE = registerItem("vacuumite_pickaxe", VacuumitePickaxeItem::new,
@@ -205,6 +208,7 @@ public class ModItems {
                     entries.add(RAW_VACUUMITE);
                     entries.add(VACUUMITE_MAGNET);
                     entries.add(VACUUMITE_SWORD);
+                    entries.add(ELEMENTAL_SWORD);
                     entries.add(VACUUMITE_PICKAXE);
                     entries.add(VACUUMITE_BOW);
                     // Natural stone

@@ -36,6 +36,7 @@ public class Caveborn implements ModInitializer {
         ModElements.register();
 
         // Регистрируем реакции
+        ru.purpir.event.ElementalSword.register();
         ModReactions.register();
 
         // Регистрируем команды

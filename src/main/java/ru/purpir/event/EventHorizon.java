@@ -83,7 +83,7 @@ public record EventHorizon(Vec3d center, long start) {
                 .formatted(Formatting.RED), true);
             return false;
         }
-        Vec3d point = aim(player);
+        Vec3d point = aim(player, RANGE);
         if (point == null) {
             player.sendMessage(Text.translatable(MESSAGE + "aim").formatted(Formatting.YELLOW), true);
             return false;
@@ -98,9 +98,9 @@ public record EventHorizon(Vec3d center, long start) {
         return true;
     }
 
-    private static Vec3d aim(ServerPlayerEntity player) {
+    static Vec3d aim(ServerPlayerEntity player, double range) {
         Vec3d eye = player.getEyePos();
-        HitResult block = player.raycast(RANGE, 1, false);
+        HitResult block = player.raycast(range, 1, false);
         Vec3d ray = block.getPos().subtract(eye);
         var enemy = ProjectileUtil.raycast(player, eye, block.getPos(), player.getBoundingBox().stretch(ray).expand(1),
             e -> e instanceof LivingEntity living && living.isAlive() && enemyOf(player, living), ray.lengthSquared());
@@ -109,7 +109,7 @@ public record EventHorizon(Vec3d center, long start) {
         return hit.getPos().add(Vec3d.of(hit.getSide().getVector()).multiply(0.85));
     }
 
-    private static boolean enemyOf(ServerPlayerEntity owner, LivingEntity target) {
+    static boolean enemyOf(ServerPlayerEntity owner, LivingEntity target) {
         return (target instanceof PlayerEntity || target.getType().getSpawnGroup() == SpawnGroup.MONSTER
             || BladeDanceHandler.hostile(owner, target)) && BladeDanceHandler.eligible(owner, target);
     }

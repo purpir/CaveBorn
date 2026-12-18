@@ -566,6 +566,7 @@ public final class BestiaryScreen extends Screen {
         if (!selected.elements().isEmpty()) return elementIcons(g, y, selected.elements());
         if (article) {
             y = recipeLinks(g, item, RIGHT, y, PAGE);
+            if (item == ModItems.ELEMENTAL_SWORD) return elementalSkills(g,y);
             if (catalog.powers.containsKey(item)) {
                 button(g, RIGHT, y, PAGE, tr("chapter.solar"), () -> open(SOLAR, catalog.powers.get(item), true));
                 y += 22;
@@ -584,6 +585,22 @@ public final class BestiaryScreen extends Screen {
             return y + 22;
         }
         return related(g, id, y);
+    }
+
+    private int elementalSkills(DrawContext g, int y) {
+        for (int i=0; i<12; i++) {
+            if (i%3==0) {
+                var form = ru.purpir.event.ElementalSword.ELEMENTS.get(i/3);
+                center(g, "Alt + " + (i/3+1) + " · " + form.getDisplayName().getString(), RIGHT+PAGE/2,y+5,TEAL);
+                y += 22;
+            }
+            g.drawTexture(RenderPipelines.GUI_TEXTURED, ru.purpir.client.render.ElementalHud.icon(i),
+                RIGHT,y,0,0,24,24,32,32,32,32);
+            String name = tr("blade.key","ZXC".charAt(i%3),tr("blade."+i),ru.purpir.event.ElementalSword.COOLDOWN[i]);
+            y = Math.max(y+29,paragraph(g,name,RIGHT+29,y+5,PAGE-29,RED));
+            y = paragraph(g,tr("blade."+i+".info"),RIGHT,y,PAGE,INK);
+        }
+        return paragraph(g,tr("blade.log"),RIGHT,y,PAGE,MUTED);
     }
 
     private int elementIcons(DrawContext g, int y, List<ElementIcon> elements) {
