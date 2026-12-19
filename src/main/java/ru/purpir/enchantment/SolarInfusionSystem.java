@@ -24,7 +24,7 @@ public class SolarInfusionSystem {
         boolean isWindCharge = item.isOf(net.minecraft.item.Items.WIND_CHARGE);
         boolean isVacuumiteMagnet = item.isOf(ModItems.VACUUMITE_MAGNET);
         boolean isShield = item.isOf(net.minecraft.item.Items.SHIELD);
-        boolean isBow = item.isOf(net.minecraft.item.Items.BOW);
+        boolean isBow = item.isOf(net.minecraft.item.Items.BOW) || item.isOf(net.minecraft.item.Items.CROSSBOW);
         boolean isSolarArrow = item.isOf(net.minecraft.item.Items.ARROW) || item.isOf(net.minecraft.item.Items.SPECTRAL_ARROW);
         boolean isTrident = item.isOf(net.minecraft.item.Items.TRIDENT);
         boolean isCrystalDust = item.isOf(ModItems.CRYSTAL_DUST);
@@ -83,6 +83,7 @@ public class SolarInfusionSystem {
         if (SolarInfusionApi.isRegisteredInfusable(result) ||
             result.isOf(net.minecraft.item.Items.WIND_CHARGE) || result.isOf(ModItems.VACUUMITE_MAGNET) ||
             result.isOf(net.minecraft.item.Items.SHIELD) || result.isOf(net.minecraft.item.Items.BOW) ||
+            result.isOf(net.minecraft.item.Items.CROSSBOW) ||
             result.isOf(net.minecraft.item.Items.ARROW) || result.isOf(net.minecraft.item.Items.SPECTRAL_ARROW) ||
             result.isOf(net.minecraft.item.Items.TRIDENT) || result.isOf(ModItems.CRYSTAL_DUST) ||
             result.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING) || result.isOf(ModItems.VACUUMITE_SWORD) ||
@@ -169,7 +170,8 @@ public class SolarInfusionSystem {
                 stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
             return 0.0f;
         }
-        if (stack.isOf(net.minecraft.item.Items.CLOCK) || stack.isOf(net.minecraft.item.Items.BOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||
+        if (stack.isOf(net.minecraft.item.Items.CLOCK) || stack.isOf(net.minecraft.item.Items.BOW) ||
+            stack.isOf(net.minecraft.item.Items.CROSSBOW) || stack.isOf(net.minecraft.item.Items.ARROW) ||
             stack.isOf(net.minecraft.item.Items.SPECTRAL_ARROW) || stack.isOf(net.minecraft.item.Items.TRIDENT) ||
             stack.isOf(ModItems.RUSTED_MINER_KEY) || stack.isOf(ModItems.BRONZE_AXE) || stack.isOf(ModItems.ZINC_KNIFE) ||
             stack.isOf(ModItems.CRACK_HAMMER)) {

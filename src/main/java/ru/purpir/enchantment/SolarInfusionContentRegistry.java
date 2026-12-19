@@ -26,6 +26,7 @@ public final class SolarInfusionContentRegistry {
             stack.isOf(Items.SHIELD) ||
             stack.isOf(ModItems.VACUUMITE_MAGNET) ||
             stack.isOf(Items.BOW) ||
+            stack.isOf(Items.CROSSBOW) ||
             stack.isOf(Items.TRIDENT) ||
             stack.isOf(Items.ARROW) ||
             stack.isOf(Items.SPECTRAL_ARROW) ||
