@@ -39,6 +39,7 @@ final class CityEvents {
         SOCKET=1L<<12, ALL_SEALS=7*SOCKET, DEAD=1L<<16, PATROL=1L<<20, AWAKENED=1L<<30;
     private static final long FIRST_BRIDGE=1L<<40, ALL_BRIDGES=63*FIRST_BRIDGE;
     private static final long MINE_SEALED=1L<<46, FIRST_GRILLE=1L<<47, PILLAR_REPAIRED=1L<<53;
+    private static final long HALL_RIG=1L<<54;
     private static final List<District> GRILLES=List.of(FOUNDRY,WAREHOUSE,BARRACKS,LAB,POWER,HALL);
     private static final AttachmentType<Map<String,Long>> LEDGER=AttachmentRegistry.create(
         Identifier.of("caveborn","miners_cities"),b->b.persistent(Codec.unboundedMap(Codec.STRING,Codec.LONG)));
@@ -147,8 +148,9 @@ final class CityEvents {
                 tell(p,siding?"siding":"ring");
             }
             case DOOR -> {
-                if(!active) tell(p,"power_needed",Text.translatable(d.key()));
-                else door(w,at);
+                if(!active && d==POWER) tell(p,"offline");
+                else if(!active) tell(p,"power_needed",Text.translatable(d.key()));
+                else if(pos.equals(at.add(11,1,1)) && !CityGate.toggle(w,pos)) tell(p,"gate_blocked");
             }
             case CRUSHER -> {
                 if(!active) { tell(p,"power_needed",Text.translatable(d.key())); return; }
@@ -181,7 +183,7 @@ final class CityEvents {
                     save(w,plan,state|bit);
                     light(w,pos.down(),true);
                     tell(p,"count",Long.bitCount((state|bit)&ALL_SEALS));
-                    if(((state|bit)&ALL_SEALS)==ALL_SEALS) openGate(w,at);
+                    if(((state|bit)&ALL_SEALS)==ALL_SEALS && !CityGate.raiseHall(w,at)) tell(p,"gate_blocked");
                 }
             }
             case GATE, SUMMON -> {
@@ -193,7 +195,7 @@ final class CityEvents {
                 }
                 if(d==HALL) {
                     if((state&ALL_SEALS)!=ALL_SEALS) { tell(p,"locked"); return; }
-                    openGate(w,at);
+                    if(!CityGate.raiseHall(w,at)) tell(p,"gate_blocked");
                 }
                 if(w.getDifficulty()==Difficulty.PEACEFUL) { tell(p,"peaceful"); return; }
                 if(!w.getEntitiesByClass(CityMob.class,new Box(at).expand(24),
@@ -250,15 +252,6 @@ final class CityEvents {
         var s=w.getBlockState(pos);
         if(s.isOf(Blocks.WAXED_COPPER_BULB) && s.get(Properties.LIT)!=on)
             w.setBlockState(pos,s.with(Properties.LIT,on),Block.NOTIFY_LISTENERS);
-    }
-    private static void openGate(ServerWorld w,BlockPos at) {
-        for(int x=-3;x<=3;x++) for(int y=1;y<=5;y++) clearBars(w,at.add(x,y,6));
-    }
-    private static void door(ServerWorld w,BlockPos at) {
-        for(int z=-2;z<=2;z++) for(int y=1;y<=5;y++) clearBars(w,at.add(12,y,z));
-    }
-    private static void clearBars(ServerWorld w,BlockPos pos) {
-        if(live(w,pos) && w.getBlockState(pos).isOf(Blocks.IRON_BARS)) w.removeBlock(pos,false);
     }
 
     private static void rail(ServerWorld w,BlockPos pos,boolean on) {
@@ -417,13 +410,34 @@ final class CityEvents {
                 updated|=PILLAR_REPAIRED;
             }
         }
+        BlockPos hall=plan.at(HALL);
+        if((updated&HALL_RIG)==0 && world.isRegionLoaded(hall.add(-11,1,5),hall.add(11,13,8))) {
+            // Only retrofit the old blueprint. Never replace a rebuilt column or refill a mined gap.
+            if(world.getBlockState(hall.add(8,3,6)).isOf(Blocks.IRON_BARS)
+                || world.getBlockState(hall.add(-8,3,6)).isOf(Blocks.IRON_BARS)) {
+                CityBuilder.hallRig((x,y,z,block,old)->{
+                    BlockPos cell=hall.add(x,y,z);
+                    BlockState current=world.getBlockState(cell);
+                    if(current.isOf(old) || old==Blocks.AIR && current.isAir())
+                        world.setBlockState(cell,block.getDefaultState(),Block.NOTIFY_LISTENERS);
+                });
+                if((state&ALL_SEALS)==ALL_SEALS) {
+                    BlockPos motor=hall.add(0,1,8);
+                    if(world.getBlockState(motor).isOf(CityNode.GATE.block)) {
+                        world.setBlockState(motor,CityNode.GATE.block.getDefaultState(),Block.NOTIFY_LISTENERS);
+                        CityGate.raiseHall(world,hall);
+                    }
+                }
+            }
+            updated|=HALL_RIG;
+        }
         for(int i=0;i<GRILLES.size();i++) {
             long bit=FIRST_GRILLE<<i;
             if((state&bit)!=0) continue;
             District d=GRILLES.get(i);
             BlockPos at=plan.at(d);
-            BlockPos start=d==HALL?at.add(-11,1,6):at.add(12,1,-2);
-            BlockPos end=d==HALL?at.add(11,6,6):at.add(12,5,2);
+            BlockPos start=d==HALL?at.add(-6,1,6):at.add(12,1,-2);
+            BlockPos end=d==HALL?at.add(6,6,6):at.add(12,5,2);
             if(!world.isRegionLoaded(start.add(-1,0,-1),end.add(1,0,1))) continue;
             for(BlockPos pos:BlockPos.iterate(start,end)) {
                 var bars=world.getBlockState(pos);
@@ -453,7 +467,6 @@ final class CityEvents {
                     && Math.abs(plan.center.getZ()-mob.home.getZ())<=plan.radius)) m.discard();
         }
         if(d==POWER) for(int i=0;i<8;i++) light(w,at.add(i*2-7,0,3),power(state,CIRCUITS.get(i)));
-        if(active && d!=HALL && d!=STATION && d!=HOUSING && d!=MINE && d!=PLAZA) door(w,at);
         int dist=Math.max(Math.abs(player.getBlockX()-plan.center.getX()),Math.abs(player.getBlockZ()-plan.center.getZ()));
         if(plan.track-dist<40) {
             railPower(w,plan,power(state,STATION));

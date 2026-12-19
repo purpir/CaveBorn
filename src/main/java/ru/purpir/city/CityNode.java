@@ -20,12 +20,15 @@ enum CityNode {
         for (CityNode node : values()) {
             var id=Identifier.of("caveborn","city_"+node.name().toLowerCase(Locale.ROOT));
             var key=RegistryKey.of(RegistryKeys.BLOCK,id);
-            node.block=Registry.register(Registries.BLOCK,key,new ControlBlock(node,AbstractBlock.Settings.create()
-                .registryKey(key).strength(-1,3600000).dropsNothing().luminance(s->6).pistonBehavior(PistonBehavior.BLOCK)));
+            var settings=AbstractBlock.Settings.create().registryKey(key).strength(-1,3600000)
+                .dropsNothing().luminance(s->6).pistonBehavior(PistonBehavior.BLOCK);
+            node.block=Registry.register(Registries.BLOCK,key,
+                node==DOOR || node==GATE ? new CityGate(node,settings) : new ControlBlock(node,settings));
         }
+        CityGate.register();
     }
 
-    private static final class ControlBlock extends Block {
+    static class ControlBlock extends Block {
         final CityNode node;
 
         ControlBlock(CityNode node,Settings settings) {

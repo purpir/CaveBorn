@@ -537,8 +537,37 @@ final class CityBuilder {
         if (d.boss()!=null) put(0,1,8,d==HALL?CityNode.GATE.block:CityNode.SUMMON.block);
         if(d!=HALL && d!=STATION && d!=HOUSING) {
             // Both ends meet solid walls, even when the opening crosses a chunk boundary.
-            fill(12,1,-2,12,5,2,IRON_BARS.getDefaultState().with(Properties.NORTH,true).with(Properties.SOUTH,true));
-            put(11,1,1,CityNode.DOOR.block);
+            fill(12,1,-2,12,5,2,CityGate.Layout.EAST.bars);
+            put(11,1,1,CityNode.DOOR.block.getDefaultState().with(CityGate.STEP,0));
+        }
+    }
+
+    @FunctionalInterface
+    interface RigPlacement {
+        void place(int x, int y, int z, Block block, Block old);
+    }
+
+    // Keep the entire six-block pocket between the two guides free of roof beams.
+    static void hallRig(RigPlacement place) {
+        for (int side : new int[]{-1,1}) {
+            for (int x=7; x<=11; x++) for (int y=1; y<=6; y++) {
+                Block block = x<=9 ? POLISHED_BASALT : WALL;
+                place.place(side*x,y,6,y==6 ? COPPER : block,IRON_BARS);
+            }
+            place.place(3*side,10,6,AIR,DARK_OAK_LOG);
+            for (int z : new int[]{5,7}) for (int y=7; y<=12; y++)
+                place.place(side*6,y,z,y==7 || y==12 ? COPPER : TRIM,AIR);
+        }
+        for (int x=-6; x<=6; x++) {
+            boolean pulley=CityGate.chainColumn(x+6);
+            place.place(x,13,6,pulley ? CHISELED_COPPER : TRIM,AIR);
+            if (pulley) {
+                for (int y=7; y<=12; y++) place.place(x,y,6,IRON_CHAIN,AIR);
+                for (int z : new int[]{5,7}) {
+                    place.place(x,13,z,CHISELED_COPPER,AIR);
+                    place.place(x,12,z,OCHRE_FROGLIGHT,AIR);
+                }
+            }
         }
     }
 
@@ -572,7 +601,8 @@ final class CityBuilder {
                 fill(-12,1,-2,-12,5,2,WALL);
                 fill(12,1,-2,12,5,2,WALL);
                 fill(-2,1,-10,2,5,-10,WALL);
-                fill(-11,1,6,11,6,6,IRON_BARS.getDefaultState().with(Properties.WEST,true).with(Properties.EAST,true));
+                hallRig((x,y,z,block,old) -> put(x,y,z,block));
+                fill(-6,1,6,6,6,6,CityGate.Layout.HALL.bars);
                 for(int k=-1;k<=1;k++) {
                     put(k*2,1,9,CityNode.SOCKET.block);
                     put(k*2,0,9,WAXED_COPPER_BULB);

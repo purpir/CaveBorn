@@ -23,6 +23,8 @@ import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
+import ru.purpir.city.CityGate;
+import ru.purpir.client.render.CityGateRenderer;
 import ru.purpir.client.render.BladeDanceRenderer;
 import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
@@ -133,6 +135,7 @@ public class CavebornClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SOLAR_SOUL, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.AUTOMATIC_SPAWNER, AutomaticSpawnerBlockEntityRenderer::new);
+        BlockEntityRendererFactories.register(CityGate.motorType, CityGateRenderer::new);
         RootBindingChainRenderer.register();
         LaserTransmitterRenderer.register();
         if (MinecartTransportHandler.ENABLED) {

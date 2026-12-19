@@ -70,7 +70,7 @@ public class CityTest implements FabricClientGameTest {
         int broken=0;
         for(var district:new CityPlan.District[]{POWER,LAB,FOUNDRY,WAREHOUSE,BARRACKS,HALL}) {
             boolean hall=district==HALL;
-            int width=hall?11:2;
+            int width=hall?6:2;
             for(int i=-width;i<=width;i++) for(int y=1;y<=(hall?6:5);y++) {
                 var pos=plan.at(district).add(hall?i:12,y,hall?6:i);
                 var state=w.getBlockState(pos);
@@ -79,6 +79,11 @@ public class CityTest implements FabricClientGameTest {
             }
         }
         check(broken==0,"connected hall and five district grilles, broken "+broken);
+        for(int side:new int[]{-1,1}) for(int x=7;x<=9;x++) for(int y=1;y<=6;y++) {
+            var state=w.getBlockState(plan.at(HALL).add(side*x,y,6));
+            if(!state.isOf(y==6?Blocks.WAXED_EXPOSED_CUT_COPPER:Blocks.POLISHED_BASALT))
+                throw new AssertionError("gate inside pillar "+state);
+        }
         for(int x=19;x<=20;x++) for(int z=-20;z<=-15;z++) {
             BlockPos bed=plan.center.add(x,-2,z);
             if(!w.getBlockState(bed).isSolidBlock(w,bed) || !w.getBlockState(bed.up()).isOf(Blocks.WATER)) broken++;
@@ -115,6 +120,8 @@ public class CityTest implements FabricClientGameTest {
         check(w.spawnEntity(pillarOccupant),"occupy old window");
         w.setBlockState(plan.center.add(20,-2,-16),Blocks.AIR.getDefaultState(),flags);
         w.setBlockState(plan.at(HALL).add(0,2,6),Blocks.IRON_BARS.getDefaultState(),flags);
+        w.setBlockState(plan.at(HALL).add(8,3,6),Blocks.IRON_BARS.getDefaultState(),flags);
+        w.setBlockState(plan.at(HALL).add(-3,10,6),Blocks.DARK_OAK_LOG.getDefaultState(),flags);
         w.setBlockState(plan.at(LAB).add(12,2,0),Blocks.IRON_BARS.getDefaultState(),flags);
     }
 
@@ -592,6 +599,8 @@ public class CityTest implements FabricClientGameTest {
                 }
                 var at=plan.at(POWER);
                 go(at.add(0,1,-1));
+                use(CityNode.DOOR,at.add(11,1,1));
+                check(w.getBlockState(at.add(12,1,0)).isOf(Blocks.IRON_BARS),"unpowered gate stays shut");
                 hand(CityGear.FUSE,3);
                 use(CityNode.GENERATOR,at.add(0,1,-3));
                 bulb(at.add(7,7,6),true,"plant lights after repair");
@@ -619,6 +628,80 @@ public class CityTest implements FabricClientGameTest {
                 measureLight(true);
                 checkPlazaLights(true);
                 for(var d:CityPlan.District.values()) bulb(plan.at(d).add(5,4,10),true,"powered "+d);
+                p.changeGameMode(GameMode.CREATIVE);
+                go(plan.at(POWER).add(6,1,0));
+            });
+            BlockPos motor=plan.at(POWER).add(11,1,1), gate=motor.add(1,0,-1);
+            c.waitTicks(35);
+            c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(-90);mc.player.setPitch(-8);});
+            c.waitTicks(6);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("gate-shut"));
+            server.runOnServer(s->{
+                checkMineAndBars();
+                use(CityNode.DOOR,motor);
+            });
+            c.waitTicks(14);
+            server.runOnServer(s->{
+                int step=w.getBlockState(motor).get(CityGate.STEP);
+                check(step>0 && step<CityGate.TRAVEL,"gate in motion "+step);
+                var edge=gate.up(step/CityGate.SPEED);
+                var shape=w.getBlockState(edge).getCollisionShape(w,edge);
+                check(shape.getMin(Direction.Axis.Y)==(step%CityGate.SPEED)/(double)CityGate.SPEED,
+                    "collision follows lower edge");
+            });
+            System.out.println("LAB IMAGE "+c.takeScreenshot("gate-rising"));
+            c.waitTicks(38);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("gate-open"));
+            server.runOnServer(s->go(plan.at(POWER).add(10,1,-2)));
+            c.waitTicks(6);
+            c.runOnClient(mc->{mc.player.setYaw(-45);mc.player.setPitch(-28);});
+            server.runOnServer(s->{
+                for(var cell:BlockPos.iterate(gate.north(2),gate.south(2).up(4)))
+                    if(!w.isAir(cell)) throw new AssertionError("gate not clear at "+cell);
+                w.setBlockState(gate,Blocks.DARK_OAK_PLANKS.getDefaultState());
+                use(CityNode.DOOR,motor);
+                check(w.getBlockState(gate).isOf(Blocks.DARK_OAK_PLANKS),"preserve player block in opening");
+                w.removeBlock(gate,false);
+                use(CityNode.DOOR,motor);
+            });
+            c.waitTicks(15);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("gate-lowering"));
+            server.runOnServer(s->go(gate));
+            c.waitTicks(55);
+            server.runOnServer(s->{
+                check(w.isAir(gate.up(4)) && w.getBlockState(motor).get(CityGate.STEP)==CityGate.TRAVEL,
+                    "gate reverses above player");
+                go(plan.at(POWER).add(6,1,0));
+                use(CityNode.DOOR,motor);
+            });
+            c.waitTicks(70);
+            c.runOnClient(mc->mc.options.hudHidden=false);
+            server.runOnServer(s->{
+                checkMineAndBars();
+                // Isolate one bottom piece. Leave its neighbour attached only through the side.
+                w.removeBlock(gate.up(),false);
+                w.removeBlock(gate.north(),false);
+                w.removeBlock(gate.south(),false);
+                w.removeBlock(gate.north(2).up(),false);
+                w.removeBlock(gate.north(2),false);
+                w.removeBlock(gate.south(2).up(2),false);
+                var connected=CityGate.attached(w,motor,CityGate.Layout.EAST);
+                check((connected[2]&1)==0 && (connected[4]&1)!=0,"only top-connected bars move");
+                use(CityNode.DOOR,motor);
+            });
+            c.waitTicks(50);
+            server.runOnServer(s->{
+                check(w.getBlockState(gate).isOf(Blocks.IRON_BARS) && w.isAir(gate.south(2))
+                    && w.isAir(gate.up(4)),"loose piece stays and connected piece rises");
+                use(CityNode.DOOR,motor);
+            });
+            c.waitTicks(50);
+            server.runOnServer(s->{
+                check(w.getBlockState(gate).isOf(Blocks.IRON_BARS) && w.getBlockState(gate.south(2)).isOf(Blocks.IRON_BARS)
+                    && w.isAir(gate.up()) && w.isAir(gate.south(2).up(2)) && w.isAir(gate.north()),
+                    "closing respects holes and loose bars");
+                use(CityNode.DOOR,motor);
+                p.changeGameMode(GameMode.SPECTATOR);
                 go(plan.at(HOUSING).add(-11,7,-19));
             });
             ruinPhoto(c,-15,21,"ruin");
@@ -650,30 +733,67 @@ public class CityTest implements FabricClientGameTest {
                 p.stopRiding();
                 use(CityNode.SWITCH,plan.center.add(7,1,plan.track-2));
                 check(w.getBlockState(plan.center.add(-9,1,plan.track)).get(net.minecraft.block.RailBlock.SHAPE)==net.minecraft.block.enums.RailShape.NORTH_WEST,"junction");
-                var hall=plan.at(HALL);
-                for(var d:new CityPlan.District[]{WAREHOUSE,LAB,MINE,HALL}) {
+                for(var d:new CityPlan.District[]{WAREHOUSE,LAB,MINE}) {
                     var site=plan.at(d);
                     go(site.add(2,1,4));
-                    if(d==HALL) {
-                        Item[] seals={CityGear.WARDEN_SEAL,CityGear.ENGINEER_SEAL,CityGear.BORER_SEAL};
-                        for(int i=0;i<3;i++) {
-                            hand(seals[i],1);
-                            use(CityNode.SOCKET,hall.add(i*2-2,1,9));
-                        }
-                        check(w.isAir(hall.add(0,2,6)),"gate clear");
-                    }
                     CityMob extra=d==WAREHOUSE?spawnFromEgg(d.boss(),site):null;
-                    use(d==HALL?CityNode.GATE:CityNode.SUMMON,site.add(0,1,8));
+                    use(CityNode.SUMMON,site.add(0,1,8));
                     if(extra!=null) extra.discard();
                     var mobs=w.getEntitiesByClass(CityMob.class,new Box(site).expand(20),m->m.kind==d.boss());
                     check(mobs.size()==1,"boss "+d);
                     exerciseBoss(mobs.getFirst(),d,site);
                     mobs.getFirst().kill(w);
-                    if(d!=HALL) {
-                        var seal=d==LAB?CityGear.ENGINEER_SEAL:d==MINE?CityGear.BORER_SEAL:CityGear.WARDEN_SEAL;
-                        check(!w.getEntitiesByClass(ItemEntity.class,new Box(site).expand(9),e->e.getStack().isOf(seal)).isEmpty(),"seal drop "+d);
-                    }
+                    var seal=d==LAB?CityGear.ENGINEER_SEAL:d==MINE?CityGear.BORER_SEAL:CityGear.WARDEN_SEAL;
+                    check(!w.getEntitiesByClass(ItemEntity.class,new Box(site).expand(9),e->e.getStack().isOf(seal)).isEmpty(),"seal drop "+d);
                 }
+                go(plan.at(HALL).add(0,1,-3));
+            });
+            var hall=plan.at(HALL);
+            var console=hall.add(0,1,8);
+            c.waitTicks(24);
+            c.runOnClient(mc->{mc.options.hudHidden=true;mc.player.setYaw(0);mc.player.setPitch(-21);});
+            server.runOnServer(s->{
+                Item[] seals={CityGear.WARDEN_SEAL,CityGear.ENGINEER_SEAL,CityGear.BORER_SEAL};
+                for(int i=0;i<3;i++) {
+                    hand(seals[i],1);
+                    use(CityNode.SOCKET,hall.add(i*2-2,1,9));
+                    if(i<2) check(w.getBlockState(hall.add(0,1,6)).isOf(Blocks.IRON_BARS),"hall locked after seal "+(i+1));
+                }
+                check(CityGate.moving(w.getBlockState(console)),"third seal starts lift");
+            });
+            c.waitTicks(17);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("hall-rising"));
+            server.runOnServer(s->{
+                int step=w.getBlockState(console).get(CityGate.STEP);
+                check(step>0 && step<CityGate.Layout.HALL.travel,"hall in motion "+step);
+                check(!w.getBlockState(hall.add(-6,5,6)).isOf(Blocks.IRON_BARS)
+                    && !w.getBlockState(hall.add(6,5,6)).isOf(Blocks.IRON_BARS),"hall moves from pillar to pillar");
+                var edge=hall.add(0,1+step/CityGate.SPEED,6);
+                var shape=w.getBlockState(edge).getCollisionShape(w,edge);
+                check(shape.getMin(Direction.Axis.Z)==7/16. && shape.getMax(Direction.Axis.X)==1
+                    && shape.getMin(Direction.Axis.Y)==(step%CityGate.SPEED)/(double)CityGate.SPEED,"hall collision");
+                use(CityNode.GATE,console);
+                check(w.getBlockState(console).get(CityGate.STEP)==step,"king summon preserves lift progress");
+                var kings=w.getEntitiesByClass(CityMob.class,new Box(hall).expand(20),m->m.kind==HALL.boss());
+                check(kings.size()==1,"boss HALL");
+                // Keep the summoned king out of the camera while the grille reaches the ceiling.
+                kings.getFirst().refreshPositionAndAngles(hall.getX()+5.5,hall.getY()+1,hall.getZ()-4.5,0,0);
+            });
+            c.waitTicks(40);
+            System.out.println("LAB IMAGE "+c.takeScreenshot("hall-raised"));
+            c.runOnClient(mc->mc.options.hudHidden=false);
+            server.runOnServer(s->{
+                int raised=0;
+                for(var cell:BlockPos.iterate(hall.add(-6,1,6),hall.add(6,6,6))) {
+                    if(!w.isAir(cell) || !w.getBlockState(cell.up(6)).isOf(Blocks.IRON_BARS))
+                        throw new AssertionError("hall transfer failed at "+cell+" "+w.getBlockState(cell));
+                    raised++;
+                }
+                check(raised==78,"all 78 bars parked above the hall passage");
+                var king=w.getEntitiesByClass(CityMob.class,new Box(hall).expand(20),m->m.kind==HALL.boss()).getFirst();
+                go(hall.add(2,1,4));
+                exerciseBoss(king,HALL,hall);
+                king.kill(w);
                 hand(Items.AIR,0);
                 use(CityNode.TREASURE,hall.add(0,2,-7));
                 check(p.getInventory().contains(new ItemStack(CityGear.CROWN)),"treasure");
@@ -740,6 +860,13 @@ public class CityTest implements FabricClientGameTest {
                 w=p.getEntityWorld();
                 w.getChunk(plan.center);
                 check(CityPlan.find(w,plan.center)!=null,"structure after reload");
+                var motor=plan.at(POWER).add(11,1,1);
+                w.getChunk(motor);
+                check(w.getBlockState(motor).get(CityGate.STEP)==CityGate.TRAVEL
+                    && w.getBlockEntity(motor) instanceof CityGate.Motor saved
+                    && saved.column(2)==0b11100 && saved.column(4)==0b11011,"damaged gate pattern survives reload");
+                check(w.getBlockState(plan.at(HALL).add(6,12,6)).isOf(Blocks.IRON_BARS)
+                    && w.isAir(plan.at(HALL).add(-6,1,6)),"hall stays raised after reload");
                 p.changeGameMode(GameMode.SURVIVAL);
                 hand(CityGear.ANCIENT_CRYSTAL,1);
                 use(CityNode.RESTORE,plan.center.add(-6,1,0));
