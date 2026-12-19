@@ -63,6 +63,8 @@ public class CavebornClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BestiaryScreen.register();
+        ru.purpir.client.screen.ChalkScreen.register();
+        ru.purpir.client.render.ChalkRenderer.register();
         ru.purpir.client.city.CityRenderer.register();
         // Регистрируем свой TintSource для блоков
         TintSourceTypes.ID_MAPPER.put(

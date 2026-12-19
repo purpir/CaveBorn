@@ -118,6 +118,9 @@ final class BestiaryRecipes {
         }
         var result = display.result().getFirst(parameters);
         if (result.isEmpty()) return;
+        if (display instanceof ShapedCraftingRecipeDisplay && result.isOf(ModItems.MINERS_CHALK)) {
+            note = Text.translatable("bestiary.caveborn.chalk_pair");
+        }
         var station = display.craftingStation().getFirst(parameters);
         var inputs = slots.stream().map(slot -> slot.getStacks(parameters)).toList();
         // Show the two-row pot pattern with its iron base along the bottom of the grid.

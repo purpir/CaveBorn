@@ -54,6 +54,7 @@ public class Caveborn implements ModInitializer {
         AutoSpawnerSavedData.register();
         ModEntities.register();
         ModItems.registerModItems();
+        ru.purpir.item.MinersChalkItem.register();
         ru.purpir.world.ElementLoot.register();
         ru.purpir.city.MinersCity.register();
         ModScreenHandlers.register();

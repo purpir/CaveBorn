@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dust": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "caveborn:limestone_dust" }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "caveborn:miners_chalk" }
+    }
+  },
+  "requirements": [["has_dust", "has_the_recipe"]],
+  "rewards": { "recipes": ["caveborn:miners_chalk"] }
+}

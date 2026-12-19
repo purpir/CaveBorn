@@ -185,7 +185,7 @@ final class BestiaryCatalog {
             ModItems.NETHERITE_TITANIUM_PICKAXE, ModItems.NETHERITE_TITANIUM_AXE,
             ModItems.NETHERITE_TITANIUM_SHOVEL, ModItems.NETHERITE_TITANIUM_HOE,
             ModItems.BRONZE_SWORD, ModItems.VACUUMITE_SWORD, ModItems.ELEMENTAL_SWORD, ModItems.NETHERITE_TITANIUM_SWORD,
-            CityGear.DRILL, ModItems.BESTIARY);
+            CityGear.DRILL, ModItems.MINERS_CHALK, ModItems.BESTIARY);
         shelf("items", "materials", ModItems.ZINC_INGOT, ModItems.COBALT_INGOT, ModItems.TITANIUM_INGOT,
             ModItems.TITANIUM_NUGGET, ModItems.TITANIUM_STICK,
             ModItems.FIRE_ELEMENT, ModItems.WATER_ELEMENT, ModItems.ICE_ELEMENT, ModItems.GRASS_ELEMENT, ModItems.MOON_ELEMENT,
