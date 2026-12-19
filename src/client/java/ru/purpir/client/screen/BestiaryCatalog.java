@@ -151,7 +151,7 @@ final class BestiaryCatalog {
             chapters.get("creatures").add(new Entry(kind.id, kind.type.getName().getString(),
                 new ItemStack(icon), tr("mob." + kind.id)));
         }
-        topic("creatures", "firefly", Items.GLOW_BERRIES);
+        topic("creatures", "firefly", ModItems.FIREFLY_JAR);
         topic("creatures", "soul", ModItems.BRONZE_AXE);
         topic("creatures", "rift", ModBlocks.CHAOS_CORE);
 
@@ -185,7 +185,7 @@ final class BestiaryCatalog {
             ModItems.NETHERITE_TITANIUM_PICKAXE, ModItems.NETHERITE_TITANIUM_AXE,
             ModItems.NETHERITE_TITANIUM_SHOVEL, ModItems.NETHERITE_TITANIUM_HOE,
             ModItems.BRONZE_SWORD, ModItems.VACUUMITE_SWORD, ModItems.ELEMENTAL_SWORD, ModItems.NETHERITE_TITANIUM_SWORD,
-            CityGear.DRILL, ModItems.MINERS_CHALK, ModItems.BESTIARY);
+            CityGear.DRILL, ModItems.MINERS_CHALK, ModItems.BESTIARY, ModItems.JAR, ModItems.FIREFLY_JAR);
         shelf("items", "materials", ModItems.ZINC_INGOT, ModItems.COBALT_INGOT, ModItems.TITANIUM_INGOT,
             ModItems.TITANIUM_NUGGET, ModItems.TITANIUM_STICK,
             ModItems.FIRE_ELEMENT, ModItems.WATER_ELEMENT, ModItems.ICE_ELEMENT, ModItems.GRASS_ELEMENT, ModItems.MOON_ELEMENT,

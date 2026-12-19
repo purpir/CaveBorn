@@ -42,6 +42,9 @@ final class BestiaryRecipes {
         addStripping(MapleBlocks.LOG.asItem(), MapleBlocks.STRIPPED_LOG.asItem());
         addStripping(MapleBlocks.WOOD.asItem(), MapleBlocks.STRIPPED_WOOD.asItem());
         addMapleRecipes();
+        add(new Page(ItemStack.EMPTY, Text.translatable("bestiary.caveborn.catching_fireflies"), 1,
+            List.of(List.of(new ItemStack(ModItems.JAR))), new ItemStack(ModItems.FIREFLY_JAR),
+            Text.translatable("bestiary.caveborn.catching_fireflies_hint")), true);
         for (var recipe : CrushingRecipe.ALL) {
             var station = new ItemStack(ModBlocks.CRUSHER);
             add(new Page(station, station.getName(), 1, List.of(List.of(new ItemStack(recipe.input()))),

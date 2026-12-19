@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "S S",
+    "SSS"
+  ],
+  "key": {
+    "D": "#caveborn:jar_lids",
+    "S": "minecraft:glass"
+  },
+  "result": {
+    "id": "caveborn:jar",
+    "count": 1
+  }
+}

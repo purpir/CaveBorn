@@ -1,5 +1,6 @@
 package ru.purpir.entity;
 
+import net.minecraft.entity.Bucketable;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.SpawnReason;
@@ -7,7 +8,12 @@ import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.AmbientEntity;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -15,6 +21,7 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 import net.minecraft.world.ServerWorldAccess;
+import ru.purpir.item.ModItems;
 
 public class CaveFireflyEntity extends AmbientEntity {
     private double targetX;
@@ -123,6 +130,22 @@ public class CaveFireflyEntity extends AmbientEntity {
         if (age % 8 == 0) {
             world.addParticleClient(ParticleTypes.GLOW, getX(), getY() + 0.1, getZ(), 0.0, 0.0, 0.0);
         }
+    }
+
+    @Override
+    protected ActionResult interactMob(PlayerEntity player, Hand hand) {
+        if (!player.getStackInHand(hand).isOf(ModItems.JAR)) return super.interactMob(player, hand);
+        if (!isAlive() || player.isSpectator() || !player.canSee(this)
+                || !player.canInteractWithEntity(this, 0.5)) return ActionResult.FAIL;
+
+        if (!getEntityWorld().isClient()) {
+            ItemStack filled = new ItemStack(ModItems.FIREFLY_JAR);
+            Bucketable.copyDataToStack(this, filled);
+            player.setStackInHand(hand, filled);
+            playSound(SoundEvents.ITEM_BOTTLE_FILL, 0.7f, 1.4f);
+            discard();
+        }
+        return ActionResult.SUCCESS;
     }
 
     @Override

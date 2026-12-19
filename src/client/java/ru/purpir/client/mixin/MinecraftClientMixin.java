@@ -1,5 +1,7 @@
 package ru.purpir.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.Hand;
@@ -9,6 +11,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import ru.purpir.client.SolarZincKnifeClientCombo;
+import ru.purpir.client.render.FireflyParticles;
+import ru.purpir.item.ModItems;
 
 @Mixin(MinecraftClient.class)
 public class MinecraftClientMixin {
@@ -17,6 +21,23 @@ public class MinecraftClientMixin {
 
     @Shadow
     public HitResult crosshairTarget;
+
+    // Let vanilla send the normal entity interaction, without enlarging the target for attacks.
+    @WrapMethod(method = "doItemUse")
+    private void caveborn$aimJarAtGlow(Operation<Void> original) {
+        if (player == null || crosshairTarget == null || !player.isHolding(ModItems.JAR)) {
+            original.call();
+            return;
+        }
+        HitResult saved = crosshairTarget;
+        float tick = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
+        crosshairTarget = FireflyParticles.targetGlow(player, saved, tick);
+        try {
+            original.call();
+        } finally {
+            crosshairTarget = saved;
+        }
+    }
 
     @Redirect(
         method = "doAttack",

@@ -29,6 +29,7 @@ import ru.purpir.client.render.BladeDanceRenderer;
 import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
+import ru.purpir.client.render.FireflyParticles;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
 import ru.purpir.client.render.MinecartSpeedHud;
 import ru.purpir.client.render.MinecartChainRenderer;
@@ -134,6 +135,7 @@ public class CavebornClient implements ClientModInitializer {
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_SCREEN_HANDLER, AutoSpawnerScreen::new);
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_STORAGE_SCREEN_HANDLER, AutoSpawnerStorageScreen::new);
         EntityRendererRegistry.register(ModEntities.CAVE_FIREFLY, EmptyEntityRenderer::new);
+        FireflyParticles.register();
         EntityRendererRegistry.register(ModEntities.SOLAR_SOUL, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.AUTOMATIC_SPAWNER, AutomaticSpawnerBlockEntityRenderer::new);
