@@ -1,4 +1,13 @@
 {
-  "type": "caveborn:miners_chalk",
-  "category": "equipment"
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "caveborn:limestone_dust",
+    "C": "minecraft:clay_ball"
+  },
+  "pattern": ["D", "C", "D"],
+  "result": {
+    "id": "caveborn:miners_chalk",
+    "count": 1
+  }
 }

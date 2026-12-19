@@ -7,6 +7,22 @@
       }
     ]
   },
+  "chalk_draw": {
+    "subtitle": "subtitles.caveborn.chalk_draw",
+    "sounds": [
+      "caveborn:chalk_draw_1",
+      "caveborn:chalk_draw_2",
+      "caveborn:chalk_draw_3"
+    ]
+  },
+  "chalk_erase": {
+    "subtitle": "subtitles.caveborn.chalk_erase",
+    "sounds": [
+      "caveborn:chalk_erase_1",
+      "caveborn:chalk_erase_2",
+      "caveborn:chalk_erase_3"
+    ]
+  },
   "generator_alarm": {
     "sounds": [
       {

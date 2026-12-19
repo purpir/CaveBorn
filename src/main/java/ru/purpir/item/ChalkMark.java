@@ -10,8 +10,10 @@ import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
@@ -26,6 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record ChalkMark(BlockPos pos, Direction face, Direction up, int symbol, int color, boolean glow) {
+    private static final SoundEvent DRAW = registerSound("chalk_draw");
+    private static final SoundEvent ERASE = registerSound("chalk_erase");
+
     private static final Codec<List<ChalkMark>> CODEC = RecordCodecBuilder.<ChalkMark>create(instance -> instance.group(
         BlockPos.CODEC.fieldOf("pos").forGetter(ChalkMark::pos),
         Direction.CODEC.fieldOf("face").forGetter(ChalkMark::face),
@@ -46,6 +51,11 @@ public record ChalkMark(BlockPos pos, Direction face, Direction up, int symbol, 
     private static void save(WorldChunk chunk, List<ChalkMark> marks) {
         if (marks.isEmpty()) chunk.removeAttached(MARKS);
         else chunk.setAttached(MARKS, List.copyOf(marks));
+    }
+
+    private static SoundEvent registerSound(String name) {
+        var id = Identifier.of(Caveborn.MOD_ID, name);
+        return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
     }
 
     static void register() {
@@ -90,8 +100,7 @@ public record ChalkMark(BlockPos pos, Direction face, Direction up, int symbol, 
             if (!player.isCreative()) stack.damage(1, player, hand);
         }
         save(chunk, changed);
-        world.playSound(null, pos, erase ? SoundEvents.BLOCK_WET_SPONGE_HIT : SoundEvents.ITEM_DYE_USE,
-            SoundCategory.BLOCKS, 0.8F, 1.15F);
+        world.playSound(null, pos, erase ? ERASE : DRAW, SoundCategory.BLOCKS, 0.8F, 1.0F);
         return ActionResult.SUCCESS;
     }
 
