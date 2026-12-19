@@ -16,6 +16,15 @@ import net.minecraft.world.Heightmap;
 import ru.purpir.Caveborn;
 
 public class ModEntities {
+    public static final EntityType<FrostwalkerEntity> FROSTWALKER = register("frostwalker",
+        EntityType.Builder.create(FrostwalkerEntity::new, SpawnGroup.MONSTER)
+            .dimensions(0.6f, 1.95f)
+            .eyeHeight(1.74f)
+            .passengerAttachments(2.0125f)
+            .vehicleAttachment(-0.7f)
+            .maxTrackingRange(8)
+            .notAllowedInPeaceful());
+
     public static final EntityType<CaveFireflyEntity> CAVE_FIREFLY = register("cave_firefly",
         EntityType.Builder.create(CaveFireflyEntity::new, SpawnGroup.AMBIENT)
             .dimensions(0.25f, 0.25f)
@@ -41,6 +50,13 @@ public class ModEntities {
     }
 
     public static void register() {
+        FabricDefaultAttributeRegistry.register(FROSTWALKER, FrostwalkerEntity.createZombieAttributes());
+        SpawnRestriction.register(FROSTWALKER, SpawnLocationTypes.ON_GROUND,
+            Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, FrostwalkerEntity::canSpawnHere);
+        BiomeModifications.addSpawn(
+            BiomeSelectors.tag(FrostwalkerEntity.SPAWN_BIOMES),
+            SpawnGroup.MONSTER, FROSTWALKER, 25, 1, 2);
+
         FabricDefaultAttributeRegistry.register(CAVE_FIREFLY, CaveFireflyEntity.createAttributes());
         SpawnRestriction.register(
             CAVE_FIREFLY,

@@ -1,6 +1,7 @@
 package ru.purpir.item;
 
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.component.type.ConsumableComponents;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.sound.SoundEvents;
@@ -8,8 +9,10 @@ import net.minecraft.item.BowItem;
 import net.minecraft.item.HoeItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemGroups;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.item.SpawnEggItem;
 import net.minecraft.item.equipment.EquipmentType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -24,6 +27,7 @@ import ru.purpir.block.MapleBlocks;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionContentRegistry;
 import ru.purpir.enchantment.SolarInfusionSystem;
+import ru.purpir.entity.ModEntities;
 
 import java.util.function.Function;
 
@@ -36,6 +40,8 @@ public class ModItems {
     public static final Item BESTIARY = registerItem("bestiary", Item::new, new Item.Settings().maxCount(1));
     public static final Item JAR = registerItem("jar", Item::new, new Item.Settings().maxCount(1));
     public static final Item FIREFLY_JAR = registerItem("firefly_jar", FireflyJarItem::new, new Item.Settings().maxCount(1));
+    public static final Item FROSTWALKER_SPAWN_EGG = registerItem("frostwalker_spawn_egg",
+        SpawnEggItem::new, new Item.Settings().spawnEgg(ModEntities.FROSTWALKER));
     public static final Item RUSTED_MINER_KEY = registerItem("rusted_miner_key", Item::new, new Item.Settings());
     public static final Item HOGWEED_JUICE = registerItem("hogweed_juice", HogweedJuiceItem::new, new Item.Settings().maxCount(16));
     public static final Item MAPLE_SAP = registerItem("maple_sap", Item::new, new Item.Settings().maxCount(16));
@@ -152,6 +158,7 @@ public class ModItems {
 
     public static void registerModItems() {
         Caveborn.LOGGER.info("Registering Mod Items for " + Caveborn.MOD_ID);
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(FROSTWALKER_SPAWN_EGG));
         
         Registry.register(Registries.ITEM_GROUP, CAVEBORN_GROUP,
             FabricItemGroup.builder()
@@ -166,6 +173,7 @@ public class ModItems {
                     entries.add(BESTIARY);
                     entries.add(JAR);
                     entries.add(FIREFLY_JAR);
+                    entries.add(FROSTWALKER_SPAWN_EGG);
                     entries.add(RUSTED_MINER_KEY);
                     entries.add(HOGWEED_JUICE);
                     entries.add(MAPLE_SAP);

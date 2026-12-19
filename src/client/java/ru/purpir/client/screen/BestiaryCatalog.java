@@ -152,6 +152,7 @@ final class BestiaryCatalog {
                 new ItemStack(icon), tr("mob." + kind.id)));
         }
         topic("creatures", "firefly", ModItems.FIREFLY_JAR);
+        topic("creatures", "frostwalker", Items.PACKED_ICE);
         topic("creatures", "soul", ModItems.BRONZE_AXE);
         topic("creatures", "rift", ModBlocks.CHAOS_CORE);
 
