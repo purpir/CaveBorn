@@ -12,6 +12,7 @@
     "LivingReactionRendererMixin",
     "BloodMoonSkyMixin",
     "DrawContextMixin",
+    "StatusEffectsDisplayMixin",
     "WorldRendererMixin",
     "TimeStopParticleMixin",
     "TimeStopParticleRendererMixin",
