@@ -68,18 +68,26 @@ public final class SolarBronzeAxeHandler {
     private static void tryDoubleJump(ServerPlayerEntity player) {
         ServerWorld world = (ServerWorld) player.getEntityWorld();
         ItemStack axe = getHeldInfusedBronzeAxe(player);
-        if (axe.isEmpty() || player.isOnGround() || USED_AIR_JUMP.contains(player.getUuid()) ||
+        boolean leather = ru.purpir.solar.ArmorSet.LEATHER.full(player);
+        if ((!leather && axe.isEmpty()) || player.hasVehicle() || player.isInFluid() || player.getAbilities().flying ||
+            player.isOnGround() || USED_AIR_JUMP.contains(player.getUuid()) ||
             AIR_TICKS.getOrDefault(player.getUuid(), 0) < DOUBLE_JUMP_MIN_AIR_TICKS) {
             return;
         }
 
-        if (!SolarPointBank.trySpendPoints(player, DOUBLE_JUMP_COST)) {
+        if (!leather && !SolarPointBank.trySpendPoints(player, DOUBLE_JUMP_COST)) {
             return;
         }
 
         USED_AIR_JUMP.add(player.getUuid());
-        LANDING_SLAM_READY.add(player.getUuid());
-        FALL_DAMAGE_PROTECTED.add(player.getUuid());
+        if (leather) {
+            player.setAttached(SolarArmor.AIR_JUMP, true);
+            ru.purpir.solar.ArmorFeedback.Trigger.JUMP.send(player);
+        }
+        if (!axe.isEmpty()) {
+            LANDING_SLAM_READY.add(player.getUuid());
+            FALL_DAMAGE_PROTECTED.add(player.getUuid());
+        }
         Vec3d velocity = player.getVelocity();
         player.setVelocity(velocity.x, DOUBLE_JUMP_UP_VELOCITY, velocity.z);
         player.velocityDirty = true;

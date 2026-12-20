@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.event.BladeEffects;
+import ru.purpir.event.SolarArmor;
 import ru.purpir.event.BloodMoon;
 import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.event.SolarTotemHandler;
@@ -47,7 +48,8 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
 
     @ModifyReturnValue(method = "modifyAppliedDamage", at = @At("RETURN"))
     private float caveborn$reactionHit(float damage, DamageSource source, float base) {
-        return ElementalReaction.onHit((LivingEntity) (Object) this, source, damage);
+        LivingEntity self = (LivingEntity) (Object) this;
+        return SolarArmor.damage(self, source, ElementalReaction.onHit(self, source, damage));
     }
 
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
@@ -63,7 +65,8 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
 
     @Inject(method = "setAbsorptionAmount", at = @At("HEAD"))
     private void caveborn$bloomHearts(float next, CallbackInfo ci) {
-        Moonlight.absorptionChanging((LivingEntity) (Object) this, next);
+        LivingEntity self = (LivingEntity) (Object) this;
+        Moonlight.absorptionChanging(self, self instanceof ServerPlayerEntity p ? SolarArmor.absorptionChanging(p, next) : next);
     }
 
     @Unique
@@ -92,6 +95,13 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
             || BladeEffects.rooted(entity) || BladeEffects.stunned(entity)) ci.cancel();
     }
 
+    // The alloy already saturates vanilla's 30-point attribute. Apply only the set bonus after that cap.
+    @ModifyReturnValue(method = "getArmor", at = @At("RETURN"))
+    private int caveborn$alloyDefense(int armor) {
+        return (Object) this instanceof PlayerEntity player && ru.purpir.solar.ArmorSet.NETHERITE_TITANIUM.full(player)
+            ? armor + 4 : armor;
+    }
+
     @ModifyArg(method = "applyArmorToDamage", index = 3, at = @At(value = "INVOKE",
         target = "Lnet/minecraft/entity/DamageUtil;getDamageLeft(Lnet/minecraft/entity/LivingEntity;FLnet/minecraft/entity/damage/DamageSource;FF)F"))
     private float caveborn$ironBlade(LivingEntity target, float damage, DamageSource source, float armor, float toughness) {
@@ -112,8 +122,21 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
         }
     }
 
-    @Inject(method = "tryUseDeathProtector", at = @At("HEAD"))
+    @Inject(method = "damage", at = @At(value = "FIELD",
+        target = "Lnet/minecraft/entity/LivingEntity;timeUntilRegen:I", ordinal = 0), cancellable = true)
+    private void caveborn$armorBlock(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this instanceof ServerPlayerEntity player && amount > 0
+            && (player.timeUntilRegen <= 10 || amount > lastDamageTaken || source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_COOLDOWN))
+            && SolarArmor.block(world, player, source)) cir.setReturnValue(false);
+    }
+
+    @Inject(method = "tryUseDeathProtector", at = @At("HEAD"), cancellable = true)
     private void caveborn$rememberSolarTotem(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this instanceof ServerPlayerEntity player && SolarArmor.revive(player, source)) {
+            this.caveborn$hadSolarTotem = false;
+            cir.setReturnValue(true);
+            return;
+        }
         this.caveborn$hadSolarTotem = SolarTotemHandler.hasSolarTotem((LivingEntity) (Object) this);
     }
 
@@ -128,6 +151,8 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     @Inject(method = "onDeath", at = @At("HEAD"))
     private void caveborn$trackEventAltarKill(DamageSource source, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         if (source.getAttacker() instanceof ServerPlayerEntity player) {
+            if ((Object) this instanceof ru.purpir.entity.SolarPhantom) return;
+            SolarArmor.kill(player, (LivingEntity) (Object) this);
             EventAltarHandler.onMobKilled(player, (LivingEntity) (Object) this);
             ru.purpir.event.SolarBronzeAxeHandler.onEntityKilled(player, (LivingEntity) (Object) this);
         }

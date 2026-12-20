@@ -11,7 +11,7 @@ public final class SolarInfusionContentRegistry {
     }
 
     public static boolean hasContent(ItemStack stack) {
-        return SolarInfusionApi.isRegisteredInfusable(stack) ||
+        return ru.purpir.solar.ArmorSet.of(stack) != null || SolarInfusionApi.isRegisteredInfusable(stack) ||
             stack.isOf(Items.WOODEN_SWORD) ||
             stack.isOf(Items.STONE_SWORD) ||
             stack.isOf(Items.GOLDEN_SWORD) ||

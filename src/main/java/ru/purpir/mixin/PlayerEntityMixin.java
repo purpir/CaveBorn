@@ -28,6 +28,14 @@ public class PlayerEntityMixin {
         if (ElementalReaction.frozen((PlayerEntity) (Object) this)) ci.cancel();
     }
 
+    @Inject(method = "applyDamage", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/entity/player/PlayerEntity;setAbsorptionAmount(F)V", shift = At.Shift.AFTER))
+    private void caveborn$armorCounter(net.minecraft.server.world.ServerWorld world,
+            net.minecraft.entity.damage.DamageSource source, float amount, CallbackInfo ci, @Local(index = 4) float applied) {
+        if ((Object) this instanceof ServerPlayerEntity player)
+            ru.purpir.event.SolarArmor.afterDamage(world, player, source, applied);
+    }
+
     // This point runs once after a successful primary hit, excluding sweep damage and missed attacks.
     @Inject(method = "attack", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/entity/player/PlayerEntity;onAttacking(Lnet/minecraft/entity/Entity;)V"))
@@ -37,6 +45,7 @@ public class PlayerEntityMixin {
             // Same strong-attack cutoff as vanilla, including the first tick eligible for a crit.
             if (charge > .9F && weapon.isOf(ru.purpir.item.ModItems.ELEMENTAL_SWORD))
                 ru.purpir.event.ElementalSword.hit(player, target);
+            ru.purpir.event.SolarArmor.hit(player, target);
             EventHorizon.shareHit(player, target, damage);
             var blade = BladeDance.infused(weapon);
             if (blade != null) BladeDanceHandler.hit(player, target, blade, damage, charge, critical);

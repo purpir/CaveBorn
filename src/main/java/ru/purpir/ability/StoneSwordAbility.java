@@ -31,8 +31,9 @@ public class StoneSwordAbility implements SwordAbility {
 
         long currentTime = world.getTime();
         CooldownComponent cooldown = stack.getOrDefault(ModComponents.ABILITY_COOLDOWN, CooldownComponent.DEFAULT);
-        if (cooldown.isOnCooldown(currentTime, COOLDOWN_TICKS)) {
-            long remainingSeconds = cooldown.getRemainingCooldown(currentTime, COOLDOWN_TICKS) / 20;
+        long remainingTicks = cooldown.remaining(player, COOLDOWN_TICKS);
+        if (remainingTicks > 0) {
+            long remainingSeconds = remainingTicks / 20;
             player.sendMessage(Text.translatable("ability.caveborn.cooldown", remainingSeconds).formatted(Formatting.RED), true);
             return false;
         }

@@ -44,7 +44,7 @@ public class SolarShieldHandler {
             ItemStack shield = getActiveSolarShield(player);
 
             if (!shield.isEmpty()) {
-                if (isOnCooldown(shield, currentTime)) {
+                if (isOnCooldown(player, shield)) {
                     CHARGING_PLAYERS.remove(uuid);
                     continue;
                 }
@@ -60,7 +60,7 @@ public class SolarShieldHandler {
             }
 
             ShieldCharge charge = CHARGING_PLAYERS.remove(uuid);
-            if (charge != null && charge.ticks >= MIN_CHARGE_TICKS && !isOnCooldown(charge.stack, currentTime)) {
+            if (charge != null && charge.ticks >= MIN_CHARGE_TICKS && !isOnCooldown(player, charge.stack)) {
                 releaseSolarShield(world, player, charge.stack, charge.ticks, currentTime);
             }
         }
@@ -79,9 +79,9 @@ public class SolarShieldHandler {
         return ItemStack.EMPTY;
     }
 
-    private static boolean isOnCooldown(ItemStack stack, long currentTime) {
+    private static boolean isOnCooldown(PlayerEntity player, ItemStack stack) {
         CooldownComponent cooldown = stack.getOrDefault(ModComponents.ABILITY_COOLDOWN, CooldownComponent.DEFAULT);
-        return cooldown.isOnCooldown(currentTime, COOLDOWN_TICKS);
+        return cooldown.remaining(player, COOLDOWN_TICKS) > 0;
     }
 
     private static void releaseSolarShield(ServerWorld world, PlayerEntity player, ItemStack shield, int chargeTicks, long currentTime) {

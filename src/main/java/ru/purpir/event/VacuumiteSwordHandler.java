@@ -145,7 +145,7 @@ public class VacuumiteSwordHandler {
 
     private static boolean isVoidStrikeOnCooldown(PlayerEntity player, ServerWorld world) {
         cleanup(world);
-        return NEXT_VOID_STRIKE.getOrDefault(player.getUuid(), 0L) > world.getTime();
+        return SolarArmor.remaining(player, NEXT_VOID_STRIKE.getOrDefault(player.getUuid(), 0L), VOID_STRIKE_COOLDOWN_TICKS) > 0;
     }
 
     private static void putVoidStrikeOnCooldown(PlayerEntity player, ServerWorld world) {

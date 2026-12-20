@@ -139,7 +139,7 @@ public final class BladeDanceHandler {
         return entity instanceof Monster || entity instanceof MobEntity mob && mob.getTarget() == player;
     }
 
-    static boolean eligible(PlayerEntity player, LivingEntity target) {
+    public static boolean eligible(PlayerEntity player, LivingEntity target) {
         if (target == player || target instanceof ArmorStandEntity || target.isSpectator() || player.isTeammate(target)
                 || target instanceof TameableEntity tame && tame.isTamed() || PetMobUtil.getOwner(target).isPresent()) {
             return false;

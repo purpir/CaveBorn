@@ -149,7 +149,7 @@ public final class BestiaryScreen extends Screen {
 
     private boolean grid() {
         return chapter.equals(RECIPES) || chapter.equals("items") || chapter.equals("blocks")
-            || chapter.equals(SOLAR) && tab.equals("powers") && search.getText().isBlank();
+            || chapter.equals(SOLAR) && (tab.equals("powers") || tab.equals("sets")) && search.getText().isBlank();
     }
 
     private boolean armorSets() {
@@ -435,7 +435,11 @@ public final class BestiaryScreen extends Screen {
                 int x = LEFT + 26 + i % COLS * 43, y = 102 + i / COLS * 34;
                 tile(g, row.entry, x, y, () -> choose(row));
             }
-            if (count <= PER_PAGE - COLS && count > 0) ornament(g, LEFT + PAGE / 2, 267, 42);
+            if (chapter.equals(SOLAR) && tab.equals("sets")) {
+                int bottom = 102 + ((count + COLS - 1) / COLS) * 34;
+                ornament(g, LEFT + PAGE / 2, bottom + 3, 64);
+                paragraph(g, tr("sets.rules"), LEFT + 6, bottom + 12, PAGE - 12, TEAL);
+            } else if (count <= PER_PAGE - COLS && count > 0) ornament(g, LEFT + PAGE / 2, 267, 42);
         } else list(g, LEFT, tabs.isEmpty() ? 75 : 99, chapter.equals("dungeons") ? 20 : 22);
         pager(g, LEFT, 278);
     }
@@ -540,6 +544,21 @@ public final class BestiaryScreen extends Screen {
         if (chapter.equals(SOLAR) && catalog.powers.get(item) == selected) return ability(g, y);
         if (chapter.equals(SOLAR) && id.equals("blade_dance")) return bladeDance(g, y);
         y = heading(g, y, selected.title(), stack);
+        if (chapter.equals(SOLAR) && catalog.armorPowers.get(item) == selected) {
+            var set = ru.purpir.solar.ArmorSet.of(stack);
+            int x = RIGHT + PAGE / 2 - 60;
+            for (var piece : set.pieces) {
+                slot(g, catalog.infused.get(piece), x, y, () -> showRecipe(piece, false));
+                x += 32;
+            }
+            y += 33;
+            for (int tier : new int[]{1, 2, 4}) {
+                String name = solar(set.key + "." + tier);
+                y = paragraph(g, tier + "/4  " + name, RIGHT, y, PAGE, TEAL);
+                y = paragraph(g, solar(set.key + ".body." + tier), RIGHT, y - 3, PAGE, INK);
+            }
+            return paragraph(g, tr("sets.hud"), RIGHT, y + 3, PAGE, MUTED);
+        }
         if (chapter.equals(MAIL)) return mail(g, y);
         if (chapter.equals(SOLAR) && id.equals("awakening")) return awakening(g, y);
         if (id.equals("event_altar") || id.equals("altar")) {
@@ -554,6 +573,11 @@ public final class BestiaryScreen extends Screen {
         if (article) {
             y = recipeLinks(g, item, RIGHT, y, PAGE);
             if (item == ModItems.ELEMENTAL_SWORD) return elementalSkills(g,y);
+            if (catalog.armorPowers.containsKey(item)) {
+                var set = catalog.armorPowers.get(item);
+                button(g, RIGHT, y, PAGE, set.title() + "  ›", () -> open(SOLAR, set, true));
+                y += 22;
+            }
             if (catalog.powers.containsKey(item)) {
                 button(g, RIGHT, y, PAGE, tr("chapter.solar"), () -> open(SOLAR, catalog.powers.get(item), true));
                 y += 22;

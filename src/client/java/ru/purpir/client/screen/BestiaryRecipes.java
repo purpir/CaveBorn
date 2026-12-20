@@ -55,6 +55,15 @@ final class BestiaryRecipes {
             add(new Page(ItemStack.EMPTY, Text.translatable("bestiary.caveborn.foundry"), 1,
                 List.of(List.of(new ItemStack(input))), new ItemStack(output, CityGear.FOUNDRY_YIELD),
                 Text.translatable("bestiary.caveborn.foundry_hint")), true));
+        var crystal = new ItemStack(ModItems.SOLAR_CRYSTAL);
+        for (var set : ru.purpir.solar.ArmorSet.values()) {
+            for (var piece : set.pieces) {
+                var base = new ItemStack(piece);
+                var result = ru.purpir.enchantment.SolarInfusionSystem.infuseSword(base, crystal);
+                add(new Page(new ItemStack(Items.ANVIL), Text.translatable("bestiary.caveborn.infusion_cost"), 2,
+                    List.of(List.of(base), List.of(crystal)), result, Text.translatable(set.key)), true);
+            }
+        }
         results.values().forEach(pages -> pages.sort(Comparator.comparingInt(BestiaryRecipes::order)));
     }
 

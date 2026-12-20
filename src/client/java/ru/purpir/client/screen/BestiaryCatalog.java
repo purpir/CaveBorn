@@ -44,6 +44,7 @@ final class BestiaryCatalog {
     }
     final Map<String, List<Entry>> chapters = new LinkedHashMap<>();
     final Map<Item, Entry> articles = new HashMap<>();
+    final Map<Item, Entry> armorPowers = new HashMap<>();
     final Map<Item, Entry> powers = new HashMap<>();
     final Map<Item, ItemStack> infused = new HashMap<>();
     final Map<String, Mail> messages = new HashMap<>();
@@ -54,7 +55,7 @@ final class BestiaryCatalog {
         "items", List.of("tools", "materials", "loot"),
         "blocks", List.of("machines", "building", "nature"),
         RECIPES, List.of("all", "items", "blocks", "armor"),
-        SOLAR, List.of("powers", "blade_dance", "guide")
+        SOLAR, List.of("powers", "sets", "blade_dance", "guide")
     );
 
     static String tr(String key, Object... args) {
@@ -158,6 +159,8 @@ final class BestiaryCatalog {
         creature("firefly", ModItems.FIREFLY_JAR, ModEntities.CAVE_FIREFLY);
         creature("frostwalker", Items.PACKED_ICE, ModEntities.FROSTWALKER);
         creature("ashwalker", Items.MAGMA_BLOCK, ModEntities.ASHWALKER);
+        creature("solar_miner", ModItems.BRONZE_CHESTPLATE, ModEntities.SOLAR_MINER);
+        creature("solar_double", Items.CHAINMAIL_CHESTPLATE, ModEntities.SOLAR_DOUBLE);
         topic("creatures", "soul", ModItems.BRONZE_AXE);
         topic("creatures", "rift", ModBlocks.CHAOS_CORE);
 
@@ -240,7 +243,7 @@ final class BestiaryCatalog {
     String group(String chapter, Entry e) {
         Item item = e.icon.getItem();
         return switch (chapter) {
-            case SOLAR -> e.id().equals("blade_dance") ? "blade_dance" : powers.get(item) == e ? "powers" : "guide";
+            case SOLAR -> armorPowers.get(item) == e ? "sets" : e.id().equals("blade_dance") ? "blade_dance" : powers.get(item) == e ? "powers" : "guide";
             case RECIPES -> sections.getOrDefault(item, "items");
             default -> groups.get(item);
         };
@@ -297,6 +300,18 @@ final class BestiaryCatalog {
             }), body));
         }
         var crystal = new ItemStack(ModItems.SOLAR_CRYSTAL);
+        for (var set : ru.purpir.solar.ArmorSet.values()) {
+            StringBuilder alias = new StringBuilder();
+            for (var piece : set.pieces) alias.append(piece.getName().getString()).append(' ');
+            for (int level : new int[]{1, 2, 4}) alias.append(solar(set.key + "." + level)).append(' ');
+            var entry = new Entry(set.key, solar(set.key), new ItemStack(set.pieces.get(1)),
+                "", alias.toString(), List.of());
+            for (var piece : set.pieces) {
+                armorPowers.put(piece, entry);
+                infused.put(piece, SolarInfusionSystem.infuseSword(new ItemStack(piece), crystal));
+            }
+            list.add(entry);
+        }
         for (var ability : SolarInfusionGuideScreen.ABILITIES) {
             String body = solar(ability.contentKey());
             var entry = new Entry(ability.titleKey(), solar(ability.titleKey()), ability.icon(), body);

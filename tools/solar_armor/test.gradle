@@ -1,0 +1,25 @@
+// Use a disposable game directory separate from the development profile.
+allprojects {
+    plugins.withId('fabric-loom') {
+        loom.runs.named('client') { runDir 'build/armor/run' }
+    }
+    afterEvaluate {
+        def testClasses = file('build/armor/classes')
+        def compileTest = tasks.register('compileArmorLab', JavaCompile) {
+            dependsOn tasks.named('clientClasses')
+            classpath = sourceSets.client.runtimeClasspath
+            source file('tools/solar_armor')
+            destinationDirectory = testClasses
+            doLast {
+                copy { from file('tools/solar_armor/fabric.mod.json'); into testClasses }
+            }
+        }
+        tasks.named('runClient') {
+            dependsOn compileTest
+            classpath += files(testClasses)
+            workingDir = file('build/armor/run')
+            jvmArgs '-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer'
+            args '--width','1360','--height','820','--gameDir',file('build/armor/run').absolutePath
+        }
+    }
+}

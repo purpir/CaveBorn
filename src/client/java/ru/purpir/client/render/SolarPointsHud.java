@@ -43,7 +43,8 @@ public class SolarPointsHud {
 
     static boolean isHoldingSolarIndicatorItem() {
         MinecraftClient client = MinecraftClient.getInstance();
-        return hasSolarIndicator(client.player.getStackInHand(Hand.MAIN_HAND)) ||
+        return ru.purpir.solar.ArmorSet.GOLDEN.count(client.player) > 0 || ru.purpir.solar.ArmorSet.BRONZE.count(client.player) >= 2 ||
+            hasSolarIndicator(client.player.getStackInHand(Hand.MAIN_HAND)) ||
             hasSolarIndicator(client.player.getStackInHand(Hand.OFF_HAND));
     }
 

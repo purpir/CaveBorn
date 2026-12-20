@@ -155,7 +155,7 @@ public final class SolarTridentHandler {
     }
 
     private static boolean startImpact(ServerWorld world, ServerPlayerEntity player, MobEntity target) {
-        long remaining = player.getAttachedOrElse(IMPACT_READY, 0L) - world.getTime();
+        long remaining = SolarArmor.remaining(player, player.getAttachedOrElse(IMPACT_READY, 0L), IMPACT_COOLDOWN);
         if (remaining > 0) {
             player.sendMessage(Text.translatable("message.caveborn.trident.cooldown", (remaining + 19) / 20), true);
             return false;

@@ -50,8 +50,8 @@ public class SolarStrikeAbility implements SwordAbility {
         
         // Проверяем кулдаун
         CooldownComponent cooldown = stack.getOrDefault(ModComponents.ABILITY_COOLDOWN, CooldownComponent.DEFAULT);
-        if (cooldown.isOnCooldown(currentTime, COOLDOWN_TICKS)) {
-            long remainingTicks = cooldown.getRemainingCooldown(currentTime, COOLDOWN_TICKS);
+        long remainingTicks = cooldown.remaining(player, COOLDOWN_TICKS);
+        if (remainingTicks > 0) {
             long remainingSeconds = remainingTicks / 20;
             player.sendMessage(
                 Text.translatable("ability.caveborn.solar_strike.cooldown", remainingSeconds)

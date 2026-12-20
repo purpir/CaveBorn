@@ -91,6 +91,7 @@ public class Caveborn implements ModInitializer {
         ElementTickHandler.register();
         
         ru.purpir.solar.SolarPointBank.register();
+        ru.purpir.event.SolarArmor.register();
         ru.purpir.util.WallManager.register();
         
         LOGGER.info("Caveborn mod initialized!");

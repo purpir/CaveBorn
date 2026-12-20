@@ -89,9 +89,9 @@ public class MaceAbility implements SwordAbility {
             case 1, 2 -> 10;
             default -> 20;
         };
-        CooldownComponent cooldown = stack.get(ModComponents.ABILITY_COOLDOWN);
-        if (cooldown != null && cooldown.isOnCooldown(currentTime, cooldownTicks)) {
-            long remainingTicks = cooldown.getRemainingCooldown(currentTime, cooldownTicks);
+        CooldownComponent cooldown = stack.getOrDefault(ModComponents.ABILITY_COOLDOWN, CooldownComponent.DEFAULT);
+        long remainingTicks = cooldown.remaining(player, cooldownTicks);
+        if (remainingTicks > 0) {
             double remainingSeconds = remainingTicks / 20.0;
             player.sendMessage(Text.translatable("ability.caveborn.cooldown", String.format("%.1f", remainingSeconds)).formatted(Formatting.RED), true);
             return false;
@@ -100,7 +100,7 @@ public class MaceAbility implements SwordAbility {
         ItemStack offhand = player.getOffHandStack();
         boolean volley = rank == 3 && stack == player.getMainHandStack()
             && offhand.isOf(Items.WIND_CHARGE) && SolarAwakening.rank(offhand) == 3
-            && currentTime >= player.getAttachedOrElse(VOLLEY_READY, 0L);
+            && ru.purpir.event.SolarArmor.remaining(player, player.getAttachedOrElse(VOLLEY_READY, 0L), VOLLEY_COOLDOWN_TICKS) == 0;
         boolean doubleShot = !volley && offhand.isOf(Items.WIND_CHARGE) && SolarInfusionSystem.isInfused(offhand);
         if (volley) {
             player.setAttached(VOLLEY_READY, currentTime + VOLLEY_COOLDOWN_TICKS);
@@ -188,7 +188,7 @@ public class MaceAbility implements SwordAbility {
     }
 
     private static void tryStorm(ServerWorld world, ServerPlayerEntity player, LivingEntity target, Vec3d impact) {
-        long remaining = player.getAttachedOrElse(STORM_READY, 0L) - world.getTime();
+        long remaining = ru.purpir.event.SolarArmor.remaining(player, player.getAttachedOrElse(STORM_READY, 0L), STORM_COOLDOWN_TICKS);
         if (remaining > 0) {
             player.sendMessage(Text.translatable("message.caveborn.mace.cooldown", (remaining + 19) / 20), true);
             return;

@@ -104,6 +104,9 @@ public class CavebornClient implements ClientModInitializer {
             ru.purpir.client.render.ElementalHud.timers(draw, target);
         });
         BladeDanceRenderer.register();
+        ru.purpir.client.render.SolarWings.register();
+        ru.purpir.client.render.ArmorHud.register();
+        ru.purpir.client.render.ArmorEffects.register();
         TitaniumArcRenderer.register();
         EventHorizonRenderer.register();
         SolarBurnOverlay.register();
@@ -210,9 +213,11 @@ public class CavebornClient implements ClientModInitializer {
             return;
         }
 
+        if (jumpDown) ru.purpir.event.SolarArmor.glide(client.player);
         caveborn$bronzeAxeAirTicks++;
         if (caveborn$bronzeAxeAirTicks >= BRONZE_AXE_DOUBLE_JUMP_MIN_AIR_TICKS &&
-            jumpDown && !caveborn$jumpWasDown && !caveborn$bronzeAxeAirJumpUsed && isHoldingInfusedBronzeAxe(client)) {
+            jumpDown && !caveborn$jumpWasDown && !caveborn$bronzeAxeAirJumpUsed &&
+            (isHoldingInfusedBronzeAxe(client) || ru.purpir.solar.ArmorSet.LEATHER.full(client.player))) {
             caveborn$bronzeAxeAirJumpUsed = true;
             ClientPlayNetworking.send(new ModPackets.BronzeAxeDoubleJumpPayload());
         }

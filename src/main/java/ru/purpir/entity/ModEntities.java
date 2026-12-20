@@ -30,6 +30,14 @@ public class ModEntities {
             .maxTrackingRange(8)
             .trackingTickInterval(3));
 
+    public static final EntityType<SolarPhantom> SOLAR_MINER = phantom("solar_miner");
+    public static final EntityType<SolarPhantom> SOLAR_DOUBLE = phantom("solar_double");
+
+    private static EntityType<SolarPhantom> phantom(String name) {
+        return register(name, EntityType.Builder.<SolarPhantom>create(SolarPhantom::new, SpawnGroup.MISC)
+            .dimensions(.6f, 1.95f).disableSaving().disableSummon().maxTrackingRange(8));
+    }
+
     public static final EntityType<SolarSoulEntity> SOLAR_SOUL = register("solar_soul",
         EntityType.Builder.<SolarSoulEntity>create(SolarSoulEntity::new, SpawnGroup.MISC)
             .dimensions(0.25f, 0.25f)
@@ -59,6 +67,12 @@ public class ModEntities {
     }
 
     public static void register() {
+        for (var phantom : java.util.List.of(SOLAR_MINER, SOLAR_DOUBLE)) {
+            FabricDefaultAttributeRegistry.register(phantom, net.minecraft.entity.mob.MobEntity.createMobAttributes()
+                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 20)
+                .add(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED, .32)
+                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, 5));
+        }
         FabricDefaultAttributeRegistry.register(FROSTWALKER, FrostwalkerEntity.createZombieAttributes());
         SpawnRestriction.register(FROSTWALKER, SpawnLocationTypes.ON_GROUND,
             Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, FrostwalkerEntity::canSpawnHere);

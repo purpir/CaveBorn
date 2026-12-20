@@ -15,6 +15,7 @@ import ru.purpir.ability.MaceAbility;
 import ru.purpir.component.ModComponents;
 import ru.purpir.config.SolarAbilityConfig;
 import ru.purpir.event.BloodMoon;
+import ru.purpir.event.SolarArmor;
 import ru.purpir.event.SolarTridentHandler;
 import ru.purpir.event.SolarZincKnifeHandler;
 import ru.purpir.event.TimeStop;
@@ -58,6 +59,7 @@ public class CavebornCommand {
         var player = source.getPlayerOrThrow();
         var cooldowns = player.getItemCooldownManager();
         // These timers belong to the caster even if the item is thrown, consumed or put away.
+        SolarArmor.clearCooldowns(player);
         TimeStop.clearCooldown(player);
         SolarTridentHandler.clearCooldown(player);
         MaceAbility.clearCooldowns(player);

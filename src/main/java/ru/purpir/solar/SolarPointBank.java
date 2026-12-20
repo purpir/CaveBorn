@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import ru.purpir.network.ModPackets;
+import ru.purpir.event.SolarArmor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,15 +31,26 @@ public class SolarPointBank {
     }
 
     public static void addPoints(ServerPlayerEntity player, int amount) {
+        awardFixed(player, SolarArmor.gain(player, amount));
+    }
+
+    public static void reset(ServerPlayerEntity player) {
+        POINTS.remove(player.getUuid());
+        sync(player);
+    }
+
+    public static void awardFixed(ServerPlayerEntity player, int amount) {
         int previous = getPoints(player);
         int updated = Math.min(MAX_POINTS, previous + Math.max(0, amount));
         if (updated != previous) {
             POINTS.put(player.getUuid(), updated);
+            SolarArmor.checkZenith(player);
             sync(player);
         }
     }
 
     public static boolean trySpendPoints(ServerPlayerEntity player, int amount) {
+        if (SolarArmor.free(player)) return true;
         int points = getPoints(player);
         if (points < amount) {
             sync(player);

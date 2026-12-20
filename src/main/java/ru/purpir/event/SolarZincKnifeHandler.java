@@ -59,7 +59,7 @@ public final class SolarZincKnifeHandler {
         }
 
         long now = serverWorld.getTime();
-        if (NEXT_ATTACK.getOrDefault(player.getUuid(), 0L) > now) {
+        if (SolarArmor.remaining(player, NEXT_ATTACK.getOrDefault(player.getUuid(), 0L), ATTACK_COOLDOWN_TICKS) > 0) {
             return ActionResult.PASS;
         }
         NEXT_ATTACK.put(player.getUuid(), now + ATTACK_COOLDOWN_TICKS);
@@ -115,7 +115,9 @@ public final class SolarZincKnifeHandler {
 
     private static void strike(ServerWorld world, ServerPlayerEntity player, LivingEntity target, ItemStack knife,
                                EquipmentSlot slot, float damage, boolean quiet) {
-        target.damage(world, player.getDamageSources().playerAttack(player), damage);
+        if (target.damage(world, player.getDamageSources().playerAttack(player), damage)) {
+            SolarArmor.hit(player, target);
+        }
         if (!player.isCreative()) {
             knife.damage(1, player, slot);
         }

@@ -1,6 +1,8 @@
 package ru.purpir.component;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.entity.player.PlayerEntity;
+import ru.purpir.event.SolarArmor;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 public record CooldownComponent(long lastUsedTime) {
@@ -14,6 +16,10 @@ public record CooldownComponent(long lastUsedTime) {
     // Tick zero is a valid use time. A missing component means the ability is ready.
     public static final CooldownComponent DEFAULT = new CooldownComponent(-1L);
     
+    public long remaining(PlayerEntity player, long duration) {
+        return lastUsedTime < 0 ? 0 : SolarArmor.remaining(player, lastUsedTime + duration, duration);
+    }
+
     public boolean isOnCooldown(long currentTime, long cooldownTicks) {
         return getRemainingCooldown(currentTime, cooldownTicks) > 0;
     }

@@ -34,8 +34,9 @@ public class SolarInfusionSystem {
         boolean isRustedMinerKey = item.isOf(ModItems.RUSTED_MINER_KEY);
         boolean isBronzeAxe = item.isOf(ModItems.BRONZE_AXE);
         boolean isApiRegistered = SolarInfusionApi.isRegisteredInfusable(item);
+        boolean isArmor = ru.purpir.solar.ArmorSet.of(item) != null;
         
-        return (isSword || isWindCharge || isVacuumiteMagnet || isShield || isBow || isSolarArrow || isTrident || isCrystalDust || isTotem || isEnderPearl || isHogweedPaste || isRustedMinerKey || isBronzeAxe || isApiRegistered) &&
+        return (isArmor || isSword || isWindCharge || isVacuumiteMagnet || isShield || isBow || isSolarArrow || isTrident || isCrystalDust || isTotem || isEnderPearl || isHogweedPaste || isRustedMinerKey || isBronzeAxe || isApiRegistered) &&
                crystal.isOf(ModItems.SOLAR_CRYSTAL) &&
                !isInfused(item);
     }
@@ -60,6 +61,8 @@ public class SolarInfusionSystem {
         ItemStack result = item.copy();
         result.set(ModComponents.SOLAR_INFUSED, true);
         result.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+
+        if (ru.purpir.solar.ArmorSet.of(result) != null) return result;
 
         if (result.isOf(net.minecraft.item.Items.CLOCK)) {
             result.setCount(1);
@@ -166,7 +169,7 @@ public class SolarInfusionSystem {
     public static float getAdditionalDamage(ItemStack stack) {
         // These weapons already have their infusion bonus in the attack attributes.
         // A separate pre-hit can kill the target before the actual melee hit is registered.
-        if (BladeDance.material(stack.getItem()) != null ||
+        if (ru.purpir.solar.ArmorSet.of(stack) != null || BladeDance.material(stack.getItem()) != null ||
                 stack.isOf(net.minecraft.item.Items.MACE) && SolarAwakening.rank(stack) > 0) {
             return 0.0f;
         }

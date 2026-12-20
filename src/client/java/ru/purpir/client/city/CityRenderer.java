@@ -11,6 +11,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import ru.purpir.city.CitizenKind;
 import ru.purpir.city.CityMob;
+import ru.purpir.entity.ModEntities;
+import ru.purpir.entity.SolarPhantom;
+import net.minecraft.client.render.RenderLayer;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -34,9 +37,30 @@ public final class CityRenderer extends MobEntityRenderer<CityMob, CityRenderer.
         } catch (java.io.IOException ex) {
             throw new IllegalStateException("Cannot read city models", ex);
         }
+        EntityRendererRegistry.register(ModEntities.SOLAR_MINER,
+            ctx -> new PhantomRenderer(ctx, library.get("lost_miner"), 0xbfffd750));
+        EntityRendererRegistry.register(ModEntities.SOLAR_DOUBLE, DoubleRenderer::new);
         for (CitizenKind kind : CitizenKind.values()) {
             Map<String, Joint> joints = Objects.requireNonNull(library.get(kind.id), kind.id);
             EntityRendererRegistry.register(kind.type, ctx -> new CityRenderer(ctx, kind, joints));
+        }
+    }
+
+    private static final class PhantomRenderer extends MobEntityRenderer<SolarPhantom, Pose, Rig> {
+        private final int tint;
+        PhantomRenderer(EntityRendererFactory.Context ctx, Map<String,Joint> joints, int tint) {
+            super(ctx, new Rig(joints), .2f);
+            this.tint = tint;
+        }
+        @Override public Pose createRenderState() { return new Pose(); }
+        @Override public Identifier getTexture(Pose pose) { return SKIN; }
+        @Override protected int getMixColor(Pose pose) { return tint; }
+        @Override protected RenderLayer getRenderLayer(Pose pose, boolean visible, boolean translucent, boolean outline) {
+            return RenderLayer.getEntityTranslucent(SKIN);
+        }
+        @Override public void updateRenderState(SolarPhantom mob, Pose pose, float delta) {
+            super.updateRenderState(mob, pose, delta);
+            pose.swing = mob.getHandSwingProgress(delta);
         }
     }
 
