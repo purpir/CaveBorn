@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": "caveborn:fiber",
+    "S": "minecraft:string"
+  },
+  "pattern": ["SFS", "SFS", "SFS"],
+  "result": { "id": "caveborn:cave_rope", "count": 1 }
+}

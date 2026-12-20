@@ -5,9 +5,18 @@ import net.minecraft.component.ComponentType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Uuids;
 import ru.purpir.Caveborn;
 
+import java.util.UUID;
+
 public class ModComponents {
+    public static final ComponentType<UUID> ROPE_ID = Registry.register(
+        Registries.DATA_COMPONENT_TYPE,
+        Identifier.of(Caveborn.MOD_ID, "rope_id"),
+        ComponentType.<UUID>builder().codec(Uuids.CODEC).packetCodec(Uuids.PACKET_CODEC).build()
+    );
+
     public static final ComponentType<Long> SUN_EXPOSURE_TIME = Registry.register(
         Registries.DATA_COMPONENT_TYPE,
         Identifier.of(Caveborn.MOD_ID, "sun_exposure_time"),

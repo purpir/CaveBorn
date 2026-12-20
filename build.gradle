@@ -33,6 +33,16 @@ fabricApi {
     configureDataGeneration {
         client = true
     }
+
+    // Run the isolated server tests with gradlew -PgameTests runGameTest.
+    if (project.hasProperty("gameTests")) {
+        configureTests {
+            createSourceSet = true
+            modId = "caveborn_test"
+            enableGameTests = true
+            enableClientGameTests = false
+        }
+    }
 }
 
 tasks.named("runClient") {

@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_fiber": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "caveborn:fiber" }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "caveborn:cave_rope" }
+    }
+  },
+  "requirements": [["has_fiber", "has_the_recipe"]],
+  "rewards": { "recipes": ["caveborn:cave_rope"] }
+}

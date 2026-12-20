@@ -18,6 +18,10 @@ import java.util.List;
 import java.util.function.Function;
 
 public class ModBlocks {
+    public static final Block CAVE_ROPE = registerBlockNoItem("cave_rope", CaveRopeBlock::new,
+        AbstractBlock.Settings.create().mapColor(MapColor.OAK_TAN).strength(0.2f).nonOpaque().noCollision()
+            .sounds(BlockSoundGroup.WOOL).pistonBehavior(PistonBehavior.BLOCK).dropsNothing());
+
     public static final Block COOKING_POT = registerBlock("cooking_pot", CookingPotBlock::new,
         AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(2.0f, 6.0f)
             .nonOpaque().sounds(BlockSoundGroup.METAL).pistonBehavior(PistonBehavior.BLOCK));

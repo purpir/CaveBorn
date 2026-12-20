@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "support=down":  { "model": "caveborn:block/cave_rope" },
+    "support=up":    { "model": "caveborn:block/cave_rope_knot" },
+    "support=north": { "model": "caveborn:block/cave_rope_side" },
+    "support=east":  { "model": "caveborn:block/cave_rope_side", "y": 90 },
+    "support=south": { "model": "caveborn:block/cave_rope_side", "y": 180 },
+    "support=west":  { "model": "caveborn:block/cave_rope_side", "y": 270 }
+  }
+}

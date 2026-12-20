@@ -116,6 +116,8 @@ public class ModItems {
         new Item.Settings().maxDamage(768).enchantable(10).repairable(ModTags.Items.VACUUMITE_REPAIR));
     public static final Item LIMESTONE_DUST = registerItem("limestone_dust", Item::new, new Item.Settings());
     public static final Item MINERS_CHALK = registerItem("miners_chalk", MinersChalkItem::new, new Item.Settings().maxDamage(128));
+    public static final Item CAVE_ROPE = registerItem("cave_rope", CaveRopeItem::new,
+        new Item.Settings().maxDamage(CaveRopeItem.LENGTH));
     public static final Item CRYSTAL_DUST = registerItem("crystal_dust", Item::new, new Item.Settings());
     public static final Item ENDER_PEARL_SHARD = registerItem("ender_pearl_shard", Item::new, new Item.Settings());
     public static final Item OBSIDIAN_PLATE = registerItem("obsidian_plate", Item::new, new Item.Settings());
@@ -244,6 +246,7 @@ public class ModItems {
                     entries.add(ModBlocks.ASHEN_LIMESTONE);
                     entries.add(LIMESTONE_DUST);
                     entries.add(MINERS_CHALK);
+                    entries.add(CAVE_ROPE);
                     entries.add(CRYSTAL_DUST);
                     entries.add(ENDER_PEARL_SHARD);
                     entries.add(ModBlocks.IRON_CASING);
