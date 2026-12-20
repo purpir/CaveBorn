@@ -96,6 +96,7 @@ final class BestiaryCatalog {
         topic("mechanics", "altar", Items.RESPAWN_ANCHOR);
         topic("mechanics", "quests", Items.WRITABLE_BOOK);
         topic("mechanics", "waves", Items.SHIELD);
+        topic("mechanics", "blood_moon", Items.REDSTONE_BLOCK);
         chapters.get("mechanics").add(new Entry("elements", tr("topic.elements"), new ItemStack(Items.SNOWBALL),
             tr("text.elements"), "", Element.values().stream().map(ElementIcon::new).toList()));
         reaction("roots", "root_binding", Items.VINE);

@@ -52,7 +52,7 @@ public final class CityRenderer extends MobEntityRenderer<CityMob, CityRenderer.
     @Override public void updateRenderState(CityMob mob, Pose pose, float delta) {
         super.updateRenderState(mob,pose,delta);
         pose.swing = mob.getHandSwingProgress(delta);
-        pose.enraged = mob.kind == CitizenKind.MINER_KING && mob.getHealth() <= 333;
+        pose.enraged = mob.kind == CitizenKind.MINER_KING && mob.kingPhase() == 3;
     }
 
     static final class Pose extends LivingEntityRenderState {

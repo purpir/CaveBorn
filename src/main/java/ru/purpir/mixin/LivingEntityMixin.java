@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.event.BladeEffects;
+import ru.purpir.event.BloodMoon;
 import ru.purpir.event.SolarBronzeAxeHandler;
 import ru.purpir.event.SolarTotemHandler;
 import ru.purpir.eventaltar.EventAltarHandler;
@@ -49,9 +50,15 @@ public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
         return ElementalReaction.onHit((LivingEntity) (Object) this, source, damage);
     }
 
+    @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
+    private float caveborn$bloodMoonDamage(float amount, ServerWorld world, DamageSource source, float original) {
+        return BloodMoon.damage(source, amount);
+    }
+
     @ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
     private float caveborn$boiling(float amount) {
-        return ElementalReaction.healing((LivingEntity) (Object) this, amount);
+        LivingEntity self = (LivingEntity) (Object) this;
+        return BloodMoon.healing(self, ElementalReaction.healing(self, amount));
     }
 
     @Inject(method = "setAbsorptionAmount", at = @At("HEAD"))

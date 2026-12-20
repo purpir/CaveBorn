@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.purpir.util.PetMobUtil;
+import ru.purpir.event.BloodMoon;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -58,6 +59,7 @@ public class MobEntityMixin {
         
         // Получаем владельца
         Optional<UUID> ownerUuid = PetMobUtil.getOwner(self);
+        if (self.getEntityWorld() instanceof ServerWorld) BloodMoon.tick(self, ownerUuid.isPresent());
         if (ownerUuid.isEmpty()) {
             return;
         }

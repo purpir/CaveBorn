@@ -21,6 +21,7 @@ import net.minecraft.util.*;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 import ru.purpir.item.ModItems;
+import ru.purpir.event.BloodMoon;
 import static ru.purpir.city.CitizenKind.*;
 
 public final class CityMob extends PathAwareEntity {
@@ -185,8 +186,13 @@ public final class CityMob extends PathAwareEntity {
         }
     }
 
+    public int kingPhase() {
+        float hp = BloodMoon.boosted(this) ? getHealth() / BloodMoon.HEALTH_MULTIPLIER : getHealth();
+        return hp > 666 ? 1 : hp > 333 ? 2 : 3;
+    }
+
     private void king(ServerWorld world,LivingEntity victim,boolean grief) {
-        int next=getHealth()>666?1:getHealth()>333?2:3;
+        int next=kingPhase();
         if(next!=phase) {
             phase=next;
             getAttributeInstance(EntityAttributes.MOVEMENT_SPEED).setBaseValue(phase==1?.24:.34);

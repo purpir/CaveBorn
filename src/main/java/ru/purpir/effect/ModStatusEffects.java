@@ -11,6 +11,11 @@ import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 
 public class ModStatusEffects {
+    public static final RegistryEntry<StatusEffect> BLOOD_MOON_CURSE = Registry.registerReference(
+        Registries.STATUS_EFFECT, Identifier.of(Caveborn.MOD_ID, "blood_moon_curse"),
+        new StatusEffect(StatusEffectCategory.HARMFUL, 0xb20d28) {}
+    );
+
     private static final Identifier CHILL_ID = Identifier.of(Caveborn.MOD_ID, "chill");
     public static final RegistryEntry<StatusEffect> CHILL = Registry.registerReference(
         Registries.STATUS_EFFECT, CHILL_ID,

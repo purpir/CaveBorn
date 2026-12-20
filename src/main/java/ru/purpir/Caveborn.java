@@ -50,6 +50,7 @@ public class Caveborn implements ModInitializer {
         ModBlocks.registerModBlocks();
         MapleBlocks.register();
         ru.purpir.effect.ModStatusEffects.register();
+        ru.purpir.event.BloodMoon.register();
         ModBlockEntities.register();
         AutoSpawnerSavedData.register();
         ModEntities.register();

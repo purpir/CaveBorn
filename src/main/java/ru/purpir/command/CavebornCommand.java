@@ -14,6 +14,7 @@ import net.minecraft.util.Formatting;
 import ru.purpir.ability.MaceAbility;
 import ru.purpir.component.ModComponents;
 import ru.purpir.config.SolarAbilityConfig;
+import ru.purpir.event.BloodMoon;
 import ru.purpir.event.SolarTridentHandler;
 import ru.purpir.event.SolarZincKnifeHandler;
 import ru.purpir.event.TimeStop;
@@ -27,6 +28,8 @@ public class CavebornCommand {
         dispatcher.register(
             CommandManager.literal("caveborn")
                 .requires(source -> source.hasPermissionLevel(2))
+                .then(CommandManager.literal("bloodmoon")
+                    .executes(ctx -> bloodMoon(ctx.getSource())))
                 .then(CommandManager.literal("clearcooldown")
                     .executes(ctx -> clearCooldown(ctx.getSource())))
                 .then(CommandManager.literal("hplog")
@@ -38,6 +41,19 @@ public class CavebornCommand {
         );
     }
     
+    private static int bloodMoon(ServerCommandSource source) {
+        var world = source.getServer().getOverworld();
+        if (!BloodMoon.start(world)) {
+            source.sendFeedback(() -> Text.translatable("command.caveborn.bloodmoon.active"), false);
+            return 0;
+        }
+        // Players in the Overworld already receive the regular moonrise announcement.
+        if (source.getPlayer() == null || source.getPlayer().getEntityWorld() != world) {
+            source.sendFeedback(() -> Text.translatable("command.caveborn.bloodmoon.started"), false);
+        }
+        return 1;
+    }
+
     private static int clearCooldown(ServerCommandSource source) throws CommandSyntaxException {
         var player = source.getPlayerOrThrow();
         var cooldowns = player.getItemCooldownManager();

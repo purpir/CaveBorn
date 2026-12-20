@@ -15,6 +15,8 @@
     "TimeStopNeighborMixin",
     "ItemEntityMixin",
     "LivingEntityMixin",
+    "BloodMoonHealthMixin",
+    "CreeperEntityMixin",
     "PlayerEntityMixin",
     "AnvilScreenHandlerMixin",
     "MobEntityMixin",

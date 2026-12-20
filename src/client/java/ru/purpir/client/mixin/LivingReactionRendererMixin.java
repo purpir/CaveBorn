@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.client.render.ReactionRenderer;
+import ru.purpir.client.render.BloodMoonRenderer;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingReactionRendererMixin {
@@ -26,6 +27,7 @@ public abstract class LivingReactionRendererMixin {
         at = @At("TAIL"))
     private void caveborn$extract(LivingEntity entity, LivingEntityRenderState state, float delta, CallbackInfo ci) {
         ReactionRenderer.extract(entity, state, delta);
+        BloodMoonRenderer.extract(entity, ReactionRenderer.pose(state));
     }
 
     @ModifyVariable(method = CAVEBORN_RENDER, at = @At("HEAD"), argsOnly = true)
@@ -44,5 +46,6 @@ public abstract class LivingReactionRendererMixin {
     private void caveborn$render(LivingEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue,
                                  CameraRenderState camera, CallbackInfo ci) {
         ReactionRenderer.render(model, state, matrices, queue);
+        BloodMoonRenderer.eyes(model, state, matrices, queue);
     }
 }

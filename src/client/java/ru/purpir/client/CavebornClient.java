@@ -107,6 +107,7 @@ public class CavebornClient implements ClientModInitializer {
         TitaniumArcRenderer.register();
         EventHorizonRenderer.register();
         SolarBurnOverlay.register();
+        ru.purpir.client.render.BloodMoonRenderer.register();
         if (MinecartTransportHandler.ENABLED) {
             MinecartSpeedHud.register();
         }

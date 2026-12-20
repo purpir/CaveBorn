@@ -587,7 +587,7 @@ public final class BestiaryScreen extends Screen {
             y = Math.max(y+29,paragraph(g,name,RIGHT+29,y+5,PAGE-29,RED));
             y = paragraph(g,tr("blade."+i+".info"),RIGHT,y,PAGE,INK);
         }
-        return paragraph(g,tr("blade.log"),RIGHT,y,PAGE,MUTED);
+        return y;
     }
 
     private int elementIcons(DrawContext g, int y, List<ElementIcon> elements) {
