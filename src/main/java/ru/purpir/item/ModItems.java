@@ -42,6 +42,8 @@ public class ModItems {
     public static final Item FIREFLY_JAR = registerItem("firefly_jar", FireflyJarItem::new, new Item.Settings().maxCount(1));
     public static final Item FROSTWALKER_SPAWN_EGG = registerItem("frostwalker_spawn_egg",
         SpawnEggItem::new, new Item.Settings().spawnEgg(ModEntities.FROSTWALKER));
+    public static final Item ASHWALKER_SPAWN_EGG = registerItem("ashwalker_spawn_egg",
+        SpawnEggItem::new, new Item.Settings().spawnEgg(ModEntities.ASHWALKER));
     public static final Item RUSTED_MINER_KEY = registerItem("rusted_miner_key", Item::new, new Item.Settings());
     public static final Item HOGWEED_JUICE = registerItem("hogweed_juice", HogweedJuiceItem::new, new Item.Settings().maxCount(16));
     public static final Item MAPLE_SAP = registerItem("maple_sap", Item::new, new Item.Settings().maxCount(16));
@@ -158,7 +160,10 @@ public class ModItems {
 
     public static void registerModItems() {
         Caveborn.LOGGER.info("Registering Mod Items for " + Caveborn.MOD_ID);
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(FROSTWALKER_SPAWN_EGG));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
+            entries.add(FROSTWALKER_SPAWN_EGG);
+            entries.add(ASHWALKER_SPAWN_EGG);
+        });
         
         Registry.register(Registries.ITEM_GROUP, CAVEBORN_GROUP,
             FabricItemGroup.builder()
@@ -174,6 +179,7 @@ public class ModItems {
                     entries.add(JAR);
                     entries.add(FIREFLY_JAR);
                     entries.add(FROSTWALKER_SPAWN_EGG);
+                    entries.add(ASHWALKER_SPAWN_EGG);
                     entries.add(RUSTED_MINER_KEY);
                     entries.add(HOGWEED_JUICE);
                     entries.add(MAPLE_SAP);

@@ -30,7 +30,7 @@ import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
 import ru.purpir.client.render.FireflyParticles;
-import ru.purpir.client.render.FrostwalkerRenderer;
+import ru.purpir.client.render.ZombieVariantRenderer;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
 import ru.purpir.client.render.MinecartSpeedHud;
 import ru.purpir.client.render.MinecartChainRenderer;
@@ -136,7 +136,8 @@ public class CavebornClient implements ClientModInitializer {
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_SCREEN_HANDLER, AutoSpawnerScreen::new);
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_STORAGE_SCREEN_HANDLER, AutoSpawnerStorageScreen::new);
         EntityRendererRegistry.register(ModEntities.CAVE_FIREFLY, EmptyEntityRenderer::new);
-        EntityRendererRegistry.register(ModEntities.FROSTWALKER, FrostwalkerRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FROSTWALKER, ctx -> new ZombieVariantRenderer(ctx, "frostwalker"));
+        EntityRendererRegistry.register(ModEntities.ASHWALKER, ctx -> new ZombieVariantRenderer(ctx, "ashwalker"));
         FireflyParticles.register();
         EntityRendererRegistry.register(ModEntities.SOLAR_SOUL, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);

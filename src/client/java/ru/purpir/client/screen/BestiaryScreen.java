@@ -12,6 +12,8 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.toast.SystemToast;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemConvertible;
 import net.minecraft.item.ItemStack;
@@ -27,9 +29,9 @@ import ru.purpir.bestiary.Mail;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.MapleBlocks;
 import ru.purpir.city.CityGear;
-import ru.purpir.city.CityMob;
 import ru.purpir.client.screen.BestiaryCatalog.Entry;
 import ru.purpir.enchantment.SolarAwakening;
+import ru.purpir.entity.ModEntities;
 import ru.purpir.item.ModItems;
 import ru.purpir.solar.BladeDance;
 
@@ -73,7 +75,7 @@ public final class BestiaryScreen extends Screen {
     private float scale, left, top;
     private Text tooltip;
     private ItemStack hovered = ItemStack.EMPTY;
-    private CityMob portrait;
+    private LivingEntity portrait;
 
     public BestiaryScreen() {
         this(null);
@@ -545,22 +547,7 @@ public final class BestiaryScreen extends Screen {
             y += 108;
         }
         if (chapter.equals("dungeons")) y = illustration(g, id, y);
-        if (chapter.equals("creatures") && catalog.creatures.containsKey(id)) {
-            var kind = catalog.creatures.get(id);
-            if (portrait == null || portrait.kind != kind) portrait = new CityMob(kind.type, client.world, kind);
-            // The entity preview is rendered in screen space, unlike the text and slots.
-            int size = Math.round(82 * scale / Math.max(kind.height, kind.width));
-            var m = g.getMatrices();
-            m.pushMatrix();
-            m.identity();
-            InventoryScreen.drawEntity(g, Math.round(left + (RIGHT + 32) * scale), Math.round(top + y * scale),
-                Math.round(left + (RIGHT + PAGE - 32) * scale), Math.round(top + (y + 105) * scale), size, 0,
-                left + scale * Math.clamp(mx, RIGHT + 65, RIGHT + PAGE - 65),
-                top + scale * Math.clamp(my, y + 25, y + 75), portrait);
-            m.popMatrix();
-            center(g, tr("hp", kind.hp), RIGHT + PAGE / 2, y + 109, RED);
-            y += 129;
-        }
+        if (chapter.equals("creatures")) y = creaturePortrait(g, id, y);
         boolean article = catalog.articles.get(item) == selected;
         y = paragraph(g, selected.body(), RIGHT, y, PAGE, INK);
         if (!selected.elements().isEmpty()) return elementIcons(g, y, selected.elements());
@@ -624,6 +611,36 @@ public final class BestiaryScreen extends Screen {
             center(g, element.name(), x, y + 31, TEAL);
         }
         return y + 48;
+    }
+
+    private int creaturePortrait(DrawContext g, String id, int y) {
+        var type = catalog.creatures.get(id);
+        int mid = RIGHT + PAGE / 2;
+        if (type == null) {
+            if (!id.equals("rift") && !id.equals("soul")) return y;
+            BestiaryEffects.draw(g, id, mid, y + 52);
+            return y + 110;
+        }
+        if (portrait == null || portrait.getType() != type || portrait.getEntityWorld() != client.world) {
+            portrait = type.create(client.world, SpawnReason.LOAD);
+        }
+        if (portrait == null) return y;
+        if (type == ModEntities.CAVE_FIREFLY) {
+            BestiaryEffects.draw(g, id, mid, y + 52);
+        } else {
+            // InventoryScreen draws in screen space, outside the book's scaled coordinate system.
+            int size = Math.round(82 * scale / Math.max(portrait.getHeight(), portrait.getWidth()));
+            var m = g.getMatrices();
+            m.pushMatrix();
+            m.identity();
+            InventoryScreen.drawEntity(g, Math.round(left + (RIGHT + 32) * scale), Math.round(top + y * scale),
+                Math.round(left + (RIGHT + PAGE - 32) * scale), Math.round(top + (y + 105) * scale), size, 0,
+                left + scale * Math.clamp(mx, RIGHT + 65, RIGHT + PAGE - 65),
+                top + scale * Math.clamp(my, y + 25, y + 75), portrait);
+            m.popMatrix();
+        }
+        center(g, tr("hp", Math.round(portrait.getMaxHealth())), mid, y + 109, RED);
+        return y + 129;
     }
 
     private int illustration(DrawContext g, String id, int y) {

@@ -6,15 +6,16 @@ import net.minecraft.client.render.entity.state.ZombieEntityRenderState;
 import net.minecraft.util.Identifier;
 import ru.purpir.Caveborn;
 
-public class FrostwalkerRenderer extends ZombieEntityRenderer {
-    private static final Identifier TEXTURE = Identifier.of(Caveborn.MOD_ID, "textures/entity/frostwalker.png");
+public class ZombieVariantRenderer extends ZombieEntityRenderer {
+    private final Identifier texture;
 
-    public FrostwalkerRenderer(EntityRendererFactory.Context context) {
+    public ZombieVariantRenderer(EntityRendererFactory.Context context, String name) {
         super(context);
+        texture = Identifier.of(Caveborn.MOD_ID, "textures/entity/" + name + ".png");
     }
 
     @Override
     public Identifier getTexture(ZombieEntityRenderState state) {
-        return TEXTURE;
+        return texture;
     }
 }

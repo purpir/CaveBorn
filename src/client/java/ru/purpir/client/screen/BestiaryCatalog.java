@@ -1,6 +1,8 @@
 package ru.purpir.client.screen;
 
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
@@ -15,6 +17,7 @@ import ru.purpir.element.elements.MoonElement;
 import ru.purpir.element.reactions.ReactionManager;
 import ru.purpir.enchantment.SolarAwakening;
 import ru.purpir.enchantment.SolarInfusionSystem;
+import ru.purpir.entity.ModEntities;
 import ru.purpir.item.ModItems;
 
 import java.time.Instant;
@@ -44,7 +47,7 @@ final class BestiaryCatalog {
     final Map<Item, Entry> powers = new HashMap<>();
     final Map<Item, ItemStack> infused = new HashMap<>();
     final Map<String, Mail> messages = new HashMap<>();
-    final Map<String, CitizenKind> creatures = new HashMap<>();
+    final Map<String, EntityType<? extends LivingEntity>> creatures = new HashMap<>();
     final Map<Item, String> groups = new HashMap<>();
     final Map<Item, String> sections = new LinkedHashMap<>();
     final Map<String, List<String>> tabs = Map.of(
@@ -131,7 +134,7 @@ final class BestiaryCatalog {
         topic("armor", "workwear", Items.LANTERN);
 
         for (var kind : CitizenKind.values()) {
-            creatures.put(kind.id, kind);
+            creatures.put(kind.id, kind.type);
             Item icon = switch (kind) {
                 case LOST_MINER -> Items.IRON_PICKAXE;
                 case POWDER_MINER -> Items.GUNPOWDER;
@@ -151,8 +154,9 @@ final class BestiaryCatalog {
             chapters.get("creatures").add(new Entry(kind.id, kind.type.getName().getString(),
                 new ItemStack(icon), tr("mob." + kind.id)));
         }
-        topic("creatures", "firefly", ModItems.FIREFLY_JAR);
-        topic("creatures", "frostwalker", Items.PACKED_ICE);
+        creature("firefly", ModItems.FIREFLY_JAR, ModEntities.CAVE_FIREFLY);
+        creature("frostwalker", Items.PACKED_ICE, ModEntities.FROSTWALKER);
+        creature("ashwalker", Items.MAGMA_BLOCK, ModEntities.ASHWALKER);
         topic("creatures", "soul", ModItems.BRONZE_AXE);
         topic("creatures", "rift", ModBlocks.CHAOS_CORE);
 
@@ -244,6 +248,11 @@ final class BestiaryCatalog {
     private void chapter(String id, ItemConvertible icon) {
         chapters.put(id, new ArrayList<>());
         chapters.get(HOME).add(new Entry(id, tr("chapter." + id), new ItemStack(icon), ""));
+    }
+
+    private void creature(String id, ItemConvertible icon, EntityType<? extends LivingEntity> type) {
+        creatures.put(id, type);
+        topic("creatures", id, icon);
     }
 
     private void topic(String chapter, String id, ItemConvertible icon) {

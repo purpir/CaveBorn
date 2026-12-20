@@ -7,23 +7,22 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.SpawnLocationTypes;
 import net.minecraft.entity.SpawnRestriction;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.Heightmap;
+import net.minecraft.world.biome.BiomeKeys;
 import ru.purpir.Caveborn;
 
 public class ModEntities {
     public static final EntityType<FrostwalkerEntity> FROSTWALKER = register("frostwalker",
-        EntityType.Builder.create(FrostwalkerEntity::new, SpawnGroup.MONSTER)
-            .dimensions(0.6f, 1.95f)
-            .eyeHeight(1.74f)
-            .passengerAttachments(2.0125f)
-            .vehicleAttachment(-0.7f)
-            .maxTrackingRange(8)
-            .notAllowedInPeaceful());
+        zombieVariant(FrostwalkerEntity::new));
+    public static final EntityType<AshwalkerEntity> ASHWALKER = register("ashwalker",
+        zombieVariant(AshwalkerEntity::new).makeFireImmune());
 
     public static final EntityType<CaveFireflyEntity> CAVE_FIREFLY = register("cave_firefly",
         EntityType.Builder.create(CaveFireflyEntity::new, SpawnGroup.AMBIENT)
@@ -43,6 +42,16 @@ public class ModEntities {
             .maxTrackingRange(64)
             .trackingTickInterval(1));
 
+    private static <T extends ZombieEntity> EntityType.Builder<T> zombieVariant(EntityType.EntityFactory<T> factory) {
+        return EntityType.Builder.create(factory, SpawnGroup.MONSTER)
+            .dimensions(0.6f, 1.95f)
+            .eyeHeight(1.74f)
+            .passengerAttachments(2.0125f)
+            .vehicleAttachment(-0.7f)
+            .maxTrackingRange(8)
+            .notAllowedInPeaceful();
+    }
+
     private static <T extends net.minecraft.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
         Identifier id = Identifier.of(Caveborn.MOD_ID, name);
         RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
@@ -56,6 +65,13 @@ public class ModEntities {
         BiomeModifications.addSpawn(
             BiomeSelectors.tag(FrostwalkerEntity.SPAWN_BIOMES),
             SpawnGroup.MONSTER, FROSTWALKER, 25, 1, 2);
+
+        FabricDefaultAttributeRegistry.register(ASHWALKER, ZombieEntity.createZombieAttributes());
+        SpawnRestriction.register(ASHWALKER, SpawnLocationTypes.ON_GROUND,
+            Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
+        BiomeModifications.addSpawn(
+            BiomeSelectors.includeByKey(BiomeKeys.BASALT_DELTAS, BiomeKeys.NETHER_WASTES),
+            SpawnGroup.MONSTER, ASHWALKER, 20, 1, 2);
 
         FabricDefaultAttributeRegistry.register(CAVE_FIREFLY, CaveFireflyEntity.createAttributes());
         SpawnRestriction.register(
