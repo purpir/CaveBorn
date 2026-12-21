@@ -171,7 +171,7 @@ public class ModPlacedFeatures {
         // The bridge searches the chunk for a crossing and checks the biome at water level.
         register(context, RIVER_BRIDGE_PLACED_KEY,
             configuredFeatures.getOrThrow(ModConfiguredFeatures.RIVER_BRIDGE_KEY),
-            List.of(RarityFilterPlacementModifier.of(24)));
+            List.of(RarityFilterPlacementModifier.of(8)));
     }
 
     public static RegistryKey<PlacedFeature> registerKey(String name) {
