@@ -9,6 +9,11 @@ import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 
 public class ModBlockEntities {
+    public static final BlockEntityType<EnrichmentTableBlockEntity> ENRICHMENT_TABLE = Registry.register(
+        Registries.BLOCK_ENTITY_TYPE, Identifier.of(Caveborn.MOD_ID, "enrichment_table"),
+        FabricBlockEntityTypeBuilder.create(EnrichmentTableBlockEntity::new, ModBlocks.ENRICHMENT_TABLE).build()
+    );
+
     public static final BlockEntityType<CrusherBlockEntity> CRUSHER = Registry.register(
         Registries.BLOCK_ENTITY_TYPE,
         Identifier.of(Caveborn.MOD_ID, "crusher"),

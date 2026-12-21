@@ -126,6 +126,8 @@ public class ModItems {
     public static final Item GLASS_EGG_SHELL = registerItem("glass_egg_shell", Item::new, new Item.Settings());
     public static final Item ENRICHED_CRYSTAL_DUST = registerItem("enriched_crystal_dust", Item::new, new Item.Settings());
     public static final Item EGG_SHELL = registerItem("egg_shell", Item::new, new Item.Settings());
+    public static final Item ENRICHED_EGG_SHELL = registerItem("enriched_egg_shell", Item::new,
+        new Item.Settings().rarity(Rarity.RARE));
 
     // Netherite Titanium Items
     public static final Item NETHERITE_TITANIUM_INGOT = registerItem("netherite_titanium_ingot", 
@@ -257,6 +259,7 @@ public class ModItems {
                     entries.add(ModBlocks.REINFORCED_OBSIDIAN);
                     entries.add(ModBlocks.AUTOMATIC_PLAYBACK_BLOCK);
                     entries.add(ModBlocks.CRUSHER);
+                    entries.add(ModBlocks.ENRICHMENT_TABLE);
                     entries.add(ModBlocks.CRYSTAL_GROWTH);
                     entries.add(ModBlocks.VOID_EYE_PLANT);
                     entries.add(ModBlocks.VOID_LANTERN);
@@ -268,6 +271,7 @@ public class ModItems {
                     entries.add(GLASS_EGG_SHELL);
                     entries.add(ENRICHED_CRYSTAL_DUST);
                     entries.add(EGG_SHELL);
+                    entries.add(ENRICHED_EGG_SHELL);
                     // Netherite Titanium
                     ModBlocks.NETHERITE_TITANIUM.all().forEach(entries::add);
                     entries.add(NETHERITE_TITANIUM_INGOT);

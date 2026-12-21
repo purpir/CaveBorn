@@ -387,6 +387,17 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                     .criterion(hasItem(ModBlocks.REINFORCED_OBSIDIAN), conditionsFromItem(ModBlocks.REINFORCED_OBSIDIAN))
                     .offerTo(exporter);
 
+                createShaped(RecipeCategory.MISC, ModBlocks.ENRICHMENT_TABLE)
+                    .pattern("GCG")
+                    .pattern(" W ")
+                    .pattern("OOO")
+                    .input('G', Items.GOLD_INGOT)
+                    .input('C', ModItems.ENRICHED_CRYSTAL_DUST)
+                    .input('W', Items.CRAFTING_TABLE)
+                    .input('O', Items.OBSIDIAN)
+                    .criterion(hasItem(ModItems.ENRICHED_CRYSTAL_DUST), conditionsFromItem(ModItems.ENRICHED_CRYSTAL_DUST))
+                    .offerTo(exporter);
+
                 createShaped(RecipeCategory.REDSTONE, ModBlocks.CRUSHER)
                     .pattern("CPC")
                     .pattern("GBG")

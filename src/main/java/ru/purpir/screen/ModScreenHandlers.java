@@ -11,6 +11,10 @@ import net.minecraft.util.math.BlockPos;
 import ru.purpir.Caveborn;
 
 public class ModScreenHandlers {
+    public static final ScreenHandlerType<EnrichmentScreenHandler> ENRICHMENT_TABLE =
+        Registry.register(Registries.SCREEN_HANDLER, Identifier.of(Caveborn.MOD_ID, "enrichment_table"),
+            new ScreenHandlerType<>(EnrichmentScreenHandler::new, FeatureFlags.VANILLA_FEATURES));
+
     public static final ScreenHandlerType<BagScreenHandler> BAG_SCREEN_HANDLER = 
         Registry.register(Registries.SCREEN_HANDLER, Identifier.of(Caveborn.MOD_ID, "bag"),
             new ScreenHandlerType<>((syncId, playerInventory) -> 

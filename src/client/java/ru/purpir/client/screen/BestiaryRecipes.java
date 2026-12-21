@@ -14,6 +14,7 @@ import ru.purpir.item.ModItems;
 import ru.purpir.block.MapleBlocks;
 import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.CrusherBlockEntity.CrushingRecipe;
+import ru.purpir.block.entity.EnrichmentRecipe;
 import ru.purpir.city.CityGear;
 
 import java.util.*;
@@ -45,6 +46,17 @@ final class BestiaryRecipes {
         add(new Page(ItemStack.EMPTY, Text.translatable("bestiary.caveborn.catching_fireflies"), 1,
             List.of(List.of(new ItemStack(ModItems.JAR))), new ItemStack(ModItems.FIREFLY_JAR),
             Text.translatable("bestiary.caveborn.catching_fireflies_hint")), true);
+        for (var recipe : EnrichmentRecipe.ALL) {
+            var station = new ItemStack(ModBlocks.ENRICHMENT_TABLE);
+            var inputs = recipe.inputs().stream().map(item -> List.of(new ItemStack(item))).toList();
+            var page = new Page(station, station.getName(), 3, List.of(
+                List.of(), inputs.get(1), List.of(),
+                inputs.get(4), inputs.get(0), inputs.get(2),
+                List.of(), inputs.get(3), List.of()),
+                new ItemStack(recipe.output()), Text.translatable("bestiary.caveborn.enrichment_hint", EnrichmentRecipe.TICKS / 20));
+            add(page, true);
+            uses.computeIfAbsent(station.getItem(), key -> new ArrayList<>()).add(page);
+        }
         for (var recipe : CrushingRecipe.ALL) {
             var station = new ItemStack(ModBlocks.CRUSHER);
             add(new Page(station, station.getName(), 1, List.of(List.of(new ItemStack(recipe.input()))),

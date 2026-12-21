@@ -179,6 +179,11 @@ public class ModBlocks {
             .requiresTool()
             .sounds(BlockSoundGroup.METAL));
 
+    public static final Block ENRICHMENT_TABLE = registerBlock("enrichment_table",
+        EnrichmentTableBlock::new, AbstractBlock.Settings.create()
+            .mapColor(MapColor.DEEPSLATE_GRAY).strength(4.0f, 8.0f).requiresTool().nonOpaque()
+            .sounds(BlockSoundGroup.METAL));
+
     public static final Block CRUSHER = registerBlock("crusher",
         CrusherBlock::new,
         AbstractBlock.Settings.create()

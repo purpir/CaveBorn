@@ -54,6 +54,7 @@ public class ModLootTableProvider extends FabricBlockLootTableProvider {
         addDrop(ModBlocks.IRON_CASING);
         addDrop(ModBlocks.COBALT_CASING);
         addDrop(ModBlocks.CRUSHER);
+        addDrop(ModBlocks.ENRICHMENT_TABLE);
         addDrop(ModBlocks.CRYSTAL_GROWTH);
         addDrop(ModBlocks.SOLAR_IRIS);
         addDrop(ModBlocks.VOID_EYE_PLANT);

@@ -694,6 +694,7 @@ public final class BestiaryScreen extends Screen {
             case "bags" -> List.of(ModItems.BAG, CityGear.PACK);
             case "fracture" -> List.of(ModItems.CRACK_HAMMER);
             case "crushing" -> List.of(ModBlocks.CRUSHER, ModItems.LIMESTONE_DUST, ModItems.CRYSTAL_DUST, ModItems.OBSIDIAN_PLATE);
+            case "enrichment" -> List.of(ModBlocks.ENRICHMENT_TABLE, ModItems.EGG_SHELL, ModItems.ENRICHED_EGG_SHELL);
             case "farm" -> List.of(ModItems.EGG_SHELL, ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.AUTOMATIC_SPAWNER);
             case "void" -> List.of(ModItems.VACUUMITE_SWORD);
             case "camp", "cache" -> List.of(ModItems.RUSTED_MINER_KEY, CityGear.PICK);

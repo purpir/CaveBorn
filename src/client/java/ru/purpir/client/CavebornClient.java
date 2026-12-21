@@ -25,6 +25,7 @@ import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
 import ru.purpir.city.CityGate;
 import ru.purpir.client.render.CityGateRenderer;
+import ru.purpir.client.render.EnrichmentTableRenderer;
 import ru.purpir.client.render.HudPart;
 import ru.purpir.client.render.ElementalHud;
 import ru.purpir.client.render.BladeDanceRenderer;
@@ -45,6 +46,7 @@ import ru.purpir.client.screen.BagScreen;
 import ru.purpir.client.screen.BestiaryScreen;
 import ru.purpir.client.screen.CityMapScreen;
 import ru.purpir.client.screen.CrusherScreen;
+import ru.purpir.client.screen.EnrichmentScreen;
 import ru.purpir.client.screen.AutoSpawnerScreen;
 import ru.purpir.client.screen.AutoSpawnerStorageScreen;
 import ru.purpir.client.screen.EventAltarScreen;
@@ -139,6 +141,7 @@ public class CavebornClient implements ClientModInitializer {
         // Регистрируем экран сумки
         HandledScreens.register(ModScreenHandlers.BAG_SCREEN_HANDLER, BagScreen::new);
         HandledScreens.register(ModScreenHandlers.CRUSHER_SCREEN_HANDLER, CrusherScreen::new);
+        HandledScreens.register(ModScreenHandlers.ENRICHMENT_TABLE, EnrichmentScreen::new);
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_SCREEN_HANDLER, AutoSpawnerScreen::new);
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_STORAGE_SCREEN_HANDLER, AutoSpawnerStorageScreen::new);
         EntityRendererRegistry.register(ModEntities.CAVE_FIREFLY, EmptyEntityRenderer::new);
@@ -149,6 +152,7 @@ public class CavebornClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.AUTOMATIC_SPAWNER, AutomaticSpawnerBlockEntityRenderer::new);
         BlockEntityRendererFactories.register(CityGate.motorType, CityGateRenderer::new);
+        BlockEntityRendererFactories.register(ModBlockEntities.ENRICHMENT_TABLE, EnrichmentTableRenderer::new);
         RootBindingChainRenderer.register();
         LaserTransmitterRenderer.register();
         if (MinecartTransportHandler.ENABLED) {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "caveborn:enriched_crystal_dust",
+    "G": "minecraft:gold_ingot",
+    "O": "minecraft:obsidian",
+    "W": "minecraft:crafting_table"
+  },
+  "pattern": [
+    "GCG",
+    " W ",
+    "OOO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "caveborn:enrichment_table"
+  }
+}

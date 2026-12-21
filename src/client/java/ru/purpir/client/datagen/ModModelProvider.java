@@ -85,6 +85,7 @@ public class ModModelProvider extends FabricModelProvider {
         itemModelGenerator.register(ModItems.GLASS_EGG_SHELL, Models.GENERATED);
         itemModelGenerator.register(ModItems.ENRICHED_CRYSTAL_DUST, Models.GENERATED);
         itemModelGenerator.register(ModItems.EGG_SHELL, Models.GENERATED);
+        // The enriched shell uses a custom layered model with an animated highlight.
 
         itemModelGenerator.register(ModItems.NETHERITE_TITANIUM_INGOT, Models.GENERATED);
         itemModelGenerator.register(ModItems.NETHERITE_TITANIUM_SWORD, Models.HANDHELD);
