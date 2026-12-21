@@ -94,6 +94,8 @@ final class BestiaryCatalog {
         topic("mechanics", "fracture", ModItems.CRACK_HAMMER);
         topic("mechanics", "crushing", ModBlocks.CRUSHER);
         topic("mechanics", "enrichment", ModBlocks.ENRICHMENT_TABLE);
+        topic("mechanics", "zombie_egg", ModItems.ZOMBIE_ELEMENT);
+        topic("mechanics", "skeleton_egg", ModItems.SKELETON_ELEMENT);
         topic("mechanics", "farm", ModBlocks.AUTOMATIC_SPAWNER);
         topic("mechanics", "void", ModItems.VACUUMITE_SWORD);
         topic("mechanics", "altar", Items.RESPAWN_ANCHOR);
@@ -204,10 +206,10 @@ final class BestiaryCatalog {
             ModItems.NETHERITE_TITANIUM_INGOT, ModItems.BRONZE_INGOT, ModItems.VACUUMITE_INGOT,
             ModItems.LIMESTONE_DUST, ModItems.OBSIDIAN_PLATE, ModItems.CRYSTAL_DUST,
             ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
-            ModItems.ENRICHED_EGG_SHELL,
+            ModItems.ENRICHED_EGG_SHELL, ModItems.ZOMBIE_ELEMENT, ModItems.SKELETON_ELEMENT,
             ModItems.ENDER_PEARL_SHARD, CityGear.FUSE, ModItems.SOLAR_CRYSTAL);
         shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.MAPLE_SAP, ModItems.MAPLE_SYRUP,
-            ModItems.CHOCOLATE_BAR, ModItems.RUSTED_MINER_KEY, CityGear.PICK,
+            ModItems.CHOCOLATE_BAR, ModItems.ZOMBIE_PARTICLE, ModItems.SKELETON_PARTICLE, ModItems.RUSTED_MINER_KEY, CityGear.PICK,
             ModItems.RAW_ZINC, ModItems.RAW_COBALT, ModItems.RAW_TITANIUM, ModItems.RAW_BRONZE, ModItems.RAW_VACUUMITE,
             CityGear.PACK, CityGear.ROYAL_PICKAXE, CityGear.VAULT_KEY, CityGear.CORE, CityGear.BLUEPRINT,
             CityGear.ANCIENT_CRYSTAL, CityGear.WARDEN_SEAL, CityGear.ENGINEER_SEAL, CityGear.BORER_SEAL);
@@ -236,7 +238,10 @@ final class BestiaryCatalog {
             var id = Registries.ITEM.getId(item).getPath();
             var stack = new ItemStack(item);
             String body = tr("entry." + id);
-            if (id.endsWith("_element")) body += "\n\n" + tr("element_loot");
+            if (item == ModItems.FIRE_ELEMENT || item == ModItems.WATER_ELEMENT || item == ModItems.ICE_ELEMENT
+                    || item == ModItems.GRASS_ELEMENT || item == ModItems.MOON_ELEMENT) {
+                body += "\n\n" + tr("element_loot");
+            }
             var article = new Entry(id, stack.getName().getString(), stack, body);
             articles.put(item, article);
             groups.put(item, group);

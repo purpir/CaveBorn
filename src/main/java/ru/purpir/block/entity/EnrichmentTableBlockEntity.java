@@ -36,13 +36,14 @@ public class EnrichmentTableBlockEntity extends LockableContainerBlockEntity imp
 
     public static void tick(World world, BlockPos pos, BlockState state, EnrichmentTableBlockEntity table) {
         int elapsed = table.progress.get(0);
-        var recipe = EnrichmentRecipe.forInput(table.getStack(0));
-        if (recipe != null && recipe.matches(table)) {
+        // A finished shell can stay in the center as the input for the next operation.
+        if (elapsed == EnrichmentRecipe.TICKS && EnrichmentRecipe.isResult(table.getStack(0))) return;
+        var recipe = EnrichmentRecipe.find(table);
+        if (recipe != null) {
             if (++elapsed >= EnrichmentRecipe.TICKS) {
                 for (int i = 1; i < table.size(); i++) table.stacks.set(i, ItemStack.EMPTY);
                 table.stacks.set(0, new ItemStack(recipe.output()));
                 world.playSound(null, pos, SoundEvents.BLOCK_ENCHANTMENT_TABLE_USE, SoundCategory.BLOCKS, 0.8f, 1.25f);
-                elapsed = 0;
             }
             table.progress.set(0, elapsed);
             table.markDirty();
@@ -50,7 +51,7 @@ public class EnrichmentTableBlockEntity extends LockableContainerBlockEntity imp
             table.progress.set(0, 0);
             table.markDirty();
         }
-        var visible = table.progress.get(0) > 0 ? table.getStack(0) : ItemStack.EMPTY;
+        var visible = table.active() ? table.getStack(0) : ItemStack.EMPTY;
         if (table.display.getItem() != visible.getItem()) {
             table.display = visible.isEmpty() ? ItemStack.EMPTY : visible.getItem().getDefaultStack();
             world.updateListeners(pos, state, state, Block.NOTIFY_LISTENERS);
@@ -58,6 +59,10 @@ public class EnrichmentTableBlockEntity extends LockableContainerBlockEntity imp
     }
 
     public ItemStack displayStack() { return display; }
+
+    private boolean active() {
+        return progress.get(0) > 0 && progress.get(0) < EnrichmentRecipe.TICKS;
+    }
 
     // Send only the visible item, including when a player enters an already active chunk.
     @Override
@@ -89,7 +94,7 @@ public class EnrichmentTableBlockEntity extends LockableContainerBlockEntity imp
     @Override public boolean isValid(int slot, ItemStack stack) { return EnrichmentRecipe.accepts(this, slot, stack); }
     @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isValid(slot, stack); }
     @Override public boolean canExtract(int slot, ItemStack stack, Direction side) {
-        return slot == 0 && EnrichmentRecipe.isResult(stack);
+        return slot == 0 && progress.get(0) == EnrichmentRecipe.TICKS && EnrichmentRecipe.isResult(stack);
     }
 
     @Override
@@ -107,7 +112,7 @@ public class EnrichmentTableBlockEntity extends LockableContainerBlockEntity imp
         }
         Inventories.readData(view, stacks);
         progress.set(0, view.getInt("progress", 0));
-        display = progress.get(0) > 0 ? getStack(0).getItem().getDefaultStack() : ItemStack.EMPTY;
+        display = active() ? getStack(0).getItem().getDefaultStack() : ItemStack.EMPTY;
     }
 
     @Override

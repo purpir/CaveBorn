@@ -40,7 +40,8 @@ public class EnrichmentScreenHandler extends ScreenHandler {
     }
 
     public int elapsed() { return progress.get(0); }
-    public boolean finished() { return EnrichmentRecipe.isResult(inventory.getStack(0)); }
+    public EnrichmentRecipe preview(long cycle) { return EnrichmentRecipe.preview(inventory, cycle); }
+    public boolean finished() { return elapsed() == EnrichmentRecipe.TICKS && EnrichmentRecipe.isResult(inventory.getStack(0)); }
 
     @Override
     public boolean canUse(PlayerEntity player) {

@@ -31,9 +31,9 @@ public class EnrichmentScreen extends HandledScreen<EnrichmentScreenHandler> {
         g.fillGradient(x + 5, y + 17, x + 171, y + 126, 0xff0d1528, 0xff19253c);
         int cx = x + 88, cy = y + 65;
         double time = Util.getMeasuringTimeMs() / 1000.0;
-        boolean active = handler.elapsed() > 0;
         boolean done = handler.finished();
-        var recipe = EnrichmentRecipe.forInput(handler.getSlot(0).getStack());
+        boolean active = handler.elapsed() > 0 && !done;
+        var recipe = active ? null : handler.preview((long) (time / 2));
         if (recipe != selectedRecipe) {
             selectedRecipe = recipe;
             hints = recipe == null ? List.of() : recipe.inputs().stream().map(ItemStack::new).toList();

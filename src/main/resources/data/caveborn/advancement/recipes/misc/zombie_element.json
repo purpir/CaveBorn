@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "conditions": {
+        "items": [
+          {
+            "items": "caveborn:zombie_particle"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "caveborn:zombie_element"
+    ]
+  }
+}

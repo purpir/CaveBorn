@@ -46,3 +46,19 @@ The Fabric 1.21.10 block entity for `caveborn:enrichment_table` keeps working wi
 Run `gradlew.bat -PgameTests runGameTest` with JDK 21. EnrichmentTableTest checks the crafting recipe, glowstone dust, interruption, save and restore, consumption and absence of enchantment glint. The center item selects the recipe and its four hints. The shell model layers an animated highlight over the original shell texture. The disposable client world in `build/enrichment` verifies Shift-click, progress synchronization, the recipe view and the Russian and English articles.
 
 EnrichmentTableRenderer animates the input, four beams and sparks on the client. The server sends the visible item on chunk load and when the display changes. The integrated client test closed the menu, interrupted and resumed the process, then checked that the effects disappeared on completion. See `build/enrichment/run/screenshots/*world-*.png`.
+
+## Zombie spawn egg
+
+ElementLoot adds a 1% player-credited drop to the zombie loot table. A shapeless recipe turns one `caveborn:zombie_particle`, rotten flesh, enriched crystal dust and blue dye into `caveborn:zombie_element`. EnrichmentRecipe combines the element, three more particles and the enriched shell to produce `minecraft:zombie_spawn_egg`. A completed operation retains 1800 ticks until the inventory changes, so a shell can serve as the next input without reporting completion or allowing hopper extraction during processing.
+
+The server tests exercise seeded loot rolls, crafting and both consecutive cycles. The client lab verified progress, automatic spawner compatibility and both languages. See `build/enrichment/run/screenshots/0010_zombie-active.png` and `0012_book.png`. Run `tools/element_items.py` to regenerate the animated sprites.
+
+## Skeleton spawn egg
+
+Ordinary skeletons now have a 1% chance to drop `caveborn:skeleton_particle` on player kills. Combine one particle with a bone, white dye and enriched crystal dust to craft `caveborn:skeleton_element`. Place it above the enriched shell with three more particles in the remaining slots. After 90 seconds the table produces `minecraft:skeleton_spawn_egg`.
+
+The table cycles through recipes for the same shell until an ingredient selects one. It rejects mixed zombie and skeleton ingredients. Both languages use the same naming pattern as the other elements. All 17 server tests passed. The client lab verified both translations, the recipe hints, the finished egg and automatic spawner compatibility. See `build/enrichment/run/screenshots/0011_skeleton-active.png` and `0013_book.png`.
+
+## Looting and mob particles
+
+Zombie and skeleton particles use the vanilla Looting bonus. The base chance on player kills is 1%. Looting I, II and III raise it to 2%, 3% and 4% respectively. The server tests sample 10,000 rolls per mob and level with the netherite titanium sword and verify that uncredited kills give no particles.

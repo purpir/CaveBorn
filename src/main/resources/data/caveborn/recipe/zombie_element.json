@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:rotten_flesh",
+    "caveborn:zombie_particle",
+    "caveborn:enriched_crystal_dust",
+    "minecraft:blue_dye"
+  ],
+  "result": {
+    "id": "caveborn:zombie_element",
+    "count": 1
+  }
+}

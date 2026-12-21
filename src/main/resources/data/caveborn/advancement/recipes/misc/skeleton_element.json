@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "conditions": {
+        "items": [
+          {
+            "items": "caveborn:skeleton_particle"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "caveborn:skeleton_element"
+    ]
+  }
+}

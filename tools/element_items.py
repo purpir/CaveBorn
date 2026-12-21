@@ -1,4 +1,4 @@
-"""Generate animated item sprites for the five elements and two titanium parts."""
+"""Generate animated element and particle sprites and two titanium parts."""
 from math import cos, sin, pi, hypot
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -11,7 +11,9 @@ palettes = {
     "water": "080f30 102559 163d94 1160d4 119afc 22e4fa 94fff7 ffffff",
     "ice": "130f32 24245d 3e4492 566bd7 759fff 89e9ff d2ffff ffffff",
     "grass": "071d24 0b3933 096240 10a050 6bdd37 befa42 efff92 fffff4",
-    "moon": "140c2e 2d1554 542691 864ccd bb87fa e1baff fce6ff ffffff"
+    "moon": "140c2e 2d1554 542691 864ccd bb87fa e1baff fce6ff ffffff",
+    "zombie": "071427 102840 174353 336636 65a541 9ad75b ddff89 f2fff9",
+    "skeleton": "100e21 261d43 403765 72698f a4a2bb d2d2df f2f0e2 ffffff"
 }
 gold = "180d20 4e2330 86412a c27731 f8b850 ffe19a fff9da".split()
 gold = ["#" + c for c in gold]
@@ -142,6 +144,58 @@ def icon(name, t):
         line(7,18,13,20,13)
         star(23,18,cos(a))
         star(13,9,-cos(a))
+    if name == "skeleton":
+        # Ivory skull with a split brow, a shaded jaw and flickering violet eyes.
+        poly(0,7,12,11,7,20,7,24,12,24,18,21,21,20,25,11,25,10,21,7,18)
+        poly(4,8,12,12,8,19,8,23,12,23,18,20,20,19,24,12,24,11,20,8,18)
+        poly(5,8,12,12,8,19,8,22,12,22,17,19,20,12,20,8,17)
+        poly(6,9,12,12,8,17,8,15,12,10,14)
+        line(7,10,12,13,9,15,9)
+        line(3,18,8,16,10,17,11,15,13)
+        for x in (9,17):
+            d.rounded_rectangle((x,14,x+5,18),1,p[0])
+            d.line((x+1,16,x+3,16),"#7447be")
+            d.point((x+2,16),"#f9eaff" if sin(a)>.2 else "#b983ff")
+        line(1,15,19,16,19,16,18)
+        line(2,12,21,19,21)
+        for x in (12,14,16,18):
+            line(6,x,22,x,23)
+        star(7,10+sin(a),cos(a))
+        star(24,20+cos(a),-cos(a))
+    if name == "zombie":
+        # A broken green mask with blue light behind the eye sockets.
+        poly(0,8,11,11,8,20,8,23,11,23,20,20,21,20,24,11,24,11,21,8,20)
+        poly(3,9,11,11,9,20,9,22,11,22,19,19,20,19,23,12,23,12,20,9,19)
+        poly(4,9,11,11,9,19,9,21,11,21,18,18,19,18,21,12,21,12,19,9,18)
+        poly(5,9,11,11,9,17,9,14,12,12,12,11,14,9,14)
+        line(6,10,11,12,9,15,9)
+        line(2,18,9,16,11,17,12,16,13)
+        for x in (10,17):
+            d.rectangle((x,14,x+4,17),p[0])
+            d.line((x+1,15,x+3,15),"#31caff")
+            d.point((x+2,15),"#ffffff" if cos(a) > 0 else "#75eaff")
+        line(2,15,18,16,18)
+        line(1,12,20,19,20)
+        for x in (13,16,18):
+            line(1,x,21,x,22)
+        for i,x in enumerate((7,24,21)):
+            star(x,21-((t+5*i)%16)*.75,sin(a+i*2))
+    return image
+
+
+def mob_particle(t, colors):
+    image = Image.new("RGBA",(16,16))
+    d = ImageDraw.Draw(image)
+    a = 2*pi*t/16
+    dx = round(1.5*sin(a))
+    edge, shade, flame, core, light, spark = colors
+    d.polygon([(2,10),(4,6),(5,8),(9+dx,1),(10,7),(13,5),(12,11),(9,14),(5,14)],edge)
+    d.polygon([(3,10),(5,9),(9+dx,3),(8,10),(12,7),(11,11),(9,13),(5,13)],shade)
+    d.polygon([(4,10),(8,6),(7,10),(10,9),(9,12),(6,13)],flame)
+    d.polygon([(5,10),(7,8),(9,10),(7,12)],core)
+    d.line((6,10,7,9,7,11),light)
+    for i,x in enumerate((3,12,14)):
+        d.point((x,2+(t+5*i)%16//3),spark if sin(a+i*2)>0 else shade)
     return image
 
 
@@ -169,6 +223,15 @@ def titanium():
 
 
 titanium()
+for mob, colors in {
+    "zombie": ("#0e2930","#339555","#aeef58","#56e5ee","#f3ffff","#ddff89"),
+    "skeleton": ("#251c3b","#999aba","#fffbe7","#bb88ff","#ffffff","#f4eaff")
+}.items():
+    particle = Image.new("RGBA",(16,16*16))
+    for t in range(16):
+        particle.paste(mob_particle(t, colors),(0,t*16))
+    particle.save(out/f"{mob}_particle.png")
+    (out/f"{mob}_particle.png.mcmeta").write_text('{"animation": {"frametime": 2}}\n',encoding="utf-8")
 for name in palettes:
     sheet = Image.new("RGBA",(32,32*16))
     for t in range(16):
@@ -179,12 +242,12 @@ for name in palettes:
 
 frames = []
 for t in range(16):
-    row=Image.new("RGB",(176,36),"#161422")
+    row=Image.new("RGB",(1+35*len(palettes),36),"#161422")
     for i,name in enumerate(palettes):
         with Image.open(out/f"{name}_element.png") as sheet:
             tile=sheet.crop((0,t*32,32,t*32+32))
             row.paste(tile,(2+i*35,2),tile)
-    frames.append(row.resize((880,180), Image.Resampling.NEAREST))
+    frames.append(row.resize((row.width*5,180), Image.Resampling.NEAREST))
 frames[0].save(preview/"element-items.gif",save_all=True,append_images=frames[1:],duration=100,loop=0,disposal=2)
 frames[0].save(preview/"element-items.png")
 row=Image.new("RGB",(60,20),"#161422")
