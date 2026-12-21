@@ -131,8 +131,15 @@ public final class BladeDanceRenderer {
         var player = client.player;
         if (player == null || client.options.hudHidden || player.isSpectator()
                 || BladeDance.infused(player.getMainHandStack()) == null) return;
-        var state = BladeDance.of(player);
-        int x = 2, y = g.getScaledWindowHeight() - (g.getScaledWindowWidth() < 354 ? 96 : 57);
+        drawHud(g, BladeDance.of(player));
+    }
+
+    static HudPart.Box drawHud(DrawContext g, BladeDance state) {
+        var client = MinecraftClient.getInstance();
+        var box = HudPart.BLADES.place(g, g.getScaledWindowWidth() - 84,
+            g.getScaledWindowHeight() - (g.getScaledWindowWidth() < 354 ? 96 : 57), 82, 36);
+        box.push(g);
+        int x = 0, y = 0;
         boolean ready = state.points() == BladeDance.MAX;
         int gold = ready ? 0xffffe992 : 0xffe6ad46;
         g.fill(x, y, x + 82, y + 36, 0xc0181724);
@@ -147,5 +154,7 @@ public final class BladeDanceRenderer {
         Text label = ready ? Text.translatable("hud.caveborn.blade_dance.ready")
             : Text.translatable("hud.caveborn.blade_dance", state.points());
         g.drawCenteredTextWithShadow(client.textRenderer, label, x + 41, y + 25, ready ? gold : 0xfffff4d2);
+        g.getMatrices().popMatrix();
+        return box;
     }
 }

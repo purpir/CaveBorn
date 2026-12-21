@@ -23,6 +23,7 @@
     "CameraMixin",
     "MinecraftClientMixin",
     "GameMenuScreenMixin",
+    "GameOptionsScreenMixin",
     "InGameHudMixin"
   ],
   "injectors": {

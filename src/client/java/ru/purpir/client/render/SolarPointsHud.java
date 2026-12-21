@@ -23,9 +23,14 @@ public class SolarPointsHud {
             return;
         }
 
-        int x = 2;
-        int y = client.getWindow().getScaledHeight() - HEIGHT - 2;
-        int points = SolarPointsClientState.getPoints();
+        draw(context, SolarPointsClientState.getPoints());
+    }
+
+    static HudPart.Box draw(DrawContext context, int points) {
+        var client = MinecraftClient.getInstance();
+        var box = HudPart.SOLAR.place(context, 2, context.getScaledWindowHeight() - HEIGHT - 2, WIDTH, HEIGHT);
+        box.push(context);
+        int x = 0, y = 0;
         int fillWidth = (WIDTH - 4) * points / 100;
 
         context.fill(x, y, x + WIDTH, y + HEIGHT, 0xaa08090d);
@@ -39,6 +44,8 @@ public class SolarPointsHud {
         int textY = y + 4;
         context.drawText(client.textRenderer, text, textX + 1, textY + 1, 0xaa000000, false);
         context.drawText(client.textRenderer, text, textX, textY, 0xffffffff, false);
+        context.getMatrices().popMatrix();
+        return box;
     }
 
     static boolean isHoldingSolarIndicatorItem() {

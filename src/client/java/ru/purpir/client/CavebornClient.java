@@ -25,6 +25,8 @@ import ru.purpir.block.ModBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
 import ru.purpir.city.CityGate;
 import ru.purpir.client.render.CityGateRenderer;
+import ru.purpir.client.render.HudPart;
+import ru.purpir.client.render.ElementalHud;
 import ru.purpir.client.render.BladeDanceRenderer;
 import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
@@ -85,8 +87,9 @@ public class CavebornClient implements ClientModInitializer {
                     .formatted(net.minecraft.util.Formatting.AQUA));
             }
         });
+        HudPart.load();
         SolarPointsHud.register();
-        ru.purpir.client.render.ElementalHud.register();
+        ElementalHud.register();
         ru.purpir.client.render.ElementalModel.register();
         ru.purpir.client.render.ElementalEffects.register();
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.HpLogPayload.ID,
@@ -99,9 +102,8 @@ public class CavebornClient implements ClientModInitializer {
                 || !(client.crosshairTarget instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) return;
             String hp = "♥ " + Math.round(target.getHealth() * 10) / 10f + " / " + Math.round(target.getMaxHealth() * 10) / 10f;
-            draw.drawCenteredTextWithShadow(client.textRenderer, hp, draw.getScaledWindowWidth() / 2,
-                draw.getScaledWindowHeight() / 2 + 16, 0xffff7676);
-            ru.purpir.client.render.ElementalHud.timers(draw, target);
+            ElementalHud.health(draw, hp);
+            ElementalHud.timers(draw, target);
         });
         BladeDanceRenderer.register();
         ru.purpir.client.render.SolarWings.register();

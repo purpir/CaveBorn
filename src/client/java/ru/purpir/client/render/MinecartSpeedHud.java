@@ -31,9 +31,15 @@ public final class MinecartSpeedHud {
             return;
         }
 
-        int x = client.getWindow().getScaledWidth() / 2 - WIDTH / 2;
-        int y = client.getWindow().getScaledHeight() - 32;
-        float speed = Math.max(0.0F, Math.min(36.0F, carrier.caveborn$getMinecartSpeed()));
+        draw(context, Math.clamp(carrier.caveborn$getMinecartSpeed(), 0f, 36f));
+    }
+
+    static HudPart.Box draw(DrawContext context, float speed) {
+        var client = MinecraftClient.getInstance();
+        var box = HudPart.SPEED.place(context, (context.getScaledWindowWidth() - WIDTH) / 2,
+            context.getScaledWindowHeight() - 32, WIDTH, HEIGHT);
+        box.push(context);
+        int x = 0, y = 0;
         int fillWidth = (int) ((WIDTH - 4) * speed / 36.0F);
 
         context.fill(x, y, x + WIDTH, y + HEIGHT, 0xaa081114);
@@ -47,5 +53,7 @@ public final class MinecartSpeedHud {
         int textY = y + 4;
         context.drawText(client.textRenderer, text, textX + 1, textY + 1, 0xaa000000, false);
         context.drawText(client.textRenderer, text, textX, textY, 0xffffffff, false);
+        context.getMatrices().popMatrix();
+        return box;
     }
 }

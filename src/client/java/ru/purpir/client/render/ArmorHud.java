@@ -194,60 +194,103 @@ public final class ArmorHud {
             g.fillGradient(0, 0, w, h/6, edge, edge & 0xffffff);
             g.fillGradient(0, h-h/6, w, h, edge & 0xffffff, edge);
         }
-        int width = g.getScaledWindowWidth();
-        float scale = Math.min(1f, Math.min(width/490f, g.getScaledWindowHeight()/285f));
+        float scale = scale(g);
         if (client.options.getPerspective().isFirstPerson() && data.activeUntil() > now
                 && NETHERITE_TITANIUM.full(player)) wings(g, now, data.activeUntil() - now, scale);
-        var m = g.getMatrices();
-        m.pushMatrix();
-        m.scale(scale, scale);
-        int y = 8;
-        int panelWidth = 160;
+        int[] counts = new int[SETS.length];
+        int rows = 0;
         for (var set : SETS) {
-            int count = set.count(player);
-            if (count == 0) continue;
-            var meter = meter(player, set, count, data, now);
-            int accent = color(set);
-            boolean flash = last != null && last.set == set && age < 7;
-            int right = 8 + panelWidth;
-            // Cut corners and a single luminous edge keep the meter legible over sky or stone.
-            g.fill(10, y, right-2, y+34, 0xe111101e);
-            g.fill(8, y+2, 10, y+32, accent);
-            g.fill(right-2, y+2, right, y+32, 0xe111101e);
-            g.fill(10, y, right-2, y+1, flash ? PAPER : (accent & 0xffffff) | 0x90000000);
-            g.fill(10, y+33, right-2, y+34, 0xff0a0813);
-            int tint = (accent & 0xffffff) | (flash ? 0x99000000 : 0x33000000);
-            g.fillGradient(11, y+1, right-2, y+32, tint, accent & 0xffffff);
-            g.fill(14, y+6, 34, y+26, 0xdd0c0b15);
-            g.fill(16, y+5, 32, y+6, accent);
-            g.fill(16, y+26, 32, y+27, accent);
-            g.drawItem(ICONS.get(set), 16, y+8);
-            var font = client.textRenderer;
-            line(g, Text.translatable(set.key), 39, y+5, right-66, PAPER);
-            g.drawTextWithShadow(font, count + "/4", right-23, y+5, accent);
-            line(g, meter.label, 39, y+16, right-45, accent);
-            int length = right-45;
-            int filled = (int)Math.round(length * Math.clamp(meter.fill, 0, 1));
-            g.fill(39, y+27, right-6, y+30, 0xff514957);
-            if (filled > 0) {
-                g.fill(39, y+27, 39+filled, y+30, accent);
-                g.fill(39, y+27, 39+filled, y+28, 0x88ffffff);
-                if (filled < length) g.fill(38+filled, y+26, 39+filled, y+31, PAPER);
-            }
-            for (int i=1; i<meter.segments; i++) {
-                int x = 39 + length*i/meter.segments;
-                g.fill(x, y+27, x+2, y+30, 0xff161324);
-            }
-            y += 37;
+            if ((counts[set.ordinal()] = set.count(player)) > 0) rows++;
         }
-        if (last != null && y > 8) {
-            var text = Text.translatable(last.key);
-            int x = 8 + (int)(8 * Math.max(0, 1-age/5));
-            int opacity = (int)(255 * Math.min(1, (32-age)/8));
-            g.fill(x, y, x + client.textRenderer.getWidth(text)+16, y+15, (opacity*3/4 << 24) | 0x100e19);
-            g.fill(x, y, x+3, y+15, opacity << 24 | (color(last.set)&0xffffff));
-            g.drawTextWithShadow(client.textRenderer, text, x+8, y+4, opacity << 24 | 0xfff3cf);
+        if (rows == 0) return;
+        var box = bounds(g, rows);
+        int row = 0;
+        for (var set : SETS) {
+            int count = counts[set.ordinal()];
+            if (count == 0) continue;
+            panel(g, box, row++, set, count, meter(player, set, count, data, now),
+                last != null && last.set == set && age < 7);
+        }
+        if (last != null) notification(g, box, last, age);
+    }
+
+    private static float scale(DrawContext g) {
+        return Math.min(1f, Math.min(g.getScaledWindowWidth()/490f, g.getScaledWindowHeight()/285f));
+    }
+
+    private static HudPart.Box bounds(DrawContext g, int rows) {
+        float scale = scale(g);
+        int margin = Math.round(8 * scale);
+        return HudPart.ARMOR.place(g, margin, margin, (int)Math.ceil(160 * scale), (int)Math.ceil((37 * rows - 3) * scale));
+    }
+
+    static HudPart.Box preview(DrawContext g, boolean notification) {
+        var box = bounds(g, 1);
+        if (notification) return notification(g, box, Trigger.SHARD, 8);
+        panel(g, box, 0, DIAMOND, 4, new Meter(label("shards", 2), 2/3d, 3), false);
+        return box;
+    }
+
+    private static void panel(DrawContext g, HudPart.Box box, int row, ArmorSet set, int count,
+                              Meter meter, boolean flash) {
+        var m = g.getMatrices();
+        box.push(g);
+        m.scale(scale(g), scale(g));
+        m.translate(-8, 0);
+        int y = row * 37;
+        int accent = color(set);
+        int right = 8 + 160;
+        // Cut corners and a single luminous edge keep the meter legible over sky or stone.
+        g.fill(10, y, right-2, y+34, 0xe111101e);
+        g.fill(8, y+2, 10, y+32, accent);
+        g.fill(right-2, y+2, right, y+32, 0xe111101e);
+        g.fill(10, y, right-2, y+1, flash ? PAPER : (accent & 0xffffff) | 0x90000000);
+        g.fill(10, y+33, right-2, y+34, 0xff0a0813);
+        int tint = (accent & 0xffffff) | (flash ? 0x99000000 : 0x33000000);
+        g.fillGradient(11, y+1, right-2, y+32, tint, accent & 0xffffff);
+        g.fill(14, y+6, 34, y+26, 0xdd0c0b15);
+        g.fill(16, y+5, 32, y+6, accent);
+        g.fill(16, y+26, 32, y+27, accent);
+        g.drawItem(ICONS.get(set), 16, y+8);
+        var font = MinecraftClient.getInstance().textRenderer;
+        line(g, Text.translatable(set.key), 39, y+5, right-66, PAPER);
+        g.drawTextWithShadow(font, count + "/4", right-23, y+5, accent);
+        line(g, meter.label, 39, y+16, right-45, accent);
+        int length = right-45;
+        int filled = (int)Math.round(length * Math.clamp(meter.fill, 0, 1));
+        g.fill(39, y+27, right-6, y+30, 0xff514957);
+        if (filled > 0) {
+            g.fill(39, y+27, 39+filled, y+30, accent);
+            g.fill(39, y+27, 39+filled, y+28, 0x88ffffff);
+            if (filled < length) g.fill(38+filled, y+26, 39+filled, y+31, PAPER);
+        }
+        for (int i=1; i<meter.segments; i++) {
+            int x = 39 + length*i/meter.segments;
+            g.fill(x, y+27, x+2, y+30, 0xff161324);
         }
         m.popMatrix();
+    }
+
+    private static HudPart.Box notification(DrawContext g, HudPart.Box armor, Trigger trigger, float age) {
+        var text = Text.translatable(trigger.key);
+        var font = MinecraftClient.getInstance().textRenderer;
+        float scale = scale(g);
+        int width = font.getWidth(text) + 16;
+        int height = (int)Math.ceil(15 * scale);
+        int y = armor.y() + armor.height() + 3;
+        if (y + height > g.getScaledWindowHeight()) y = armor.y() - height - 3;
+        var box = HudPart.PULSE.place(g, armor.x(), y, (int)Math.ceil(width * scale), height);
+        var m = g.getMatrices();
+        m.pushMatrix();
+        scale *= box.scale();
+        int slide = (int)(8 * scale * Math.max(0, 1-age/5));
+        m.translate(Math.min(box.x() + slide, g.getScaledWindowWidth() - box.width()), box.y());
+        m.scale(scale, scale);
+        int opacity = (int)(255 * Math.min(1, (32-age)/8));
+        g.fill(0, 0, width, 15, (opacity*3/4 << 24) | 0x100e19);
+        g.fill(0, 0, 3, 15, opacity << 24 | (color(trigger.set)&0xffffff));
+        g.drawTextWithShadow(font, text, 8, 4, opacity << 24 | 0xfff3cf);
+        m.popMatrix();
+        return box;
     }
 }

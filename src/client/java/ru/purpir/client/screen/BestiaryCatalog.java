@@ -83,6 +83,7 @@ final class BestiaryCatalog {
         topic("start", "first", ModItems.ZINC_KNIFE);
         topic("start", "route", Items.MAP);
         topic("start", "navigation", Items.FEATHER);
+        topic("start", "interface", Items.PAINTING);
         topic("start", "reading", Items.BOOK);
         topic("start", "post", Items.PAPER);
         topic("mechanics", "weeding", Items.IRON_HOE);
