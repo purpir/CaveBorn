@@ -98,6 +98,12 @@ public class ModOreGeneration {
             ModPlacedFeatures.BROKEN_ALTAR_PLACED_KEY
         );
 
+        BiomeModifications.addFeature(
+            BiomeSelectors.includeByKey(BiomeKeys.RIVER, BiomeKeys.FROZEN_RIVER),
+            GenerationStep.Feature.SURFACE_STRUCTURES,
+            ModPlacedFeatures.RIVER_BRIDGE_PLACED_KEY
+        );
+
         // Weed patches - only in plains biome
         BiomeModifications.addFeature(
             BiomeSelectors.includeByKey(BiomeKeys.PLAINS, BiomeKeys.SUNFLOWER_PLAINS),

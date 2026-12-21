@@ -128,6 +128,7 @@ final class BestiaryCatalog {
         topic("world", "end", ModBlocks.BRONZE_ORE);
         topic("world", "amethyst", Items.AMETHYST_SHARD);
         topic("world", "maple_forest", MapleBlocks.LEAVES);
+        topic("world", "river_bridge", Items.OAK_FENCE);
         topic("world", "labyrinths", Items.DEEPSLATE);
         topic("world", "flora", ModBlocks.SOLAR_IRIS);
         topic("world", "weed", ModItems.FIBER);

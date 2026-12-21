@@ -685,6 +685,8 @@
   "bestiary.caveborn.stripping_hint": "Place the block and use any axe on it to remove the bark.",
   "bestiary.caveborn.topic.maple_forest": "Maple Forest",
   "bestiary.caveborn.text.maple_forest": "In temperate regions, look for occasional forests of broad red, orange and golden crowns. Woodland ferns and goldenrod grow among fallen leaves and logs.",
+  "bestiary.caveborn.topic.river_bridge": "River Footbridges",
+  "bestiary.caveborn.text.river_bridge": "Where a river narrows, you may find a wooden footbridge leading to the opposite bank. The deck curves over the water, with lanterns at both ends. Bridges are built from local timber, such as spruce in the taiga or maple in a maple forest.",
   "block.caveborn.maple_log": "Maple Log",
   "bestiary.caveborn.entry.maple_log": "Collect sap before stripping the bark. Hold a zinc knife in your offhand and use a glass bottle on the log. Each log yields four planks.",
   "block.caveborn.maple_wood": "Maple Wood",

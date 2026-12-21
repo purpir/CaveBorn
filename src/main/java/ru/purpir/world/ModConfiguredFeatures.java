@@ -37,6 +37,7 @@ public class ModConfiguredFeatures {
     public static final RegistryKey<ConfiguredFeature<?, ?>> MINERS_CAMP_KEY = registerKey("miners_camp");
     public static final RegistryKey<ConfiguredFeature<?, ?>> HANGING_MINERS_CACHE_KEY = registerKey("hanging_miners_cache");
     public static final RegistryKey<ConfiguredFeature<?, ?>> BROKEN_ALTAR_KEY = registerKey("broken_altar");
+    public static final RegistryKey<ConfiguredFeature<?, ?>> RIVER_BRIDGE_KEY = registerKey("river_bridge");
 
     public static void bootstrap(Registerable<ConfiguredFeature<?, ?>> context) {
         register(context, LABYRINTH_KEY, ModFeatures.LABYRINTH, DefaultFeatureConfig.INSTANCE);
@@ -122,6 +123,7 @@ public class ModConfiguredFeatures {
         register(context, MINERS_CAMP_KEY, ModFeatures.MINERS_CAMP, DefaultFeatureConfig.INSTANCE);
         register(context, HANGING_MINERS_CACHE_KEY, ModFeatures.HANGING_MINERS_CACHE, DefaultFeatureConfig.INSTANCE);
         register(context, BROKEN_ALTAR_KEY, ModFeatures.BROKEN_ALTAR, DefaultFeatureConfig.INSTANCE);
+        register(context, RIVER_BRIDGE_KEY, ModFeatures.RIVER_BRIDGE, DefaultFeatureConfig.INSTANCE);
     }
 
     public static RegistryKey<ConfiguredFeature<?, ?>> registerKey(String name) {

@@ -34,6 +34,7 @@ public class ModPlacedFeatures {
     public static final RegistryKey<PlacedFeature> MINERS_CAMP_PLACED_KEY = registerKey("miners_camp");
     public static final RegistryKey<PlacedFeature> HANGING_MINERS_CACHE_PLACED_KEY = registerKey("hanging_miners_cache");
     public static final RegistryKey<PlacedFeature> BROKEN_ALTAR_PLACED_KEY = registerKey("broken_altar");
+    public static final RegistryKey<PlacedFeature> RIVER_BRIDGE_PLACED_KEY = registerKey("river_bridge");
 
     public static void bootstrap(Registerable<PlacedFeature> context) {
         var configuredFeatures = context.getRegistryLookup(RegistryKeys.CONFIGURED_FEATURE);
@@ -166,6 +167,11 @@ public class ModPlacedFeatures {
                 PlacedFeatures.WORLD_SURFACE_WG_HEIGHTMAP,
                 BiomePlacementModifier.of()
             ));
+
+        // The bridge searches the chunk for a crossing and checks the biome at water level.
+        register(context, RIVER_BRIDGE_PLACED_KEY,
+            configuredFeatures.getOrThrow(ModConfiguredFeatures.RIVER_BRIDGE_KEY),
+            List.of(RarityFilterPlacementModifier.of(24)));
     }
 
     public static RegistryKey<PlacedFeature> registerKey(String name) {

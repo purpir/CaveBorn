@@ -1,3 +1,11 @@
+## River footbridges
+
+`caveborn:river_bridge` uses Fabric 1.21.10 surface features. After a 1-in-24 rarity filter, `RiverBridgeFeature` checks the channel, approaches and footings within the writable 3×3 chunks before placing anything. `BridgeTimber` samples inland because a river biome often covers the shore.
+
+Run `gradlew.bat --offline -PgameTests runGameTest` on JDK 21. The flat test world has sea level at its lower limit, so `RiverBridgeTest` builds an elevated frozen river. It checks an obstructed span, the biome filter, maple banks, width, curvature and step heights.
+
+The original bank search accepted both sides of a small inlet. The `inletOnOneBank` regression test reproduced the problem. The bridge now requires a continuous five-block-wide channel for 16 blocks in both directions. All six server tests passed. In the isolated client under `build/bridge`, seed 42 produced dark oak at X −55, Z −343 and oak at X 1235, Z −1203. Both passed collision and half-step checks. See `build/bridge/run/screenshots/0000_channel.png` and `0002_channel.png`.
+
 ## Elemental sword
 The titanium ingot, solar crystal and ancient solar crystal are individual 16×16 RGBA PNGs with binary alpha, centered silhouettes and 5–8 opaque colors. Titanium uses neutral gray facets. The nugget and diagonal stick follow that scale. Framed elements use centered 32×32 pixel art, a dark stepped outline and 16 frames stacked vertically. Run tools/element_items.py to rebuild the sprites and preview them at integer scales.
 

@@ -1,0 +1,9 @@
+{
+  "feature": "caveborn:river_bridge",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 24
+    }
+  ]
+}
