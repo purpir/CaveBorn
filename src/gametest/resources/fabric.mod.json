@@ -3,6 +3,7 @@
   "id": "caveborn_test",
   "version": "1.0.0",
   "entrypoints": {
-    "fabric-gametest": ["ru.purpir.CaveRopeTest", "ru.purpir.ChocolateBarTest", "ru.purpir.world.RiverBridgeTest"]
+    "fabric-gametest": ["ru.purpir.CaveRopeTest", "ru.purpir.ChocolateBarTest", "ru.purpir.world.RiverBridgeTest",
+      "ru.purpir.world.LocateFeatureTest"]
   }
 }

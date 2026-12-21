@@ -9,6 +9,7 @@ import ru.purpir.block.MapleBlocks;
 import ru.purpir.block.entity.ModBlockEntities;
 import ru.purpir.block.entity.AutoSpawnerSavedData;
 import ru.purpir.command.CavebornCommand;
+import ru.purpir.command.LocateFeatureCommand;
 import ru.purpir.element.ElementCommand;
 import ru.purpir.element.ElementTickHandler;
 import ru.purpir.element.ModElements;
@@ -40,8 +41,10 @@ public class Caveborn implements ModInitializer {
         ModReactions.register();
 
         // Регистрируем команды
+        LocateFeatureCommand.initialize();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             CavebornCommand.register(dispatcher);
+            LocateFeatureCommand.register(dispatcher);
             ElementCommand.register(dispatcher);
         });
         
