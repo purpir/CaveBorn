@@ -20,6 +20,27 @@ public class RiverBridgeTest {
     }
 
     @GameTest
+    public void timberBeyondGenerationRegion(TestContext context) {
+        var world = context.getWorld();
+        var biomes = world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        var chunk = new ChunkPos(context.getAbsolutePos(new BlockPos(0, 0, 160)));
+        var center = chunk.getCenterAtY(64);
+        for (int x = -2; x <= 1; x++) world.getChunk(chunk.x + x, chunk.z);
+        // The flat generator supplies plains. Mark the out-of-bounds chunk as taiga
+        // so an accidental read of its stored biome produces spruce instead of oak.
+        FillBiomeCommand.fillBiome(world, center.add(-40, -4, -4), center.add(-25, 4, 4),
+            biomes.getOrThrow(BiomeKeys.TAIGA));
+        FillBiomeCommand.fillBiome(world, center.add(-24, -4, -4), center.add(19, 4, 4),
+            biomes.getOrThrow(BiomeKeys.RIVER));
+        var start = center.west(22);
+        var end = center.east(6);
+        check(world.getBiome(start.west(5)).matchesKey(BiomeKeys.TAIGA), "Missing distant taiga");
+        check(BridgeTimber.atBanks(world, chunk, start, end, Direction.EAST) == BridgeTimber.OAK,
+            "Timber lookup read the chunk two steps west during generation");
+        context.complete();
+    }
+
+    @GameTest
     public void inletOnOneBank(TestContext context) {
         var world = context.getWorld();
         var chunk = new ChunkPos(context.getAbsolutePos(new BlockPos(-80, 0, 0)));

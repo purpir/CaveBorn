@@ -65,7 +65,7 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
         crossings.sort(Comparator.comparingInt(Crossing::span));
         int bend = random.nextBoolean() ? 1 : -1;
         for (Crossing crossing : crossings) {
-            var wood = BridgeTimber.atBanks(world, crossing.start, crossing.end, crossing.along);
+            var wood = BridgeTimber.atBanks(world, chunk, crossing.start, crossing.end, crossing.along);
             if (crossing.build(world, wood, bend) || crossing.build(world, wood, -bend)) return true;
         }
         return false;

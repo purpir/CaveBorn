@@ -205,7 +205,7 @@ final class BestiaryCatalog {
             ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
             ModItems.ENDER_PEARL_SHARD, CityGear.FUSE, ModItems.SOLAR_CRYSTAL);
         shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.MAPLE_SAP, ModItems.MAPLE_SYRUP,
-            ModItems.RUSTED_MINER_KEY, CityGear.PICK,
+            ModItems.CHOCOLATE_BAR, ModItems.RUSTED_MINER_KEY, CityGear.PICK,
             ModItems.RAW_ZINC, ModItems.RAW_COBALT, ModItems.RAW_TITANIUM, ModItems.RAW_BRONZE, ModItems.RAW_VACUUMITE,
             CityGear.PACK, CityGear.ROYAL_PICKAXE, CityGear.VAULT_KEY, CityGear.CORE, CityGear.BLUEPRINT,
             CityGear.ANCIENT_CRYSTAL, CityGear.WARDEN_SEAL, CityGear.ENGINEER_SEAL, CityGear.BORER_SEAL);

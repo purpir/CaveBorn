@@ -51,6 +51,8 @@ public class ModItems {
         .food(new FoodComponent.Builder().nutrition(12).saturationModifier(0.8f).build(),
             ConsumableComponents.drink().sound(SoundEvents.ITEM_HONEY_BOTTLE_DRINK).build())
         .useRemainder(Items.GLASS_BOTTLE).recipeRemainder(Items.GLASS_BOTTLE));
+    public static final Item CHOCOLATE_BAR = registerItem("chocolate_bar", Item::new, new Item.Settings()
+        .food(new FoodComponent.Builder().nutrition(5).saturationModifier(0.6f).build()));
     public static final Item BAG = registerItem("bag", BagItem::new, new Item.Settings().maxCount(1));
     public static final Item CRACK_HAMMER = registerItem("crack_hammer", CrackHammerItem::new,
         new Item.Settings().pickaxe(ModToolMaterials.CRACK_HAMMER, 4.0F, -3.2F));
@@ -187,6 +189,7 @@ public class ModItems {
                     entries.add(MAPLE_SAP);
                     entries.add(ModBlocks.COOKING_POT);
                     entries.add(MAPLE_SYRUP);
+                    entries.add(CHOCOLATE_BAR);
                     entries.add(ModBlocks.HOGWEED_PASTE);
                     entries.add(ModBlocks.SOLAR_IRIS);
                     MapleBlocks.TIMBER.forEach(entries::add);

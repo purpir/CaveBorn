@@ -4,10 +4,12 @@ import net.minecraft.block.Block;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.WorldView;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeKeys;
+import net.minecraft.world.biome.source.BiomeCoords;
 import ru.purpir.block.MapleBlocks;
 
 import static net.minecraft.block.Blocks.*;
@@ -36,14 +38,20 @@ enum BridgeTimber {
     }
 
     // River biomes often extend past the waterline. Search inland on both shores.
-    static BridgeTimber atBanks(WorldView world, BlockPos start, BlockPos end, Direction along) {
+    static BridgeTimber atBanks(WorldView world, ChunkPos chunk, BlockPos start, BlockPos end, Direction along) {
+        // Features can only read biome data in the surrounding 3x3 chunks. Check the
+        // actual sample after biome blending, which may cross a chunk boundary.
+        var biomes = world.getBiomeAccess().withSource((x, y, z) ->
+            chunk.getChebyshevDistance(BiomeCoords.toChunk(x), BiomeCoords.toChunk(z)) <= 1
+                ? world.getBiomeForNoiseGen(x, y, z)
+                : world.getGeneratorStoredBiome(x, y, z));
         for (int distance = 1; distance <= 21; distance += 4) {
-            var first = world.getBiome(start.offset(along, -distance));
-            var second = world.getBiome(end.offset(along, distance));
+            var first = biomes.getBiome(start.offset(along, -distance));
             if (isLand(first)) return forBiome(first);
+            var second = biomes.getBiome(end.offset(along, distance));
             if (isLand(second)) return forBiome(second);
         }
-        return world.getBiome(start).matchesKey(BiomeKeys.FROZEN_RIVER) ? SPRUCE : OAK;
+        return biomes.getBiome(start).matchesKey(BiomeKeys.FROZEN_RIVER) ? SPRUCE : OAK;
     }
 
     private static boolean isLand(RegistryEntry<Biome> biome) {
