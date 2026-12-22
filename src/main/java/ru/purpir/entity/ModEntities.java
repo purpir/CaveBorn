@@ -2,6 +2,7 @@ package ru.purpir.entity;
 
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -50,6 +51,17 @@ public class ModEntities {
             .maxTrackingRange(64)
             .trackingTickInterval(1));
 
+    public static final EntityType<TumbleweedEntity> TUMBLEWEED = tumbleweed("tumbleweed");
+    public static final EntityType<TumbleweedEntity> RED_TUMBLEWEED = tumbleweed("red_tumbleweed");
+
+    private static EntityType<TumbleweedEntity> tumbleweed(String name) {
+        return register(name, EntityType.Builder.<TumbleweedEntity>create(TumbleweedEntity::new, SpawnGroup.MISC)
+            .dimensions(0.85f, 0.85f)
+            .disableSaving()
+            .maxTrackingRange(5)
+            .trackingTickInterval(1));
+    }
+
     private static <T extends ZombieEntity> EntityType.Builder<T> zombieVariant(EntityType.EntityFactory<T> factory) {
         return EntityType.Builder.create(factory, SpawnGroup.MONSTER)
             .dimensions(0.6f, 1.95f)
@@ -67,6 +79,7 @@ public class ModEntities {
     }
 
     public static void register() {
+        ServerTickEvents.END_WORLD_TICK.register(TumbleweedEntity::trySpawn);
         for (var phantom : java.util.List.of(SOLAR_MINER, SOLAR_DOUBLE)) {
             FabricDefaultAttributeRegistry.register(phantom, net.minecraft.entity.mob.MobEntity.createMobAttributes()
                 .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 20)

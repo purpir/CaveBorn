@@ -5,6 +5,6 @@
   "entrypoints": {
     "fabric-gametest": ["ru.purpir.CaveRopeTest", "ru.purpir.ChocolateBarTest", "ru.purpir.world.RiverBridgeTest",
       "ru.purpir.world.LocateFeatureTest", "ru.purpir.EnrichmentTableTest", "ru.purpir.factory.FactoryTest",
-      "ru.purpir.engineering.EngineeringTest", "ru.purpir.BlastTest"]
+      "ru.purpir.engineering.EngineeringTest", "ru.purpir.BlastTest", "ru.purpir.TumbleweedTest"]
   }
 }

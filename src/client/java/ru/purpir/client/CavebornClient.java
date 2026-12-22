@@ -32,6 +32,7 @@ import ru.purpir.client.render.BladeDanceRenderer;
 import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
+import ru.purpir.client.render.TumbleweedRenderer;
 import ru.purpir.client.render.FireflyParticles;
 import ru.purpir.client.render.ZombieVariantRenderer;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
@@ -160,6 +161,8 @@ public class CavebornClient implements ClientModInitializer {
         FireflyParticles.register();
         EntityRendererRegistry.register(ModEntities.SOLAR_SOUL, EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.CHAOS_RIFT, ChaosRiftEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TUMBLEWEED, TumbleweedRenderer::new);
+        EntityRendererRegistry.register(ModEntities.RED_TUMBLEWEED, TumbleweedRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.AUTOMATIC_SPAWNER, AutomaticSpawnerBlockEntityRenderer::new);
         BlockEntityRendererFactories.register(CityGate.motorType, CityGateRenderer::new);
         BlockEntityRendererFactories.register(ModBlockEntities.ENRICHMENT_TABLE, EnrichmentTableRenderer::new);
