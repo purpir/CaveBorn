@@ -101,14 +101,45 @@ public class EnrichmentTableTest {
         context.complete();
     }
 
+    private static CraftingRecipeInput elementGrid(Item particle, Item drop, Item dye, Item corner, Item center) {
+        return CraftingRecipeInput.create(3, 3, List.of(
+            corner, particle, corner,
+            drop, center, ModItems.ENRICHED_CRYSTAL_DUST,
+            corner, dye, corner
+        ).stream().map(ItemStack::new).toList());
+    }
+
+    private static ItemStack craftElement(TestContext context, Item particle, Item drop, Item dye, Item expected) {
+        var world = context.getWorld();
+        var shard = Items.AMETHYST_SHARD;
+        var sand = Items.SOUL_SAND;
+        var coreParts = CraftingRecipeInput.create(3, 3, List.of(
+            shard, sand, shard,
+            sand, Items.GHAST_TEAR, sand,
+            shard, sand, shard
+        ).stream().map(ItemStack::new).toList());
+        var coreRecipe = world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, coreParts, world).orElseThrow();
+        var core = coreRecipe.value().craft(coreParts, world.getRegistryManager());
+        check(core.isOf(ModItems.SOUL_CORE) && core.getCount() == 1, "Expected one soul core");
+
+        var ingot = ModItems.TITANIUM_INGOT;
+        var withoutCore = elementGrid(particle, drop, dye, ingot, Items.AIR);
+        check(world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, withoutCore, world).isEmpty(),
+            "Crafted without a soul core: " + expected);
+        var withoutTitanium = elementGrid(particle, drop, dye, Items.AIR, core.getItem());
+        check(world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, withoutTitanium, world).isEmpty(),
+            "Crafted without titanium: " + expected);
+        var parts = elementGrid(particle, drop, dye, ingot, core.getItem());
+        var recipe = world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, parts, world).orElseThrow();
+        var element = recipe.value().craft(parts, world.getRegistryManager());
+        check(element.isOf(expected) && element.getCount() == 1, "Expected one " + expected);
+        return element;
+    }
+
     @GameTest
     public void skeletonEgg(TestContext context) {
         var world = context.getWorld();
-        var parts = CraftingRecipeInput.create(2, 2, List.of(Items.WHITE_DYE, ModItems.ENRICHED_CRYSTAL_DUST,
-            ModItems.SKELETON_PARTICLE, Items.BONE).stream().map(ItemStack::new).toList());
-        var recipe = world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, parts, world).orElseThrow();
-        var element = recipe.value().craft(parts, world.getRegistryManager());
-        check(element.isOf(ModItems.SKELETON_ELEMENT) && element.getCount() == 1, "Shapeless skeleton element");
+        var element = craftElement(context, ModItems.SKELETON_PARTICLE, Items.BONE, Items.WHITE_DYE, ModItems.SKELETON_ELEMENT);
 
         var pos = context.getAbsolutePos(new BlockPos(1, 1, 1));
         var state = ModBlocks.ENRICHMENT_TABLE.getDefaultState();
@@ -177,11 +208,7 @@ public class EnrichmentTableTest {
         check(restored.canExtract(0, shell, Direction.DOWN), "Finished shell should be extractable");
         for (int i = 1; i < ingredients.size(); i++) check(restored.getStack(i).isEmpty(), "Unused ingredient " + i);
 
-        var parts = CraftingRecipeInput.create(2, 2, List.of(Items.BLUE_DYE, ModItems.ENRICHED_CRYSTAL_DUST,
-            ModItems.ZOMBIE_PARTICLE, Items.ROTTEN_FLESH).stream().map(ItemStack::new).toList());
-        var elementRecipe = world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, parts, world).orElseThrow();
-        var element = elementRecipe.value().craft(parts, world.getRegistryManager());
-        check(element.isOf(ModItems.ZOMBIE_ELEMENT) && element.getCount() == 1, "Shapeless zombie element");
+        var element = craftElement(context, ModItems.ZOMBIE_PARTICLE, Items.ROTTEN_FLESH, Items.BLUE_DYE, ModItems.ZOMBIE_ELEMENT);
         check(restored.isValid(1, element), "Element in top slot");
         restored.setStack(1, element);
         check(!restored.canExtract(0, shell, Direction.DOWN), "Hopper extracted a recipe input");

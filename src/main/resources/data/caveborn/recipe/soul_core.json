@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "SGS",
+    "ASA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "S": "minecraft:soul_sand",
+    "G": "minecraft:ghast_tear"
+  },
+  "result": {
+    "id": "caveborn:soul_core",
+    "count": 1
+  }
+}

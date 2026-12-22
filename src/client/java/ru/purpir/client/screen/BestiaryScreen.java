@@ -695,9 +695,9 @@ public final class BestiaryScreen extends Screen {
             case "fracture" -> List.of(ModItems.CRACK_HAMMER);
             case "crushing" -> List.of(ModBlocks.CRUSHER, ModItems.LIMESTONE_DUST, ModItems.CRYSTAL_DUST, ModItems.OBSIDIAN_PLATE);
             case "enrichment" -> List.of(ModBlocks.ENRICHMENT_TABLE, ModItems.EGG_SHELL, ModItems.ENRICHED_EGG_SHELL);
-            case "zombie_egg" -> List.of(ModItems.ZOMBIE_PARTICLE, ModItems.ZOMBIE_ELEMENT,
+            case "zombie_egg" -> List.of(ModItems.ZOMBIE_PARTICLE, ModItems.SOUL_CORE, ModItems.ZOMBIE_ELEMENT,
                 ModItems.ENRICHED_EGG_SHELL, ModBlocks.ENRICHMENT_TABLE, ModBlocks.AUTOMATIC_SPAWNER);
-            case "skeleton_egg" -> List.of(ModItems.SKELETON_PARTICLE, ModItems.SKELETON_ELEMENT,
+            case "skeleton_egg" -> List.of(ModItems.SKELETON_PARTICLE, ModItems.SOUL_CORE, ModItems.SKELETON_ELEMENT,
                 ModItems.ENRICHED_EGG_SHELL, ModBlocks.ENRICHMENT_TABLE, ModBlocks.AUTOMATIC_SPAWNER);
             case "farm" -> List.of(ModItems.EGG_SHELL, ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.AUTOMATIC_SPAWNER);
             case "void" -> List.of(ModItems.VACUUMITE_SWORD);

@@ -228,7 +228,7 @@ final class BestiaryCatalog {
             ModItems.NETHERITE_TITANIUM_INGOT, ModItems.BRONZE_INGOT, ModItems.VACUUMITE_INGOT,
             ModItems.LIMESTONE_DUST, ModItems.OBSIDIAN_PLATE, ModItems.CRYSTAL_DUST,
             ModItems.ENRICHED_CRYSTAL_DUST, ModItems.GLASS_EGG_SHELL, ModItems.EGG_SHELL,
-            ModItems.ENRICHED_EGG_SHELL, ModItems.ZOMBIE_ELEMENT, ModItems.SKELETON_ELEMENT,
+            ModItems.ENRICHED_EGG_SHELL, ModItems.SOUL_CORE, ModItems.ZOMBIE_ELEMENT, ModItems.SKELETON_ELEMENT,
             ModItems.ENDER_PEARL_SHARD, CityGear.FUSE, ModItems.SOLAR_CRYSTAL);
         shelf("items", "loot", ModItems.FIBER, ModItems.HOGWEED_JUICE, ModItems.MAPLE_SAP, ModItems.MAPLE_SYRUP,
             ModItems.CHOCOLATE_BAR, ModItems.ZOMBIE_PARTICLE, ModItems.SKELETON_PARTICLE, ModItems.RUSTED_MINER_KEY, CityGear.PICK,

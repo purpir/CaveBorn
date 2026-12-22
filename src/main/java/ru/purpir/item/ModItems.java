@@ -128,6 +128,7 @@ public class ModItems {
     public static final Item EGG_SHELL = registerItem("egg_shell", Item::new, new Item.Settings());
     public static final Item ENRICHED_EGG_SHELL = registerItem("enriched_egg_shell", Item::new,
         new Item.Settings().rarity(Rarity.RARE));
+    public static final Item SOUL_CORE = registerItem("soul_core", Item::new, new Item.Settings().rarity(Rarity.RARE));
     public static final Item ZOMBIE_PARTICLE = registerItem("zombie_particle", Item::new, new Item.Settings().rarity(Rarity.RARE));
     public static final Item ZOMBIE_ELEMENT = registerItem("zombie_element", Item::new, new Item.Settings().rarity(Rarity.RARE));
     public static final Item SKELETON_PARTICLE = registerItem("skeleton_particle", Item::new, new Item.Settings().rarity(Rarity.RARE));
@@ -279,6 +280,7 @@ public class ModItems {
                     entries.add(ENRICHED_CRYSTAL_DUST);
                     entries.add(EGG_SHELL);
                     entries.add(ENRICHED_EGG_SHELL);
+                    entries.add(SOUL_CORE);
                     entries.add(ZOMBIE_PARTICLE);
                     entries.add(ZOMBIE_ELEMENT);
                     entries.add(SKELETON_PARTICLE);
