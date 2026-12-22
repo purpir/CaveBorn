@@ -1,0 +1,7 @@
+{
+  "parent": "caveborn:block/factory_belt",
+  "textures": {
+    "rail": "minecraft:block/yellow_concrete",
+    "paint": "minecraft:block/yellow_concrete"
+  }
+}

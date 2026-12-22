@@ -62,3 +62,11 @@ The table cycles through recipes for the same shell until an ingredient selects 
 ## Looting and mob particles
 
 Zombie and skeleton particles use the vanilla Looting bonus. The base chance on player kills is 1%. Looting I, II and III raise it to 2%, 3% and 4% respectively. The server tests sample 10,000 rolls per mob and level with the netherite titanium sword and verify that uncredited kills give no particles.
+
+## Engineering bench
+
+The client uses the caveborn:mechanism special item model and layered world geometry for the engineering equipment. WeaponParts bakes the moving parts. MechanismFx passes server shot endpoints to WeaponEffects. The isolated client verified the held poses and release effects for eight weapons, the armor and the bench. Hiding the HUD also hides held items, so the first-person test keeps it on. The latest captures are in build/engineering-check/isolated/screenshots.
+
+The existing Fabric 1.21.10 project uses Yarn mappings. BenchHandler validates the inventory and caveborn:engineering_bench on the server. Engineering.PLANS supplies the ten bench recipes and bestiary pages. The module lives on the weapon as caveborn:weapon_module. Run java tools/EngineeringArt.java to regenerate the pixel art.
+
+The test client used build/engineering-check/isolated. Its screenshots show the bench and module socket. Combat checks covered all eight weapons, logging, heat, armor penetration, a ram, a wall breach and the crystal's healing and recovery. The first client run exposed unescaped percent signs in bestiary text. The next armor probe counted unrelated damage at the default spawn position. Moved its target to the test platform and measured health immediately before and after each hit. The final client run passed.

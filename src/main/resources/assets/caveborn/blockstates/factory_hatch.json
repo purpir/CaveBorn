@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "caveborn:block/city_gate"
+    },
+    "lit=true": {
+      "model": "caveborn:block/city_gate"
+    }
+  }
+}

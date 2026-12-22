@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "CWC",
+    "CRC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "W": "minecraft:crafting_table",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "caveborn:engineering_bench",
+    "count": 1
+  }
+}

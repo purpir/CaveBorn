@@ -36,6 +36,8 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.COBALT_CASING)
             .add(ModBlocks.CRUSHER)
             .add(ModBlocks.ENRICHMENT_TABLE)
+            .add(ModBlocks.CONVEYOR)
+            .add(ModBlocks.ENGINEERING_BENCH)
             .add(ModBlocks.COOKING_POT)
             .add(ModBlocks.CRYSTAL_GROWTH)
             .add(ModBlocks.CHAOS_CORE);

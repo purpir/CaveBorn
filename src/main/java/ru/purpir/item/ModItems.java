@@ -163,7 +163,7 @@ public class ModItems {
     public static final RegistryKey<ItemGroup> INFUSED_ITEMS_GROUP = RegistryKey.of(RegistryKeys.ITEM_GROUP,
         Identifier.of(Caveborn.MOD_ID, "infused_items_group"));
 
-    private static Item registerItem(String name, Function<Item.Settings, Item> factory, Item.Settings settings) {
+    public static Item registerItem(String name, Function<Item.Settings, Item> factory, Item.Settings settings) {
         RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, Identifier.of(Caveborn.MOD_ID, name));
         return Registry.register(Registries.ITEM, key, factory.apply(settings.registryKey(key)));
     }
@@ -264,6 +264,9 @@ public class ModItems {
                     entries.add(ModBlocks.AUTOMATIC_PLAYBACK_BLOCK);
                     entries.add(ModBlocks.CRUSHER);
                     entries.add(ModBlocks.ENRICHMENT_TABLE);
+                    entries.add(ModBlocks.CONVEYOR);
+                    entries.add(ModBlocks.ENGINEERING_BENCH);
+                    ru.purpir.engineering.Engineering.ITEMS.forEach(entries::add);
                     entries.add(ModBlocks.CRYSTAL_GROWTH);
                     entries.add(ModBlocks.VOID_EYE_PLANT);
                     entries.add(ModBlocks.VOID_LANTERN);

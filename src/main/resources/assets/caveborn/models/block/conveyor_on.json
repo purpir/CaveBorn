@@ -1,0 +1,6 @@
+{
+  "parent": "caveborn:block/conveyor",
+  "textures": {
+    "top": "caveborn:block/conveyor_on"
+  }
+}

@@ -18,6 +18,11 @@ import java.util.List;
 import java.util.function.Function;
 
 public class ModBlocks {
+    public static final Block ENGINEERING_BENCH = registerBlock("engineering_bench", ru.purpir.engineering.BenchBlock::new,
+        AbstractBlock.Settings.copy(Blocks.SMITHING_TABLE).nonOpaque().sounds(BlockSoundGroup.METAL).strength(3,6));
+    public static final Block CONVEYOR = registerBlock("conveyor", ConveyorBlock::new,
+        AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(2,6)
+            .sounds(BlockSoundGroup.METAL).pistonBehavior(PistonBehavior.BLOCK));
     public static final Block CAVE_ROPE = registerBlockNoItem("cave_rope", CaveRopeBlock::new,
         AbstractBlock.Settings.create().mapColor(MapColor.OAK_TAN).strength(0.2f).nonOpaque().noCollision()
             .sounds(BlockSoundGroup.WOOL).pistonBehavior(PistonBehavior.BLOCK).dropsNothing());

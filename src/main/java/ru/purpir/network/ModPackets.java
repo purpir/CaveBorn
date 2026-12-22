@@ -190,6 +190,7 @@ public class ModPackets {
     }
     
     public static void registerServer() {
+        PayloadTypeRegistry.playS2C().register(ru.purpir.engineering.MechanismFx.ID,ru.purpir.engineering.MechanismFx.CODEC);
         PayloadTypeRegistry.playS2C().register(HpLogPayload.ID, HpLogPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenCityMapPayload.ID, OpenCityMapPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenAltarScreenPayload.ID, OpenAltarScreenPayload.CODEC);

@@ -1,0 +1,84 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "enabled": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "enabled": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "enabled": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "enabled": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "enabled": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor_on",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "enabled": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "enabled": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "enabled": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "caveborn:block/conveyor_on",
+        "y": 270
+      }
+    }
+  ]
+}

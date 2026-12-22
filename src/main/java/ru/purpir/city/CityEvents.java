@@ -39,7 +39,7 @@ final class CityEvents {
         SOCKET=1L<<12, ALL_SEALS=7*SOCKET, DEAD=1L<<16, PATROL=1L<<20, AWAKENED=1L<<30;
     private static final long FIRST_BRIDGE=1L<<40, ALL_BRIDGES=63*FIRST_BRIDGE;
     private static final long MINE_SEALED=1L<<46, FIRST_GRILLE=1L<<47, PILLAR_REPAIRED=1L<<53;
-    private static final long HALL_RIG=1L<<54;
+    private static final long HALL_RIG=1L<<54, WARDEN_SUMMONED=1L<<55;
     private static final List<District> GRILLES=List.of(FOUNDRY,WAREHOUSE,BARRACKS,LAB,POWER,HALL);
     private static final AttachmentType<Map<String,Long>> LEDGER=AttachmentRegistry.create(
         Identifier.of("caveborn","miners_cities"),b->b.persistent(Codec.unboundedMap(Codec.STRING,Codec.LONG)));
@@ -71,6 +71,16 @@ final class CityEvents {
     }
     private static boolean dead(long flags,District d) {
         return d.boss()!=null && (flags&(DEAD<<TRIALS.indexOf(d)))!=0;
+    }
+    static boolean warehouseProtected(ServerWorld w,CityPlan plan) {
+        long state=flags(w,plan);
+        if ((state&WARDEN_SUMMONED)!=0 || dead(state,WAREHOUSE)) return false;
+        // A fight may already be in progress in a world saved before the summon flag existed.
+        var at=plan.at(WAREHOUSE);
+        if (w.getEntitiesByClass(CityMob.class,new Box(at).expand(24),
+                m->m.citySpawn && m.kind==WAREHOUSE_WARDEN && m.isAlive()).isEmpty()) return true;
+        save(w,plan,state|WARDEN_SUMMONED);
+        return false;
     }
     private static Text msg(String key,Object...args) { return Text.translatable("city.caveborn."+key,args); }
     private static void tell(ServerPlayerEntity p,String key,Object...args) { p.sendMessage(msg(key,args),false); }
@@ -200,8 +210,10 @@ final class CityEvents {
                 if(w.getDifficulty()==Difficulty.PEACEFUL) { tell(p,"peaceful"); return; }
                 if(!w.getEntitiesByClass(CityMob.class,new Box(at).expand(24),
                     m->m.citySpawn && m.kind==d.boss() && m.isAlive()).isEmpty()) return;
-                if(d.boss().spawn(w,at.add(0,1,-2))!=null)
+                if(d.boss().spawn(w,at.add(0,1,-2))!=null) {
+                    if(d==WAREHOUSE) save(w,plan,state|WARDEN_SUMMONED);
                     w.playSound(null,pos,SIREN,SoundCategory.HOSTILE,1,.75f);
+                }
             }
             case TREASURE -> {
                 if(!dead(state,HALL)) tell(p,"king_needed");

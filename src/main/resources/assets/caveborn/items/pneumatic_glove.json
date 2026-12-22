@@ -1,0 +1,21 @@
+{
+  "model": {
+    "on_true": {
+      "base": "caveborn:item/pneumatic_glove",
+      "model": {
+        "running": true,
+        "type": "caveborn:mechanism"
+      },
+      "type": "minecraft:special"
+    },
+    "property": "minecraft:using_item",
+    "on_false": {
+      "base": "caveborn:item/pneumatic_glove",
+      "model": {
+        "type": "caveborn:mechanism"
+      },
+      "type": "minecraft:special"
+    },
+    "type": "minecraft:condition"
+  }
+}

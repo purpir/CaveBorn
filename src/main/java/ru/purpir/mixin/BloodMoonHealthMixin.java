@@ -16,6 +16,9 @@ public class BloodMoonHealthMixin {
         target = "Lnet/minecraft/entity/attribute/EntityAttribute;clamp(D)D"))
     private double caveborn$bossHealth(EntityAttribute attribute, double value, Operation<Double> clamp) {
         var instance = (EntityAttributeInstance) (Object) this;
+        if (instance.getAttribute() == EntityAttributes.MAX_HEALTH && instance.hasModifier(ru.purpir.factory.WarMachine.HULL)) {
+            return Math.clamp(value, 1, 1500);
+        }
         if (value > 1024 && instance.getAttribute() == EntityAttributes.MAX_HEALTH && instance.hasModifier(BloodMoon.ID)) {
             return clamp.call(attribute, value / BloodMoon.HEALTH_MULTIPLIER) * BloodMoon.HEALTH_MULTIPLIER;
         }

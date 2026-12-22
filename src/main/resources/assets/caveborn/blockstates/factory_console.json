@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "caveborn:block/factory/t59"
+    },
+    "lit=true": {
+      "model": "minecraft:block/sea_lantern"
+    }
+  }
+}

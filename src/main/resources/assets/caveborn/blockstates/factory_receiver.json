@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "minecraft:block/redstone_block"
+    },
+    "lit=true": {
+      "model": "minecraft:block/sea_lantern"
+    }
+  }
+}

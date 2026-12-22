@@ -1,0 +1,6 @@
+{
+  "parent": "caveborn:block/checkpoint",
+  "textures": {
+    "top": "caveborn:block/checkpoint_on"
+  }
+}

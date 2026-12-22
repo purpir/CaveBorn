@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import static ru.purpir.engineering.Engineering.*;
 
 final class BestiaryCatalog {
     static final String PREFIX = "bestiary.caveborn.";
@@ -120,6 +121,7 @@ final class BestiaryCatalog {
         topic("dungeons", "camp", Items.BARREL);
         topic("dungeons", "cache", ModBlocks.LOCKED_MINER_CRATE);
         topic("dungeons", "ruins", ModBlocks.CHAOS_CORE);
+        topic("dungeons", "abandoned_factory", Items.BLAST_FURNACE);
         topic("dungeons", "city", Items.MAP);
         topic("dungeons", "power", Items.LEVER);
         topic("dungeons", "railway", Items.MINECART);
@@ -127,6 +129,21 @@ final class BestiaryCatalog {
         topic("dungeons", "guardians", Items.SKELETON_SKULL);
         topic("dungeons", "throne", Items.GOLDEN_HELMET);
         topic("dungeons", "residents", Items.EMERALD);
+        topic("dungeons", "trial_freight", ModBlocks.CONVEYOR);
+        topic("dungeons", "trial_switchboard", Items.REDSTONE_LAMP);
+        topic("dungeons", "trial_forklift", Items.BARREL);
+        topic("dungeons", "trial_ice", Items.BLUE_ICE);
+        topic("dungeons", "trial_laser", Items.SPYGLASS);
+        topic("dungeons", "trial_echo", Items.NOTE_BLOCK);
+        topic("dungeons", "trial_safe", Items.TRIPWIRE_HOOK);
+        topic("dungeons", "trial_loom", Items.PAPER);
+        topic("dungeons", "trial_towers", Items.IRON_CHAIN);
+        topic("dungeons", "trial_slider", Items.PISTON);
+        topic("dungeons", "trial_mines", Items.TNT);
+        topic("dungeons", "trial_circuit", Items.COPPER_GRATE);
+        topic("dungeons", "trial_scales", Items.HEAVY_WEIGHTED_PRESSURE_PLATE);
+        topic("dungeons", "trial_bridge", Items.IRON_TRAPDOOR);
+        topic("dungeons", "trial_archive", Items.BOOK);
         topic("world", "overworld", ModBlocks.ZINC_ORE);
         topic("world", "end", ModBlocks.BRONZE_ORE);
         topic("world", "amethyst", Items.AMETHYST_SHARD);
@@ -161,6 +178,8 @@ final class BestiaryCatalog {
             chapters.get("creatures").add(new Entry(kind.id, kind.type.getName().getString(),
                 new ItemStack(icon), tr("mob." + kind.id)));
         }
+        creature("war_machine", Items.GRINDSTONE, ru.purpir.factory.WarMachine.TYPE);
+        creature("repair_crystal", Items.PRISMARINE_CRYSTALS, ru.purpir.factory.WarMachine.CRYSTAL);
         creature("firefly", ModItems.FIREFLY_JAR, ModEntities.CAVE_FIREFLY);
         creature("frostwalker", Items.PACKED_ICE, ModEntities.FROSTWALKER);
         creature("ashwalker", Items.MAGMA_BLOCK, ModEntities.ASHWALKER);
@@ -191,6 +210,9 @@ final class BestiaryCatalog {
     }
 
     private void survivalShelves() {
+        shelf("blocks","machines",ModBlocks.ENGINEERING_BENCH);
+        shelf("items","tools",HAMMER,GRAVITY,CHAIN,MINI,FIST,TESLA,SAW,RAIL,CRYSTAL);
+        shelf("items","materials",CORE,GEAR,COOLING,POWER,SPEED,PIERCE);
         shelf("blocks", "building", MapleBlocks.TIMBER.toArray(ItemConvertible[]::new));
         shelf("blocks", "nature", MapleBlocks.PLANTS.toArray(ItemConvertible[]::new));
         shelf("items", "tools", ModItems.ZINC_KNIFE, ModItems.BAG, ModItems.CRACK_HAMMER, ModItems.VACUUMITE_MAGNET,
@@ -214,7 +236,7 @@ final class BestiaryCatalog {
             CityGear.PACK, CityGear.ROYAL_PICKAXE, CityGear.VAULT_KEY, CityGear.CORE, CityGear.BLUEPRINT,
             CityGear.ANCIENT_CRYSTAL, CityGear.WARDEN_SEAL, CityGear.ENGINEER_SEAL, CityGear.BORER_SEAL);
         shelf("blocks", "machines", ModBlocks.CRUSHER, ModBlocks.COOKING_POT, ModBlocks.AUTOMATIC_SPAWNER,
-            ModBlocks.ENRICHMENT_TABLE,
+            ModBlocks.ENRICHMENT_TABLE, ModBlocks.CONVEYOR,
             ModBlocks.IRON_CASING, ModBlocks.COBALT_CASING, ModBlocks.REINFORCED_OBSIDIAN,
             ModBlocks.AUTOMATIC_PLAYBACK_BLOCK, ModBlocks.VOID_LANTERN, ModBlocks.HOGWEED_PASTE);
         for (var metal : ModBlocks.METALS) {

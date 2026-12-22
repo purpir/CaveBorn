@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "minecraft:block/emerald_block"
+    },
+    "lit=true": {
+      "model": "minecraft:block/emerald_block"
+    }
+  }
+}

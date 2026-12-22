@@ -1,0 +1,9 @@
+{
+  "model": {
+    "base": "caveborn:item/repair_crystal",
+    "model": {
+      "type": "caveborn:mechanism"
+    },
+    "type": "minecraft:special"
+  }
+}

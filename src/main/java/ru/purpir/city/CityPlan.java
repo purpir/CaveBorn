@@ -45,6 +45,15 @@ public final class CityPlan {
     }
 
     public BlockPos at(District d) { return sites.get(d); }
+
+    public BlockBox warehouseBounds() {
+        var at = at(WAREHOUSE);
+        return BlockBox.create(at.add(-15,0,-13),at.add(15,15,13));
+    }
+
+    public boolean warehouseProtected(ServerWorld world) {
+        return CityEvents.warehouseProtected(world,this);
+    }
     int waterDepth(int x,int z) {
         if(x>18 && x<pitch-14 && z<-14 && z>-pitch+13) return 6;
         return Math.abs(Math.abs(x)-pitch/2)<=4 ? 4 : 0;

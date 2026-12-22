@@ -11,6 +11,10 @@ import ru.purpir.Caveborn;
 import java.util.UUID;
 
 public class ModComponents {
+    public static final ComponentType<Integer> WEAPON_MODULE = Registry.register(Registries.DATA_COMPONENT_TYPE,
+        Identifier.of(Caveborn.MOD_ID, "weapon_module"), ComponentType.<Integer>builder().codec(Codec.intRange(0,3)).build());
+    public static final ComponentType<Long> HEAT_UNTIL = Registry.register(Registries.DATA_COMPONENT_TYPE,
+        Identifier.of(Caveborn.MOD_ID, "heat_until"), ComponentType.<Long>builder().codec(Codec.LONG).build());
     public static final ComponentType<UUID> ROPE_ID = Registry.register(
         Registries.DATA_COMPONENT_TYPE,
         Identifier.of(Caveborn.MOD_ID, "rope_id"),

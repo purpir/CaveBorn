@@ -1,0 +1,13 @@
+{
+  "textures": { "crate": "minecraft:block/barrel_side", "lid": "minecraft:block/barrel_top", "particle": "#crate" },
+  "elements": [{
+    "from": [3,16,3], "to": [13,24,13],
+    "faces": {
+      "up":    { "uv": [0,0,16,16], "texture": "#lid" },
+      "north": { "uv": [0,0,16,16], "texture": "#crate" },
+      "east":  { "uv": [0,0,16,16], "texture": "#crate" },
+      "south": { "uv": [0,0,16,16], "texture": "#crate" },
+      "west":  { "uv": [0,0,16,16], "texture": "#crate" }
+    }
+  }]
+}

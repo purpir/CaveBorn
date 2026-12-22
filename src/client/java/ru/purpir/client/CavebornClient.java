@@ -72,6 +72,9 @@ public class CavebornClient implements ClientModInitializer {
         ru.purpir.client.screen.ChalkScreen.register();
         ru.purpir.client.render.ChalkRenderer.register();
         ru.purpir.client.city.CityRenderer.register();
+        ru.purpir.client.city.MachineRenderer.register();
+        ru.purpir.client.render.engineering.WeaponRenderer.register();
+        ru.purpir.client.render.engineering.WeaponEffects.register();
         // Регистрируем свой TintSource для блоков
         TintSourceTypes.ID_MAPPER.put(
             Identifier.of(Caveborn.MOD_ID, "block"),
@@ -84,6 +87,12 @@ public class CavebornClient implements ClientModInitializer {
         // Регистрируем тултип для солнечной инфузии
         SolarInfusionTooltip.register();
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            if (stack.getItem() instanceof ru.purpir.engineering.MechanicalWeapon) {
+                var module=ru.purpir.engineering.Engineering.installed(stack);
+                lines.add(net.minecraft.text.Text.translatable("engineering.caveborn.socket",
+                    module==null ? net.minecraft.text.Text.translatable("engineering.caveborn.empty") : module.getName())
+                    .formatted(net.minecraft.util.Formatting.AQUA));
+            }
             if (ru.purpir.city.CityGear.isCityItem(stack)) {
                 lines.add(net.minecraft.text.Text.translatable(stack.getItem().getTranslationKey()+".tip")
                     .formatted(net.minecraft.util.Formatting.AQUA));
@@ -140,6 +149,7 @@ public class CavebornClient implements ClientModInitializer {
         
         // Регистрируем экран сумки
         HandledScreens.register(ModScreenHandlers.BAG_SCREEN_HANDLER, BagScreen::new);
+        HandledScreens.register(ru.purpir.engineering.Engineering.BENCH, ru.purpir.client.screen.BenchScreen::new);
         HandledScreens.register(ModScreenHandlers.CRUSHER_SCREEN_HANDLER, CrusherScreen::new);
         HandledScreens.register(ModScreenHandlers.ENRICHMENT_TABLE, EnrichmentScreen::new);
         HandledScreens.register(ModScreenHandlers.AUTO_SPAWNER_SCREEN_HANDLER, AutoSpawnerScreen::new);

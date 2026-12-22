@@ -1,0 +1,22 @@
+{
+  "model": {
+    "property": "minecraft:display_context",
+    "type": "minecraft:select",
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "caveborn:item/power_module",
+      "model": {
+        "type": "caveborn:mechanism"
+      }
+    },
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "model": "caveborn:item/power_module",
+          "type": "minecraft:model"
+        }
+      }
+    ]
+  }
+}

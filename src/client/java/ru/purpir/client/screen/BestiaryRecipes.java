@@ -43,6 +43,14 @@ final class BestiaryRecipes {
         addStripping(MapleBlocks.LOG.asItem(), MapleBlocks.STRIPPED_LOG.asItem());
         addStripping(MapleBlocks.WOOD.asItem(), MapleBlocks.STRIPPED_WOOD.asItem());
         addMapleRecipes();
+        for (var plan : ru.purpir.engineering.Engineering.PLANS) {
+            var station = new ItemStack(ModBlocks.ENGINEERING_BENCH);
+            var inputs = plan.parts().stream().map(part -> List.of(part.stack())).toList();
+            var page = new Page(station,station.getName(),3,inputs,new ItemStack(plan.result()),
+                Text.translatable("engineering.caveborn.hint"));
+            add(page,true);
+            uses.computeIfAbsent(station.getItem(),key -> new ArrayList<>()).add(page);
+        }
         add(new Page(ItemStack.EMPTY, Text.translatable("bestiary.caveborn.catching_fireflies"), 1,
             List.of(List.of(new ItemStack(ModItems.JAR))), new ItemStack(ModItems.FIREFLY_JAR),
             Text.translatable("bestiary.caveborn.catching_fireflies_hint")), true);
