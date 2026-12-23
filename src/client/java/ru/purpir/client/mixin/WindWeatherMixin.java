@@ -5,8 +5,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WeatherRendering;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.particle.ParticlesMode;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,15 +20,35 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.purpir.client.sound.RainSounds;
 import ru.purpir.world.Wind;
 
 @Mixin(WeatherRendering.class)
 abstract class WindWeatherMixin {
+    @Unique private final RainSounds caveborn$rain = new RainSounds();
     @Unique private final Long2FloatOpenHashMap caveborn$exposure = new Long2FloatOpenHashMap();
     @Unique private long caveborn$sampleTick;
     @Unique private Wind caveborn$wind;
     @Unique private Vec3d caveborn$flow = Vec3d.ZERO;
     @Unique private Vec3d caveborn$slope = Vec3d.ZERO;
+
+    @Inject(method = "addParticlesAndSound", at = @At("HEAD"))
+    private void caveborn$sampleShelter(ClientWorld world, Camera camera, int ticks, ParticlesMode particles,
+                                        CallbackInfo ci) {
+        caveborn$rain.tick(world, camera);
+    }
+
+    @WrapOperation(method = "addParticlesAndSound", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/world/ClientWorld;playSoundAtBlockCenterClient(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/sound/SoundEvent;Lnet/minecraft/sound/SoundCategory;FFZ)V"))
+    private void caveborn$rainSound(ClientWorld world, BlockPos pos, SoundEvent event, SoundCategory category,
+                                    float volume, float pitch, boolean delayed, Operation<Void> original) {
+        if (!delayed && category == SoundCategory.WEATHER
+                && (event == SoundEvents.WEATHER_RAIN || event == SoundEvents.WEATHER_RAIN_ABOVE)) {
+            MinecraftClient.getInstance().getSoundManager().play(caveborn$rain.new Drop(pos, event, volume, pitch));
+        } else {
+            original.call(world, pos, event, category, volume, pitch, delayed);
+        }
+    }
 
     @Inject(method = "renderPrecipitation", at = @At("HEAD"))
     private void caveborn$sample(CallbackInfo ci) {

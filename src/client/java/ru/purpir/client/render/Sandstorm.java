@@ -13,8 +13,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.registry.tag.BiomeTags;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -27,6 +25,7 @@ import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import ru.purpir.Caveborn;
+import ru.purpir.client.sound.WindSounds;
 import ru.purpir.world.Wind;
 
 import java.util.ArrayList;
@@ -42,12 +41,12 @@ public final class Sandstorm {
     private static final List<Grain> grains = new ArrayList<>();
     private static float previousStorm, storm, previous, intensity, red;
     private static float visibility = 9;
-    private static int soundDelay;
+    private static final WindSounds sounds = new WindSounds();
 
     public static void clear() {
         previousStorm = storm = previous = intensity = red = 0;
         visibility = 9;
-        soundDelay = 0;
+        sounds.clear();
         grains.clear();
         SandstormCloud.clear();
     }
@@ -70,14 +69,11 @@ public final class Sandstorm {
         int height = pos.getY() - world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos);
         float local = height < 0 || height >= 18 || !Wind.desert(world, pos) ? 0
             : storm * Math.min(1, (18 - height) / 12f) * wind.exposure(world, focus);
+        sounds.tick(client, pos, height, wind, local);
         if (local > 0) {
             boolean badlands = world.getBiome(pos).isIn(BiomeTags.IS_BADLANDS);
             red = MathHelper.lerp(intensity == 0 ? 1 : 0.12f, red, badlands ? 1f : 0f);
             intensity = Math.min(local, intensity + 0.055f);
-            if (intensity > 0.05f && --soundDelay <= 0) {
-                world.playSoundClient(SoundEvents.BLOCK_SAND_IDLE, SoundCategory.WEATHER, 0.85f * intensity, 0.82f);
-                soundDelay = 80 + world.random.nextInt(50);
-            }
         } else {
             intensity = 0;
         }

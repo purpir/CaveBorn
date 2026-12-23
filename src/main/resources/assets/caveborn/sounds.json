@@ -1,4 +1,15 @@
 {
+  "sandstorm": {
+    "subtitle": "subtitles.caveborn.sandstorm",
+    "sounds": ["minecraft:item/elytra/elytra_loop"]
+  },
+  "wind_whistle": {
+    "subtitle": "subtitles.caveborn.wind_whistle",
+    "sounds": [
+      "minecraft:ambient/nether/soulsand_valley/wind1",
+      "minecraft:ambient/nether/soulsand_valley/wind3"
+    ]
+  },
   "last_shift": {
     "sounds": [
       {
