@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import ru.purpir.client.render.TimeStopRenderer;
+import ru.purpir.client.render.Sandstorm;
 import ru.purpir.event.TimeStop;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -39,6 +40,7 @@ public class WorldRendererMixin {
 
     @Inject(method = "setWorld", at = @At("HEAD"))
     private void caveborn$clearTimeStop(CallbackInfo ci) {
+        Sandstorm.clear();
         caveborn$timeStop.clear();
     }
 
@@ -51,7 +53,9 @@ public class WorldRendererMixin {
     private void caveborn$distortTime(ObjectAllocator pool, RenderTickCounter ticks, boolean outline,
             Camera camera, Matrix4f view, Matrix4f projection, Matrix4f culling, GpuBufferSlice fog,
             Vector4f fogColor, boolean sky, CallbackInfo ci) {
-        caveborn$timeStop.render(pool, camera.getPos(), view, projection, ticks.getTickProgress(false));
+        float delta = ticks.getTickProgress(false);
+        Sandstorm.render(camera, view, projection, delta);
+        caveborn$timeStop.render(pool, camera.getPos(), view, projection, delta);
     }
 
     @Unique

@@ -152,6 +152,8 @@ final class BestiaryCatalog {
         topic("world", "labyrinths", Items.DEEPSLATE);
         topic("world", "flora", ModBlocks.SOLAR_IRIS);
         topic("world", "tumbleweed", Items.DEAD_BUSH);
+        topic("world", "wind", Items.FEATHER);
+        topic("world", "sandstorm", Items.SAND);
         topic("world", "weed", ModItems.FIBER);
         topic("world", "hogweed", ModItems.HOGWEED_JUICE);
         topic("armor", "bronze", ModItems.BRONZE_HELMET);

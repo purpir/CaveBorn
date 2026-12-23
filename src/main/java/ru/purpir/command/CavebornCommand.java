@@ -29,6 +29,7 @@ public class CavebornCommand {
         dispatcher.register(
             CommandManager.literal("caveborn")
                 .requires(source -> source.hasPermissionLevel(2))
+                .then(WindCommand.build())
                 .then(CommandManager.literal("bloodmoon")
                     .executes(ctx -> bloodMoon(ctx.getSource())))
                 .then(CommandManager.literal("clearcooldown")

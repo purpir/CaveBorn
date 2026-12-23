@@ -42,6 +42,7 @@ public class Caveborn implements ModInitializer {
 
         // Регистрируем команды
         LocateFeatureCommand.initialize();
+        ru.purpir.world.Wind.initialize();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             CavebornCommand.register(dispatcher);
             LocateFeatureCommand.register(dispatcher);

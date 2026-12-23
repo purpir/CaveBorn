@@ -33,6 +33,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import ru.purpir.enchantment.SolarInfusionSystem;
 import ru.purpir.event.VacuumiteArrow;
 import ru.purpir.item.ModItems;
+import ru.purpir.world.Wind;
 
 @Mixin(PersistentProjectileEntity.class)
 public abstract class PersistentProjectileEntityMixin {
@@ -119,9 +120,15 @@ public abstract class PersistentProjectileEntityMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void caveborn$guideArrow(CallbackInfo ci) {
+        var arrow = (PersistentProjectileEntity) (Object) this;
+        if ((arrow.getType() == EntityType.ARROW || arrow.getType() == EntityType.SPECTRAL_ARROW)
+                && !isInGround() && !arrow.isTouchingWater() && !arrow.isNoClip()) {
+            Wind wind = Wind.at(arrow.getEntityWorld(), arrow.getEntityPos());
+            if (wind.strength() > 0) arrow.addVelocity(wind.push(0.0015));
+        }
         ItemStack weapon = getWeaponStack();
         if (weapon != null && weapon.isOf(ModItems.VACUUMITE_BOW) && !isInGround()) {
-            VacuumiteArrow.steer((PersistentProjectileEntity) (Object) this);
+            VacuumiteArrow.steer(arrow);
         }
     }
 

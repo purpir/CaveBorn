@@ -2,6 +2,8 @@ package ru.purpir.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -23,10 +25,31 @@ import ru.purpir.event.SolarTotemHandler;
 import ru.purpir.eventaltar.EventAltarHandler;
 import ru.purpir.element.reactions.ElementalReaction;
 import ru.purpir.element.reactions.Moonlight;
+import ru.purpir.world.Wind;
 
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin implements ElementalReaction.PeriodicDamage {
     @Shadow protected float lastDamageTaken;
+
+    @Inject(method = "tickMovement", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/entity/LivingEntity;travel(Lnet/minecraft/util/math/Vec3d;)V"))
+    private void caveborn$sandDrift(CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (entity.getEntityWorld().getRainGradient(1) <= 0 || !entity.isLogicalSideForUpdatingMovement()
+                || !entity.isAlive() || entity.isSpectator() || entity.hasVehicle() || entity.isGliding()
+                || entity.isTouchingWater() || entity.isInLava() || entity.isSleeping()) return;
+        if (entity instanceof PlayerEntity player) {
+            if (player.getAbilities().flying) return;
+        } else if (!(entity instanceof MobEntity) || !entity.isPushable()) return;
+        Wind wind = Wind.stormAt(entity.getEntityWorld(), entity.getEyePos());
+        if (!wind.sandstorm()) return;
+        double pressure = entity.isOnGround() ? 0.006 : 0.0014;
+        if (entity instanceof MobEntity) {
+            pressure *= Math.clamp(0.85 / entity.getWidth(), 0.35, 1.8)
+                * (1 - entity.getAttributeValue(EntityAttributes.KNOCKBACK_RESISTANCE));
+        }
+        entity.addVelocity(wind.stormPush(entity.isSneaking() ? pressure * 0.3 : pressure));
+    }
 
     @Override public void caveborn$periodicDamage(ServerWorld world, float damage) {
         // Keep periodic damage independent of both the previous and the next weapon hit.

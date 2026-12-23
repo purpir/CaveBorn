@@ -33,6 +33,7 @@ import ru.purpir.client.render.EventHorizonRenderer;
 import ru.purpir.client.render.BlockTintSource;
 import ru.purpir.client.render.ChaosRiftEntityRenderer;
 import ru.purpir.client.render.TumbleweedRenderer;
+import ru.purpir.client.render.Sandstorm;
 import ru.purpir.client.render.FireflyParticles;
 import ru.purpir.client.render.ZombieVariantRenderer;
 import ru.purpir.client.render.AutomaticSpawnerBlockEntityRenderer;
@@ -244,6 +245,7 @@ public class CavebornClient implements ClientModInitializer {
     }
 
     private void tickClientSystems(MinecraftClient client) {
+        Sandstorm.tick(client);
         tickBronzeAxeDoubleJump(client);
         tickMinecartControls(client);
     }
