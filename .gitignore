@@ -1,8 +1,16 @@
 .gradle/
 build/
 run/
-.codex/jdk25/
 .jdk25/
 .loom-local/
+tmp/
 
 .idea
+*.iml
+.codex/
+.agents/
+AGENTS.md
+agent.md
+
+hs_err_pid*.log
+replay_pid*.log
