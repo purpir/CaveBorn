@@ -4,6 +4,7 @@ run/
 .jdk25/
 .loom-local/
 tmp/
+/tools/
 
 .idea
 *.iml

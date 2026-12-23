@@ -1,1 +1,0 @@
-{"schemaVersion":1,"id":"armortest","version":"1.0.0","environment":"client","entrypoints":{"fabric-client-gametest":["ru.purpir.client.screen.ArmorTest"]}}
