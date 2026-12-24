@@ -1,6 +1,7 @@
 package ru.purpir.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -20,15 +21,15 @@ import net.minecraft.text.Texts;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.ChunkStatus;
 import ru.purpir.Caveborn;
+import ru.purpir.mixin.FeatureChunkAccess;
 import ru.purpir.world.FeatureLocations;
 
 import java.util.stream.Stream;
 
 public final class LocateFeatureCommand {
-    private static final int LOADED_RADIUS = 32;
+    private static final int DEFAULT_RADIUS = 1600;
     private static final AttachmentType<FeatureSearch> SEARCH = AttachmentRegistry.create(
         Identifier.of(Caveborn.MOD_ID, "feature_search"));
     private static final DynamicCommandExceptionType UNKNOWN = new DynamicCommandExceptionType(
@@ -55,11 +56,16 @@ public final class LocateFeatureCommand {
         dispatcher.register(CommandManager.literal("locate")
             .requires(source -> source.hasPermissionLevel(2))
             .then(CommandManager.literal("feature")
+                .then(CommandManager.literal("stop").executes(context -> stop(context.getSource())))
                 .then(CommandManager.argument("feature", IdentifierArgumentType.identifier())
                     .suggests((context, builder) -> CommandSource.suggestIdentifiers(
                         ids(context.getSource().getRegistryManager()), builder))
                     .executes(context -> locate(context.getSource(),
-                        IdentifierArgumentType.getIdentifier(context, "feature"))))));
+                        IdentifierArgumentType.getIdentifier(context, "feature"), DEFAULT_RADIUS))
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1))
+                        .executes(context -> locate(context.getSource(),
+                            IdentifierArgumentType.getIdentifier(context, "feature"),
+                            IntegerArgumentType.getInteger(context, "radius")))))));
     }
 
     private static Stream<Identifier> ids(DynamicRegistryManager registries) {
@@ -69,34 +75,44 @@ public final class LocateFeatureCommand {
             .flatMap(collection -> collection.stream()).distinct();
     }
 
-    private static int locate(ServerCommandSource source, Identifier id) throws CommandSyntaxException {
+    private static int stop(ServerCommandSource source) {
+        var search = source.getWorld().removeAttached(SEARCH);
+        if (search == null) {
+            source.sendError(Text.translatable("command.caveborn.feature.idle"));
+            return 0;
+        }
+        search.release();
+        source.sendFeedback(() -> Text.translatable("command.caveborn.feature.stopped"), true);
+        return 1;
+    }
+
+    private static int locate(ServerCommandSource source, Identifier id, int radius) throws CommandSyntaxException {
         if (ids(source.getRegistryManager()).noneMatch(id::equals)) throw UNKNOWN.create(id.toString());
         var world = source.getWorld();
         BlockPos origin = BlockPos.ofFloored(source.getPosition());
-        var center = new ChunkPos(origin);
-        var manager = world.getChunkManager().chunkLoadingManager;
+        var area = new FeatureSearch.Area(origin, radius);
+        // Keep /execute store synchronous for loaded chunks without scanning a radius-sized square.
         BlockPos best = null;
-        // The common case is synchronous, including the distance returned to /execute store.
-        for (int x = center.x - LOADED_RADIUS; x <= center.x + LOADED_RADIUS; x++) {
-            for (int z = center.z - LOADED_RADIUS; z <= center.z + LOADED_RADIUS; z++) {
-                var holder = manager.getCurrentChunkHolder(ChunkPos.toLong(x, z));
-                if (holder == null) continue;
-                var chunk = holder.getUncheckedOrNull(ChunkStatus.FEATURES);
-                if (chunk != null) best = FeatureLocations.nearest(chunk, id, origin, best);
-            }
+        var manager = (FeatureChunkAccess) world.getChunkManager().chunkLoadingManager;
+        var holders = manager.caveborn$getChunkHolders(ChunkStatus.FEATURES).iterator();
+        while (holders.hasNext()) {
+            var holder = holders.next();
+            if (!area.intersects(holder.getPos())) continue;
+            var chunk = holder.getUncheckedOrNull(ChunkStatus.FEATURES);
+            if (chunk != null) best = area.nearest(chunk, id, best);
         }
         if (best != null) return found(source, id, origin, best);
         if (world.hasAttached(SEARCH)) {
             source.sendError(Text.translatable("command.caveborn.feature.busy"));
             return 0;
         }
-        FeatureSearch search = new FeatureSearch(source, id, origin);
+        FeatureSearch search = new FeatureSearch(source, id, area);
         if (!search.canGenerate()) {
             source.sendError(Text.translatable("command.caveborn.feature.unavailable", id.toString()));
             return 0;
         }
         world.setAttached(SEARCH, search);
-        source.sendFeedback(() -> Text.translatable("command.caveborn.feature.searching", id.toString()), false);
+        source.sendFeedback(() -> Text.translatable("command.caveborn.feature.searching", id.toString(), radius), false);
         return 1;
     }
 

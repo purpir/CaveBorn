@@ -35,6 +35,7 @@ public class ModPlacedFeatures {
     public static final RegistryKey<PlacedFeature> HANGING_MINERS_CACHE_PLACED_KEY = registerKey("hanging_miners_cache");
     public static final RegistryKey<PlacedFeature> BROKEN_ALTAR_PLACED_KEY = registerKey("broken_altar");
     public static final RegistryKey<PlacedFeature> RIVER_BRIDGE_PLACED_KEY = registerKey("river_bridge");
+    public static final RegistryKey<PlacedFeature> DAMAGED_BRIDGE_PLACED_KEY = registerKey("river_bridge_damaged");
 
     public static void bootstrap(Registerable<PlacedFeature> context) {
         var configuredFeatures = context.getRegistryLookup(RegistryKeys.CONFIGURED_FEATURE);
@@ -172,6 +173,12 @@ public class ModPlacedFeatures {
         register(context, RIVER_BRIDGE_PLACED_KEY,
             configuredFeatures.getOrThrow(ModConfiguredFeatures.RIVER_BRIDGE_KEY),
             List.of(RarityFilterPlacementModifier.of(8)));
+        register(context, DAMAGED_BRIDGE_PLACED_KEY,
+            configuredFeatures.getOrThrow(ModConfiguredFeatures.DAMAGED_BRIDGE_KEY), List.of());
+        for (var variant : BridgeVariant.values()) {
+            register(context, registerKey(variant.id),
+                configuredFeatures.getOrThrow(ModConfiguredFeatures.registerKey(variant.id)), List.of());
+        }
     }
 
     public static RegistryKey<PlacedFeature> registerKey(String name) {

@@ -34,8 +34,11 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
     private static final int[] SAMPLES = {0, -5, 5};
     private static final int[] SIDES = {-1, 1};
 
-    RiverBridgeFeature() {
+    private final BridgeVariant variant;
+
+    RiverBridgeFeature(BridgeVariant variant) {
         super(DefaultFeatureConfig.CODEC);
+        this.variant = variant;
     }
 
     @Override
@@ -45,7 +48,7 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
         return tryCrossing(world, chunk, world.getSeaLevel() - 1, context.getRandom());
     }
 
-    static boolean tryCrossing(StructureWorldAccess world, ChunkPos chunk, int waterY, Random random) {
+    boolean tryCrossing(StructureWorldAccess world, ChunkPos chunk, int waterY, Random random) {
         var center = chunk.getCenterAtY(waterY);
         List<Crossing> crossings = new ArrayList<>();
         for (Direction along : List.of(Direction.EAST, Direction.SOUTH)) {
@@ -66,7 +69,8 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
         int bend = random.nextBoolean() ? 1 : -1;
         for (Crossing crossing : crossings) {
             var wood = BridgeTimber.atBanks(world, chunk, crossing.start, crossing.end, crossing.along);
-            if (crossing.build(world, wood, bend) || crossing.build(world, wood, -bend)) return true;
+            if (crossing.build(world, wood, bend, variant, random)
+                    || crossing.build(world, wood, -bend, variant, random)) return true;
         }
         return false;
     }
@@ -157,14 +161,16 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
             return bend * (int) Math.round(Math.clamp(span / 8, 1, 3) * curve * curve);
         }
 
-        private boolean build(StructureWorldAccess world, BridgeTimber wood, int bend) {
+        private boolean build(StructureWorldAccess world, BridgeTimber wood, int bend, BridgeVariant variant, Random random) {
             // Validate the entire footprint, including submerged footings, before writing any blocks.
             Map<BlockPos, BlockState> plan = new LinkedHashMap<>();
             Direction across = along.rotateYClockwise();
+            var rows = new BlockPos[span + 1];
             if (!approach(world, plan, start, along.getOpposite()) || !approach(world, plan, end, along)) return false;
             for (int i = 0; i <= span; i++) {
                 int offset = shift(i, bend);
                 var row = start.offset(along, i).offset(across, offset).withY(deckY(i));
+                rows[i] = row;
                 if (i > 0 && i < span && !water(world.getBlockState(row.withY(waterY)))) return false;
                 boolean landing = i == 0 || i == span;
                 boolean pier = i == span / 4 || i == span - span / 4;
@@ -199,7 +205,14 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
                     }
                 }
             }
-            return place(world, plan, wood);
+            // Validate the intact footprint first so a gap never makes an obstructed crossing eligible.
+            if (!fits(world, plan)) return false;
+            if (variant != BridgeVariant.INTACT) {
+                new BridgeDamage(world, plan, rows, along, wood, waterY, random).apply(variant);
+                if (!fits(world, plan)) return false;
+            }
+            place(world, plan, wood);
+            return true;
         }
 
         // A three-wide stone sill keeps the last step clear of trees on uneven banks.
@@ -216,7 +229,7 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
             return true;
         }
 
-        private boolean place(StructureWorldAccess world, Map<BlockPos, BlockState> plan, BridgeTimber wood) {
+        private boolean fits(StructureWorldAccess world, Map<BlockPos, BlockState> plan) {
             for (var entry : plan.entrySet()) {
                 var pos = entry.getKey();
                 if (!world.isValidForSetBlock(pos)) return false;
@@ -224,8 +237,15 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
                 var block = entry.getValue();
                 boolean foundation = block.isOf(Blocks.COBBLESTONE) || block.isOf(Blocks.MOSSY_COBBLESTONE);
                 if (!clear(state) && !(pos.getY() <= waterY && water(state)) && !(foundation && ground(state))) return false;
-                if (block.isOf(wood.fence)) {
-                    var fence = block;
+            }
+            return true;
+        }
+
+        private void place(StructureWorldAccess world, Map<BlockPos, BlockState> plan, BridgeTimber wood) {
+            for (var entry : plan.entrySet()) {
+                var pos = entry.getKey();
+                var fence = entry.getValue();
+                if (fence.isOf(wood.fence)) {
                     for (Direction dir : Direction.Type.HORIZONTAL) {
                         var neighbour = plan.get(pos.offset(dir));
                         if (neighbour != null && (neighbour.isOf(wood.fence) || neighbour.isOf(wood.log) || neighbour.isOf(wood.beam))) {
@@ -236,7 +256,6 @@ final class RiverBridgeFeature extends Feature<DefaultFeatureConfig> {
                 }
             }
             plan.forEach((pos, state) -> world.setBlockState(pos, state, Block.NOTIFY_LISTENERS));
-            return true;
         }
 
         private void rail(Map<BlockPos, BlockState> plan, BlockPos edge, BridgeTimber wood) {

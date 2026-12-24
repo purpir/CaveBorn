@@ -4,6 +4,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registerable;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.entry.RegistryEntryList;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.structure.rule.BlockMatchRuleTest;
 import net.minecraft.structure.rule.RuleTest;
@@ -14,6 +15,7 @@ import net.minecraft.world.gen.stateprovider.BlockStateProvider;
 import ru.purpir.Caveborn;
 import ru.purpir.block.ModBlocks;
 
+import java.util.EnumSet;
 import java.util.List;
 
 public class ModConfiguredFeatures {
@@ -38,6 +40,7 @@ public class ModConfiguredFeatures {
     public static final RegistryKey<ConfiguredFeature<?, ?>> HANGING_MINERS_CACHE_KEY = registerKey("hanging_miners_cache");
     public static final RegistryKey<ConfiguredFeature<?, ?>> BROKEN_ALTAR_KEY = registerKey("broken_altar");
     public static final RegistryKey<ConfiguredFeature<?, ?>> RIVER_BRIDGE_KEY = registerKey("river_bridge");
+    public static final RegistryKey<ConfiguredFeature<?, ?>> DAMAGED_BRIDGE_KEY = registerKey("river_bridge_damaged");
 
     public static void bootstrap(Registerable<ConfiguredFeature<?, ?>> context) {
         register(context, LABYRINTH_KEY, ModFeatures.LABYRINTH, DefaultFeatureConfig.INSTANCE);
@@ -123,7 +126,17 @@ public class ModConfiguredFeatures {
         register(context, MINERS_CAMP_KEY, ModFeatures.MINERS_CAMP, DefaultFeatureConfig.INSTANCE);
         register(context, HANGING_MINERS_CACHE_KEY, ModFeatures.HANGING_MINERS_CACHE, DefaultFeatureConfig.INSTANCE);
         register(context, BROKEN_ALTAR_KEY, ModFeatures.BROKEN_ALTAR, DefaultFeatureConfig.INSTANCE);
-        register(context, RIVER_BRIDGE_KEY, ModFeatures.RIVER_BRIDGE, DefaultFeatureConfig.INSTANCE);
+        for (var variant : BridgeVariant.values()) {
+            register(context, registerKey(variant.id), variant.feature, DefaultFeatureConfig.INSTANCE);
+        }
+        // One roll for the crossing, independent of how many damaged variants exist.
+        var placed = context.getRegistryLookup(RegistryKeys.PLACED_FEATURE);
+        var damaged = EnumSet.complementOf(EnumSet.of(BridgeVariant.INTACT));
+        register(context, DAMAGED_BRIDGE_KEY, Feature.SIMPLE_RANDOM_SELECTOR, new SimpleRandomFeatureConfig(
+            RegistryEntryList.of(variant -> placed.getOrThrow(ModPlacedFeatures.registerKey(variant.id)), damaged)));
+        register(context, RIVER_BRIDGE_KEY, Feature.RANDOM_SELECTOR, new RandomFeatureConfig(
+            List.of(new RandomFeatureEntry(placed.getOrThrow(ModPlacedFeatures.DAMAGED_BRIDGE_PLACED_KEY), 0.15f)),
+            placed.getOrThrow(ModPlacedFeatures.registerKey(BridgeVariant.INTACT.id))));
     }
 
     public static RegistryKey<ConfiguredFeature<?, ?>> registerKey(String name) {

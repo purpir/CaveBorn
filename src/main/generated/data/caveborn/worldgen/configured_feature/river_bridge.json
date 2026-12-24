@@ -1,4 +1,12 @@
 {
-  "type": "caveborn:river_bridge",
-  "config": {}
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": "caveborn:river_bridge_intact",
+    "features": [
+      {
+        "chance": 0.15,
+        "feature": "caveborn:river_bridge_damaged"
+      }
+    ]
+  }
 }

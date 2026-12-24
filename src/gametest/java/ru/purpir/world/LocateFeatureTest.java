@@ -42,6 +42,10 @@ public class LocateFeatureTest {
                 "caveborn:maple_tree", "caveborn:crystal_growth"}) {
             check(suggestions.contains(id), "Missing suggestion " + id);
         }
+        for (String value : new String[]{"0", "-1", "1.5"}) {
+            var parsed = dispatcher.parse("locate feature caveborn:river_bridge " + value, source);
+            check(parsed.getReader().canRead(), "Invalid radius accepted: " + value);
+        }
         try {
             dispatcher.execute("locate feature caveborn:invalid_feature", source);
             throw new IllegalStateException("Unknown feature accepted");
@@ -64,6 +68,14 @@ public class LocateFeatureTest {
         var source = world.getServer().getCommandSource().withWorld(world).withOutput(output).withPosition(pos.up(3).toCenterPos());
         int distance = execute(source, "ore_quartz");
         check(output.pos != null && distance <= 3, "Wrong distance to quartz");
+        output.pos = null;
+        var high = source.withPosition(pos.up(2000).toCenterPos());
+        check(execute(high, "ore_quartz") == 1 && output.pos == null && output.radius == 1600,
+            "Default radius did not exclude distant quartz");
+        check(execute(high, "stop") == 1, "Could not cancel search");
+        check(execute(high, "ore_quartz 1") == 1 && output.pos == null && output.radius == 1,
+            "Small radius ignored");
+        check(execute(high, "stop") == 1, "Could not cancel second search");
         check(execute(source, "caveborn:bronze_ore") == 0, "End ore should not generate in the Nether");
         context.complete();
     }
@@ -90,6 +102,18 @@ public class LocateFeatureTest {
         check(result != null && result.isWithinDistance(pos, 1.1), "Selector did not inherit tree placement");
         check(result.equals(FeatureLocations.nearest(center, Identifier.ofVanilla("tree"), pos, null)),
             "Missing nested tree");
+        var output = new Output();
+        var source = world.getServer().getCommandSource().withWorld(world).withOutput(output);
+        check(execute(source.withPosition(result.west(1600).toCenterPos()), "caveborn:maple") == 1600
+            && result.equals(output.pos), "Default radius boundary");
+        output.pos = null;
+        var distant = source.withPosition(result.west(6000).north(8000).toCenterPos());
+        check(execute(distant, "caveborn:maple 10000") == 10000 && result.equals(output.pos),
+            "Custom radius boundary");
+        output.pos = null;
+        execute(distant, "caveborn:maple 9999");
+        check(output.pos == null, "Accepted a block outside the radius");
+        if (output.radius != 0) execute(distant, "stop");
         var spike = Identifier.ofVanilla("end_spike");
         check(features.get(spike).generate(region, generator, Random.create(1L), pos),
             "End spike generator should succeed without placing blocks away from the island");
@@ -121,6 +145,7 @@ public class LocateFeatureTest {
 
     private static final class Output implements CommandOutput {
         BlockPos pos;
+        int radius;
 
         @Override public boolean shouldReceiveFeedback() { return true; }
         @Override public boolean shouldTrackOutput() { return true; }
@@ -128,8 +153,11 @@ public class LocateFeatureTest {
 
         @Override
         public void sendMessage(Text message) {
-            if (!(message.getContent() instanceof TranslatableTextContent content)
-                    || !content.getKey().equals("command.caveborn.feature.found")) return;
+            if (!(message.getContent() instanceof TranslatableTextContent content)) return;
+            if (content.getKey().equals("command.caveborn.feature.searching")) {
+                radius = (int) content.getArgs()[1];
+            }
+            if (!content.getKey().equals("command.caveborn.feature.found")) return;
             var coordinates = (Text) content.getArgs()[1];
             var command = ((ClickEvent.SuggestCommand) coordinates.getStyle().getClickEvent()).command().split(" ");
             pos = new BlockPos(Integer.parseInt(command[2]), Integer.parseInt(command[3]), Integer.parseInt(command[4]));

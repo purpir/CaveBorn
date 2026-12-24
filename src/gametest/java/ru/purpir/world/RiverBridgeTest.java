@@ -5,14 +5,24 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.PillarBlock;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.command.FillBiomeCommand;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.ChunkRegion;
 import net.minecraft.world.biome.BiomeKeys;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkGenerationSteps;
+import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.gen.feature.RandomFeatureConfig;
+import net.minecraft.world.gen.feature.SimpleRandomFeatureConfig;
 import ru.purpir.block.MapleBlocks;
+
+import java.util.HashSet;
+import java.util.Set;
 
 public class RiverBridgeTest {
     private static void check(boolean ok, String message) {
@@ -57,7 +67,77 @@ public class RiverBridgeTest {
         }
         FillBiomeCommand.fillBiome(world, center.add(-20, -4, -20), center.add(19, 3, 19),
             world.getRegistryManager().getOrThrow(RegistryKeys.BIOME).getOrThrow(BiomeKeys.RIVER));
-        check(!RiverBridgeFeature.tryCrossing(world, chunk, y, Random.create(1)), "Bridge along the same bank");
+        check(!BridgeVariant.INTACT.feature.tryCrossing(world, chunk, y, Random.create(1)), "Bridge along the same bank");
+        context.complete();
+    }
+
+    @GameTest
+    public void bridgeVariants(TestContext context) {
+        var world = context.getWorld();
+        var features = world.getRegistryManager().getOrThrow(RegistryKeys.CONFIGURED_FEATURE);
+        var selector = (RandomFeatureConfig) features.get(ModConfiguredFeatures.RIVER_BRIDGE_KEY).config();
+        check(selector.features.size() == 1 && selector.features.getFirst().chance == 0.15f, "Damage chance");
+        check(selector.defaultFeature.value().feature().value().feature() == BridgeVariant.INTACT.feature, "Default bridge");
+        var damaged = selector.features.getFirst().feature.value().feature().value();
+        var choices = ((SimpleRandomFeatureConfig) damaged.config()).features;
+        check(choices.size() == BridgeVariant.values().length - 1, "Wrong number of damage patterns");
+
+        // Cross a thawed river north to south, perpendicular to the frozen river test.
+        var chunk = new ChunkPos(context.getAbsolutePos(new BlockPos(0, 0, 256)));
+        var center = chunk.getCenterAtY(96);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) world.getChunk(chunk.x + x, chunk.z + z);
+        FillBiomeCommand.fillBiome(world, center.add(-23, -4, -10), center.add(22, 4, 10),
+            world.getRegistryManager().getOrThrow(RegistryKeys.BIOME).getOrThrow(BiomeKeys.RIVER));
+        var owner = world.getChunk(center);
+        var region = new ChunkRegion(world, null, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FEATURES), owner) {
+            @Override public int getSeaLevel() { return center.getY() + 1; }
+            @Override public Chunk getChunk(int x, int z, ChunkStatus status, boolean create) {
+                return world.getChunk(x, z);
+            }
+        };
+        var footprints = new HashSet<Set<BlockPos>>();
+        for (var variant : BridgeVariant.values()) {
+            var key = ModConfiguredFeatures.registerKey(variant.id);
+            var feature = features.get(key);
+            check(feature.feature() == variant.feature, "Wrong generator for " + variant);
+            check(choices.stream().anyMatch(entry -> entry.value().feature().value() == feature)
+                == (variant != BridgeVariant.INTACT), "Wrong damage pool for " + variant);
+            for (var pos : BlockPos.iterate(center.add(-23, -3, -13), center.add(22, 6, 13))) {
+                int dy = pos.getY() - center.getY();
+                boolean bank = Math.abs(pos.getZ() - center.getZ()) >= 12;
+                var block = dy > 0 ? Blocks.AIR : bank || dy == -3 ? Blocks.STONE : Blocks.WATER;
+                world.setBlockState(pos, block.getDefaultState(), Block.NOTIFY_LISTENERS);
+            }
+            check(feature.generate(region, world.getChunkManager().getChunkGenerator(), Random.create(1), center),
+                "Could not generate " + variant);
+            check(FeatureLocations.nearest(owner, key.getValue(), center, null) != null, "Missing index for " + variant);
+            var footprint = new HashSet<BlockPos>();
+            var materials = new HashSet<Block>();
+            for (var pos : BlockPos.iterate(center.add(-12, 1, -12), center.add(12, 6, 12))) {
+                var state = world.getBlockState(pos);
+                if (state.isAir()) continue;
+                footprint.add(pos.toImmutable());
+                materials.add(state.getBlock());
+                if (state.isOf(Blocks.LANTERN) || state.isIn(BlockTags.WOODEN_FENCES)) {
+                    check(!world.isAir(pos.down()), "Unsupported railing or light on " + variant);
+                }
+                if (variant == BridgeVariant.RUINED) check(pos.getY() == center.getY() + 1, "Surviving deck");
+            }
+            check(!footprint.isEmpty() && footprints.add(footprint), "Empty or duplicate bridge " + variant);
+            switch (variant) {
+                case NARROW_BEAM -> {
+                    for (int z = -5; z <= 5; z++) {
+                        int row = center.getZ() + z;
+                        check(footprint.stream().anyMatch(p -> p.getZ() == row && p.getY() >= center.getY() + 3
+                            && world.getBlockState(p).isIn(BlockTags.LOGS)), "Disconnected beam at " + z);
+                    }
+                }
+                case FALLEN_TREE -> check(materials.contains(Blocks.OAK_LEAVES), "Missing crown");
+                case BURNED -> check(materials.contains(Blocks.BASALT) && !materials.contains(Blocks.FIRE), "Scorch marks");
+                case OVERGROWN -> check(materials.contains(Blocks.MOSS_CARPET) && materials.contains(Blocks.OAK_LEAVES),
+                    "Missing vegetation");
+            }
+        }
         context.complete();
     }
 
@@ -83,17 +163,18 @@ public class RiverBridgeTest {
         }
         FillBiomeCommand.fillBiome(world, center.add(-19, -4, -15), center.add(19, 5, 15),
             biomes.getOrThrow(ModBiomes.MAPLE_FOREST));
-        check(!RiverBridgeFeature.tryCrossing(world, chunk, y, Random.create(1)), "Non-river crossing");
+        check(!BridgeVariant.INTACT.feature.tryCrossing(world, chunk, y, Random.create(1)), "Non-river crossing");
         FillBiomeCommand.fillBiome(world, center.add(-7, -4, -22), center.add(7, 5, 22),
             biomes.getOrThrow(BiomeKeys.FROZEN_RIVER));
         var wall = BlockPos.iterate(center.add(0, 2, -11), center.add(0, 7, 11));
         for (var pos : wall) world.setBlockState(pos, Blocks.BRICKS.getDefaultState(), Block.NOTIFY_LISTENERS);
-        check(!RiverBridgeFeature.tryCrossing(world, chunk, y, Random.create(1)), "Blocked route");
+        check(!BridgeVariant.INTACT.feature.tryCrossing(world, chunk, y, Random.create(1)), "Blocked route");
+        check(!BridgeVariant.RUINED.feature.tryCrossing(world, chunk, y, Random.create(1)), "Ruins bypassed obstacle");
         for (var pos : BlockPos.iterate(center.add(-13, 1, -11), center.add(-1, 7, 11))) {
             check(world.isAir(pos), "Partial placement at " + pos);
         }
         for (var pos : wall) world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
-        check(RiverBridgeFeature.tryCrossing(world, chunk, y, Random.create(1)), "Frozen river with maple banks");
+        check(BridgeVariant.INTACT.feature.tryCrossing(world, chunk, y, Random.create(1)), "Frozen river with maple banks");
 
         int previousHeight = 0, previousLane = 0;
         for (int x = -12; x <= 12; x++) {

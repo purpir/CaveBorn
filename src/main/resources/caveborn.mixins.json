@@ -35,6 +35,7 @@
     "VanillaBiomeParametersMixin",
     "MultiNoiseBiomeSourceMixin",
     "LocateCommandMixin",
+    "FeatureChunkAccess",
     "FeatureRegionMixin",
     "PlacedFeatureMixin",
     "ConfiguredFeatureMixin",

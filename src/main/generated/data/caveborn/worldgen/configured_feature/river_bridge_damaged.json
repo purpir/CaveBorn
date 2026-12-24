@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:simple_random_selector",
+  "config": {
+    "features": [
+      "caveborn:river_bridge_missing_lanterns",
+      "caveborn:river_bridge_broken_rail",
+      "caveborn:river_bridge_exposed_sides",
+      "caveborn:river_bridge_missing_planks",
+      "caveborn:river_bridge_rotten_center",
+      "caveborn:river_bridge_crumbled_edge",
+      "caveborn:river_bridge_narrow_beam",
+      "caveborn:river_bridge_split_deck",
+      "caveborn:river_bridge_diagonal_break",
+      "caveborn:river_bridge_twin_breaks",
+      "caveborn:river_bridge_collapsed_span",
+      "caveborn:river_bridge_half_bridge",
+      "caveborn:river_bridge_ruined",
+      "caveborn:river_bridge_burned",
+      "caveborn:river_bridge_fallen_tree",
+      "caveborn:river_bridge_overgrown"
+    ]
+  }
+}

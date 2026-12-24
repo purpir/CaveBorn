@@ -15,6 +15,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.ChunkRandom;
 import net.minecraft.util.math.random.Xoroshiro128PlusPlusRandom;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
@@ -33,8 +34,6 @@ import java.util.Set;
 
 /** Search outside the loaded area, with at most one outstanding chunk request per dimension. */
 final class FeatureSearch {
-    private static final int RADIUS = 100;
-    private static final int MAX_REQUESTS = 32;
     private static final ChunkTicketType TICKET = new ChunkTicketType(600, ChunkTicketType.FOR_LOADING);
     // Ticket radii are relative to FULL. Only request the earlier FEATURES status.
     private static final int TICKET_RADIUS = ChunkLevels.getLevelFromStatus(ChunkStatus.FULL)
@@ -42,24 +41,42 @@ final class FeatureSearch {
     private final ServerCommandSource source;
     private final ServerWorld world;
     private final Identifier id;
-    private final BlockPos origin;
+    private final Area area;
     private final Iterator<BlockPos.Mutable> spiral;
     private final List<Candidate> candidates = new ArrayList<>();
     private final ChunkRandom random = new ChunkRandom(new Xoroshiro128PlusPlusRandom(0L));
     private ChunkPos pending;
-    private int requests;
+
+    record Area(BlockPos origin, int radius) {
+        // The generating chunk owns the index, but its first block may lie in a neighbouring chunk.
+        int chunkRadius() {
+            return Math.ceilDiv(Math.min(radius, 2 * World.HORIZONTAL_LIMIT), 16) + 1;
+        }
+
+        boolean intersects(ChunkPos chunk) {
+            double dx = origin.getX() - Math.clamp(origin.getX(), chunk.getStartX() - 16, chunk.getEndX() + 16);
+            double dz = origin.getZ() - Math.clamp(origin.getZ(), chunk.getStartZ() - 16, chunk.getEndZ() + 16);
+            return dx * dx + dz * dz <= (double) radius * radius;
+        }
+
+        BlockPos nearest(Chunk chunk, Identifier id, BlockPos best) {
+            var pos = FeatureLocations.nearest(chunk, id, origin, best);
+            return pos != null && origin.getSquaredDistance(pos) <= (double) radius * radius ? pos : null;
+        }
+    }
 
     static void initialize() {
         Registry.register(Registries.TICKET_TYPE, Identifier.of(Caveborn.MOD_ID, "feature_search"), TICKET);
     }
 
-    FeatureSearch(ServerCommandSource source, Identifier id, BlockPos origin) {
+    FeatureSearch(ServerCommandSource source, Identifier id, Area area) {
         this.source = source;
         this.world = source.getWorld();
         this.id = id;
-        this.origin = origin;
-        var center = new ChunkPos(origin);
-        spiral = BlockPos.iterateInSquare(new BlockPos(center.x, 0, center.z), RADIUS, Direction.EAST, Direction.SOUTH).iterator();
+        this.area = area;
+        var center = new ChunkPos(area.origin);
+        spiral = BlockPos.iterateInSquare(new BlockPos(center.x, 0, center.z), area.chunkRadius(),
+            Direction.EAST, Direction.SOUTH).iterator();
 
         var generator = world.getChunkManager().getChunkGenerator();
         var biomes = List.copyOf(generator.getBiomeSource().getBiomes());
@@ -117,11 +134,11 @@ final class FeatureSearch {
             if (chunk != null && report(chunk)) return true;
         }
         long start = System.nanoTime();
-        while (requests < MAX_REQUESTS && spiral.hasNext()) {
+        while (spiral.hasNext()) {
             if (System.nanoTime() - start > 2_000_000L) return false;
             var next = spiral.next();
             var pos = new ChunkPos(next.getX(), next.getZ());
-            if (!world.getWorldBorder().contains(pos)) continue;
+            if (!area.intersects(pos) || !world.getWorldBorder().contains(pos)) continue;
             var holder = chunks.chunkLoadingManager.getCurrentChunkHolder(pos.toLong());
             if (holder != null) {
                 var loaded = holder.getUncheckedOrNull(ChunkStatus.FEATURES);
@@ -131,7 +148,6 @@ final class FeatureSearch {
                 }
             }
             if (!possible(pos)) continue;
-            requests++;
             pending = pos;
             chunks.addTicket(TICKET, pos, TICKET_RADIUS);
             return false;
@@ -142,18 +158,18 @@ final class FeatureSearch {
 
     void failed() {
         release();
-        source.sendError(Text.translatable("command.caveborn.feature.not_found", id.toString()));
+        source.sendError(Text.translatable("command.caveborn.feature.not_found", id.toString(), area.radius));
     }
 
-    private void release() {
+    void release() {
         if (pending != null) world.getChunkManager().removeTicket(TICKET, pending, TICKET_RADIUS);
         pending = null;
     }
 
     private boolean report(Chunk chunk) {
-        var pos = FeatureLocations.nearest(chunk, id, origin, null);
+        var pos = area.nearest(chunk, id, null);
         if (pos == null) return false;
-        LocateFeatureCommand.found(source, id, origin, pos);
+        LocateFeatureCommand.found(source, id, area.origin, pos);
         return true;
     }
 
