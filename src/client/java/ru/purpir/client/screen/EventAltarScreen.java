@@ -25,7 +25,19 @@ public class EventAltarScreen extends Screen {
     private final List<ClickArea> clickAreas = new ArrayList<>();
     private final long openedAtMillis = System.currentTimeMillis();
     private ItemStack hoveredReward = ItemStack.EMPTY;
+    private long openedAtTick = -1;
     private int tab;
+
+    @Override public boolean shouldPause() { return false; }
+
+    @Override protected void init() {
+        if (openedAtTick < 0 && client.world != null) openedAtTick = client.world.getTime();
+    }
+
+    private int cooldownSeconds(int initial) {
+        if (client.world == null || openedAtTick < 0) return initial;
+        return (int) Math.max(0, initial - Math.max(0, client.world.getTime() - openedAtTick) / 20);
+    }
     private QuestView selectedQuest;
 
     public EventAltarScreen(ModPackets.OpenAltarScreenPayload payload) {
@@ -168,14 +180,15 @@ public class EventAltarScreen extends Screen {
     private void drawChallenges(DrawContext context, int x, int y, int mouseX, int mouseY) {
         drawChallengeCard(context, x + 146, y + 78, Text.translatable("event_altar.caveborn.challenge.wave"),
             Text.translatable("event_altar.caveborn.challenge.wave.desc"), "wave", EventAltarChallengeRewards.possibleWaveRewards(state.level),
-            currentSeconds(state.waveCooldownSeconds), mouseX, mouseY);
+            cooldownSeconds(state.waveCooldownSeconds), mouseX, mouseY);
         drawChallengeCard(context, x + 146, y + 166, Text.translatable("event_altar.caveborn.challenge.defend"),
             Text.translatable("event_altar.caveborn.challenge.defend.desc"), "defend", EventAltarChallengeRewards.possibleDefendRewards(state.level),
-            currentSeconds(state.defendCooldownSeconds), mouseX, mouseY);
+            cooldownSeconds(state.defendCooldownSeconds), mouseX, mouseY);
     }
 
     private void drawChallengeCard(DrawContext context, int x, int y, Text title, Text desc, String action, List<ItemStack> rewards, int cooldownSeconds, int mouseX, int mouseY) {
-        boolean locked = state.altarChallengeActive || cooldownSeconds > 0;
+        boolean peaceful = client.world != null && client.world.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+        boolean locked = peaceful || state.altarChallengeActive || cooldownSeconds > 0;
         context.fill(x, y, x + 282, y + 82, 0xffdcc28a);
         context.fill(x, y, x + 6, y + 82, 0xff8b5a2b);
         context.drawText(textRenderer, title, x + 14, y + 8, 0xff2f2415, false);
@@ -189,7 +202,8 @@ public class EventAltarScreen extends Screen {
         });
         if (locked) {
             context.fill(x, y, x + 282, y + 82, 0x99000000);
-            Text label = state.altarChallengeActive
+            Text label = peaceful ? Text.translatable("event_altar.caveborn.challenge.peaceful")
+                : state.altarChallengeActive
                 ? Text.translatable("event_altar.caveborn.challenge.active_short")
                 : Text.translatable("event_altar.caveborn.challenge.cooldown_short", formatDuration(cooldownSeconds));
             drawCenteredPlain(context, label, x + 141, y + 37, 0xffffffff);
@@ -299,6 +313,11 @@ public class EventAltarScreen extends Screen {
 
     private static int rarityColor(int rarity) {
         return rarity == EventAltarQuestPool.RARITY_HARDCORE ? 0xff8d2525 : rarity == EventAltarQuestPool.RARITY_HARD ? 0xffa46b22 : 0xff51723d;
+    }
+
+    @Override public void close() {
+        if (ClientPlayNetworking.canSend(ModPackets.AltarActionPayload.ID)) send("close", 0);
+        super.close();
     }
 
     private void send(String action, int arg) {

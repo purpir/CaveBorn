@@ -24,15 +24,11 @@ import ru.purpir.multiblock.MultiblockManager;
 import ru.purpir.multiblock.MultiblockStructure;
 
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mixin(Block.class)
 public class BlockMixin {
     @Unique
     private static final ThreadLocal<Boolean> isMultiblockBreaking = ThreadLocal.withInitial(() -> false);
-    @Unique
-    private static final Map<BlockPos, Long> caveborn$suppressedDropPositions = new ConcurrentHashMap<>();
 
     @Inject(method = "onBreak", at = @At("HEAD"), cancellable = true)
     private void onBlockBreak(World world, BlockPos pos, BlockState state, PlayerEntity player,
@@ -41,7 +37,7 @@ public class BlockMixin {
             return;
         }
 
-        MultiblockManager manager = MultiblockManager.getInstance();
+        MultiblockManager manager = MultiblockManager.getInstance(world);
         if (!manager.isPartOfStructure(pos) || isMultiblockBreaking.get()) {
             return;
         }
@@ -68,7 +64,7 @@ public class BlockMixin {
                 return;
             }
 
-            boolean eventAltar = ru.purpir.eventaltar.EventAltarHandler.isEventAltarOrigin(world, origin);
+            boolean eventAltar = structure.getBlockState(BlockPos.ORIGIN).isOf(net.minecraft.block.Blocks.RESPAWN_ANCHOR);
             if (eventAltar) {
                 // Алтарь не должен разрушаться целиком: после поломки одной
                 // детали остальные блоки остаются в мире обычными блоками.
@@ -80,6 +76,14 @@ public class BlockMixin {
                 return;
             }
 
+            // A stale record must never destroy blocks placed into a damaged structure.
+            if (structure.getBlocks().entrySet().stream().anyMatch(part -> {
+                BlockPos at = structure.getAbsolutePos(part.getKey());
+                return !world.isChunkLoaded(at) || world.getBlockState(at) != part.getValue();
+            })) {
+                manager.unregisterStructure(origin);
+                return;
+            }
             for (BlockPos relativePos : structure.getBlocks().keySet()) {
                 world.removeBlock(structure.getAbsolutePos(relativePos), false);
             }
@@ -87,7 +91,7 @@ public class BlockMixin {
             manager.unregisterStructure(origin);
 
             if (!player.isCreative()) {
-                ItemStack itemStack = caveborn$getMultiblockDrop(world, origin, state);
+                ItemStack itemStack = caveborn$getMultiblockDrop(state);
                 if (!itemStack.isEmpty()) {
                     ItemEntity itemEntity = new ItemEntity(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, itemStack);
                     world.spawnEntity(itemEntity);
@@ -101,21 +105,9 @@ public class BlockMixin {
     }
 
     @Unique
-    private void caveborn$suppressStructureDrops(World world, MultiblockStructure structure) {
-        long time = world.getTime();
-        for (BlockPos relativePos : structure.getBlocks().keySet()) {
-            caveborn$suppressedDropPositions.put(structure.getAbsolutePos(relativePos), time);
-        }
-    }
-
-    @Unique
-    private ItemStack caveborn$getMultiblockDrop(World world, BlockPos origin, BlockState state) {
+    private ItemStack caveborn$getMultiblockDrop(BlockState state) {
         if (state.isOf(ModBlocks.CRUSHER)) {
             return new ItemStack(ModBlocks.CRUSHER);
-        }
-
-        if (ru.purpir.eventaltar.EventAltarHandler.isEventAltarOrigin(world, origin)) {
-            return ItemStack.EMPTY;
         }
 
         return new ItemStack(ModBlocks.EXAMPLE_MULTIBLOCK);
@@ -138,12 +130,6 @@ public class BlockMixin {
     @Inject(method = "dropStacks(Lnet/minecraft/block/BlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/entity/BlockEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
     private static void cancelDropStacks(BlockState state, World world, BlockPos pos, BlockEntity blockEntity, Entity entity, ItemStack tool, CallbackInfo ci) {
         if (isMultiblockBreaking.get()) {
-            ci.cancel();
-            return;
-        }
-
-        Long suppressedAt = caveborn$suppressedDropPositions.remove(pos);
-        if (suppressedAt != null && world.getTime() - suppressedAt <= 5) {
             ci.cancel();
         }
     }

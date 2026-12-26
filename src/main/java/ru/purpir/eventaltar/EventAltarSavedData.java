@@ -57,11 +57,11 @@ public class EventAltarSavedData extends PersistentState {
         }
 
         public QuestState claim(UUID uuid) {
-            return new QuestState(id, type, rarity, target, progress, targetItem, uuid.toString(), rewardReady, completed);
+            return new QuestState(id, type, rarity, target, 0, targetItem, uuid.toString(), false, completed);
         }
 
         public QuestState cancel() {
-            return new QuestState(id, type, rarity, target, progress, targetItem, "", false, completed);
+            return new QuestState(id, type, rarity, target, 0, targetItem, "", false, completed);
         }
 
         public QuestState advance(int amount) {
@@ -112,6 +112,8 @@ public class EventAltarSavedData extends PersistentState {
         data.refreshBoardIfNeeded();
         return data;
     }
+
+    long boardId() { return boardHour; }
 
     public int getAltarLevel() {
         return altarLevel;

@@ -19,6 +19,10 @@ import java.util.UUID;
 
 @Mixin(MobEntity.class)
 public class MobEntityMixin {
+    @Inject(method = "loot", at = @At("HEAD"), cancellable = true)
+    private void caveborn$leaveAltarRewards(ServerWorld world, net.minecraft.entity.ItemEntity item, CallbackInfo ci) {
+        if (item.hasAttached(ru.purpir.eventaltar.AltarRewards.RECIPIENT)) ci.cancel();
+    }
     
     /**
      * Предотвращает атаку питомца на своего владельца

@@ -6,7 +6,6 @@ import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.BlockWithEntity;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemPlacementContext;
@@ -53,7 +52,9 @@ public class LockedMinerCrateBlock extends BlockWithEntity {
     public BlockState getPlacementState(ItemPlacementContext context) {
         return getDefaultState()
             .with(FACING, context.getSide().getOpposite())
-            .with(LOCKED, true);
+            .with(LOCKED, !Boolean.FALSE.equals(context.getStack().getOrDefault(
+                net.minecraft.component.DataComponentTypes.BLOCK_STATE,
+                net.minecraft.component.type.BlockStateComponent.DEFAULT).getValue(LOCKED)));
     }
 
     @Override
@@ -100,14 +101,6 @@ public class LockedMinerCrateBlock extends BlockWithEntity {
         }
 
         return ActionResult.SUCCESS;
-    }
-
-    @Override
-    public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
-        super.onPlaced(world, pos, state, placer, itemStack);
-        if (!world.isClient() && !state.get(LOCKED) && world.getBlockEntity(pos) instanceof LockedMinerCrateBlockEntity crate) {
-            crate.fillRewardInventory();
-        }
     }
 
     @Override

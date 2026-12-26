@@ -7,23 +7,25 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import ru.purpir.network.ModPackets;
 import ru.purpir.event.SolarArmor;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
 
 public class SolarPointBank {
     public static final int MAX_POINTS = 100;
     public static final int VOID_WOUND_GAIN = 5;
     public static final int VACUUMITE_SWORD_COST = 70;
 
-    private static final Map<UUID, Integer> POINTS = new HashMap<>();
+    private static final AttachmentType<Integer> POINTS = AttachmentRegistry.create(
+        Identifier.of("caveborn", "solar_points"), b -> b.persistent(Codec.intRange(0, MAX_POINTS)).copyOnDeath());
 
     public static void register() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
     }
 
     public static int getPoints(PlayerEntity player) {
-        return POINTS.getOrDefault(player.getUuid(), 0);
+        return player.getAttachedOrElse(POINTS, 0);
     }
 
     public static void addVoidWoundPoints(ServerPlayerEntity player) {
@@ -35,7 +37,7 @@ public class SolarPointBank {
     }
 
     public static void reset(ServerPlayerEntity player) {
-        POINTS.remove(player.getUuid());
+        player.removeAttached(POINTS);
         sync(player);
     }
 
@@ -43,7 +45,7 @@ public class SolarPointBank {
         int previous = getPoints(player);
         int updated = Math.min(MAX_POINTS, previous + Math.max(0, amount));
         if (updated != previous) {
-            POINTS.put(player.getUuid(), updated);
+            player.setAttached(POINTS, updated);
             SolarArmor.checkZenith(player);
             sync(player);
         }
@@ -56,7 +58,7 @@ public class SolarPointBank {
             sync(player);
             return false;
         }
-        POINTS.put(player.getUuid(), points - amount);
+        player.setAttached(POINTS, points - amount);
         sync(player);
         return true;
     }

@@ -53,7 +53,6 @@ import ru.purpir.client.screen.AutoSpawnerScreen;
 import ru.purpir.client.screen.AutoSpawnerStorageScreen;
 import ru.purpir.client.screen.EventAltarScreen;
 import ru.purpir.client.screen.SolarInfusionGuideScreen;
-import ru.purpir.client.util.SceneFadeOverlay;
 import ru.purpir.entity.ModEntities;
 import ru.purpir.item.ModItems;
 import ru.purpir.network.ModPackets;
@@ -107,7 +106,10 @@ public class CavebornClient implements ClientModInitializer {
         ru.purpir.client.render.ElementalEffects.register();
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.HpLogPayload.ID,
             (payload, context) -> hpLog = payload.enabled());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> hpLog = false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            hpLog = false;
+            SolarPointsClientState.setPoints(0);
+        });
         HudRenderCallback.EVENT.register((draw, ticks) -> {
             if (!hpLog) return;
             MinecraftClient client = MinecraftClient.getInstance();
@@ -124,13 +126,13 @@ public class CavebornClient implements ClientModInitializer {
         ru.purpir.client.render.ArmorEffects.register();
         TitaniumArcRenderer.register();
         ru.purpir.client.render.MinerKeyRenderer.register();
+        ru.purpir.client.render.AltarRewardRenderer.register();
         EventHorizonRenderer.register();
         SolarBurnOverlay.register();
         ru.purpir.client.render.BloodMoonRenderer.register();
         if (MinecartTransportHandler.ENABLED) {
             MinecartSpeedHud.register();
         }
-        SceneFadeOverlay.register();
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.SolarPointsPayload.ID,
             (payload, context) -> SolarPointsClientState.setPoints(payload.points()));
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenCityMapPayload.ID,
@@ -139,8 +141,7 @@ public class CavebornClient implements ClientModInitializer {
             (payload, context) -> context.client().setScreen(new EventAltarScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.AltarScenePayload.ID,
             (payload, context) -> {
-                context.client().setScreen(null);
-                SceneFadeOverlay.start(payload.data());
+                if (context.client().currentScreen instanceof EventAltarScreen) context.client().setScreen(null);
             });
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.RootBindingChainsPayload.ID,
             (payload, context) -> RootBindingClientState.setLinks(payload.entityLinks()));

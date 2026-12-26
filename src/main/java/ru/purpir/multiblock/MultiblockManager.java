@@ -8,89 +8,56 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Менеджер для управления мультиблочными структурами.
  * Позволяет регистрировать, создавать и отслеживать мультиструктуры.
  */
 public class MultiblockManager {
-    private static final MultiblockManager INSTANCE = new MultiblockManager();
-    
-    // Карта: позиция блока -> структура, к которой он принадлежит
-    private final Map<BlockPos, MultiblockStructure> blockToStructure = new ConcurrentHashMap<>();
-    
-    // Карта: origin позиция -> структура
-    private final Map<BlockPos, MultiblockStructure> structures = new ConcurrentHashMap<>();
-    
-    @Nullable
-    private ServerWorld currentWorld;
-    
-    private MultiblockManager() {}
-    
-    public static MultiblockManager getInstance() {
-        return INSTANCE;
+    private final Map<BlockPos, MultiblockStructure> blockToStructure = new HashMap<>();
+    private final Map<BlockPos, MultiblockStructure> structures = new HashMap<>();
+    private final Runnable dirty;
+
+    MultiblockManager(Runnable dirty) {
+        this.dirty = dirty;
     }
-    
-    public void setWorld(ServerWorld world) {
-        this.currentWorld = world;
+
+    public static MultiblockManager getInstance(World world) {
+        if (!(world instanceof ServerWorld server)) throw new IllegalArgumentException("Server world required");
+        return MultiblockSavedData.get(server).manager;
     }
-    
-    private void markDirty() {
-        if (currentWorld != null) {
-            MultiblockSavedData data = MultiblockSavedData.get(currentWorld);
-            data.saveStructures();
-        }
-    }
-    
-    /**
-     * Зарегистрировать новую мультиструктуру.
-     * 
-     * @param structure Структура для регистрации
-     */
+
     public void registerStructure(MultiblockStructure structure) {
-        registerStructure(structure, true);
+        index(structure);
+        dirty.run();
     }
-    
-    /**
-     * Зарегистрировать новую мультиструктуру.
-     * 
-     * @param structure Структура для регистрации
-     * @param markDirty Нужно ли помечать данные как изменённые
-     */
-    public void registerStructure(MultiblockStructure structure, boolean markDirty) {
-        BlockPos origin = structure.getOrigin();
-        structures.put(origin, structure);
-        
-        // Зарегистрировать все блоки структуры
-        for (BlockPos relativePos : structure.getBlocks().keySet()) {
-            BlockPos absolutePos = structure.getAbsolutePos(relativePos);
-            blockToStructure.put(absolutePos, structure);
+
+    void index(MultiblockStructure structure) {
+        unindex(structures.get(structure.getOrigin()));
+        for (var relative : structure.getBlocks().keySet()) {
+            unindex(blockToStructure.get(structure.getAbsolutePos(relative)));
         }
-        
-        if (markDirty) {
-            markDirty();
+        structures.put(structure.getOrigin(), structure);
+        for (var relative : structure.getBlocks().keySet()) {
+            blockToStructure.put(structure.getAbsolutePos(relative), structure);
         }
     }
-    
-    /**
-     * Удалить структуру из менеджера.
-     * 
-     * @param origin Позиция origin структуры
-     */
+
+    private void unindex(MultiblockStructure old) {
+        if (old == null) return;
+        structures.remove(old.getOrigin());
+        for (var relative : old.getBlocks().keySet()) {
+            blockToStructure.remove(old.getAbsolutePos(relative), old);
+        }
+    }
+
     public void unregisterStructure(BlockPos origin) {
-        MultiblockStructure structure = structures.remove(origin);
-        if (structure != null) {
-            // Удалить все блоки из карты
-            for (BlockPos relativePos : structure.getBlocks().keySet()) {
-                BlockPos absolutePos = structure.getAbsolutePos(relativePos);
-                blockToStructure.remove(absolutePos);
-            }
-            
-            markDirty();
+        if (structures.containsKey(origin)) {
+            unindex(structures.get(origin));
+            dirty.run();
         }
     }
-    
+
     /**
      * Получить структуру по позиции любого её блока.
      * 
@@ -179,14 +146,6 @@ public class MultiblockManager {
      */
     public MultiblockStructure createStructure(BlockPos origin) {
         return new MultiblockStructure(origin);
-    }
-    
-    /**
-     * Очистить все структуры (для очистки при выходе из мира).
-     */
-    public void clear() {
-        blockToStructure.clear();
-        structures.clear();
     }
     
     /**

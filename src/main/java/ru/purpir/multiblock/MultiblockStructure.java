@@ -19,7 +19,7 @@ public class MultiblockStructure {
     private VoxelShape cachedOutlineShape;
     
     public MultiblockStructure(BlockPos origin) {
-        this.origin = origin;
+        this.origin = origin.toImmutable();
         this.blocks = new HashMap<>();
         this.boundingBox = new Box(origin);
     }
@@ -31,7 +31,7 @@ public class MultiblockStructure {
      * @param state Состояние блока
      */
     public void addBlock(BlockPos relativePos, BlockState state) {
-        blocks.put(relativePos, state);
+        blocks.put(relativePos.toImmutable(), state);
         cachedOutlineShape = null; // Сбросить кэш
     }
     

@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.component.ModComponents;
 import ru.purpir.world.Wind;
+import ru.purpir.eventaltar.AltarRewards;
 
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityMixin {
@@ -20,6 +21,10 @@ public abstract class ItemEntityMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void caveborn$blowLooseItems(CallbackInfo ci) {
         ItemEntity item = (ItemEntity) (Object) this;
+        if (item.hasAttached(AltarRewards.RECIPIENT)) {
+            AltarRewards.slowOnArrival(item);
+            return;
+        }
         if (item.getEntityWorld().getRainGradient(1) <= 0 || item.isTouchingWater() || item.isInLava()
                 || item.hasVehicle() || item.hasNoGravity()) return;
         Wind wind = Wind.stormAt(item.getEntityWorld(), item.getBoundingBox().getCenter());

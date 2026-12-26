@@ -27,7 +27,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.purpir.multiblock.IMultiblock;
-import ru.purpir.multiblock.MultiblockManager;
 import ru.purpir.eventaltar.EventAltarHandler;
 
 /**
@@ -96,32 +95,7 @@ public class WorldRendererMixin {
             return;
         }
         
-        // Проверка через MultiblockManager
-        MultiblockManager manager = MultiblockManager.getInstance();
-        if (manager.isPartOfStructure(pos) && manager.matchesRegisteredBlock(pos, blockState)) {
-            BlockPos originPos = manager.getOriginPos(pos);
-            
-            // Если уже рисовали outline для этой структуры в этом кадре, пропускаем
-            if (originPos != null && originPos.equals(lastMultiblockOrigin)) {
-                ci.cancel();
-                return;
-            }
-            
-            lastMultiblockOrigin = originPos;
-            VoxelShape shape = manager.getOutlineShape(pos);
-            
-            if (shape != null && originPos != null) {
-                // Рисуем outline относительно origin позиции
-                VertexRendering.drawOutline(matrices, vertexConsumer, shape,
-                    (double)originPos.getX() - x, 
-                    (double)originPos.getY() - y, 
-                    (double)originPos.getZ() - z, 
-                    color);
-                ci.cancel();
-            }
-        }
-        // Проверка через интерфейс IMultiblock (для блоков, которые сами управляют структурой)
-        else if (blockState.getBlock() instanceof IMultiblock multiblock) {
+        if (blockState.getBlock() instanceof IMultiblock multiblock) {
             BlockPos originPos = multiblock.getOriginPos(client.world, pos, blockState);
             
             if (originPos != null) {

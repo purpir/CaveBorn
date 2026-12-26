@@ -32,7 +32,7 @@ public class ExampleMultiblockBlock extends Block implements IMultiblock {
         
         if (!world.isClient()) {
             // Создаём новую структуру 2x2x2
-            MultiblockStructure structure = MultiblockManager.getInstance().createStructure(pos);
+            MultiblockStructure structure = MultiblockManager.getInstance(world).createStructure(pos);
             
             // Добавляем блоки в структуру (относительные координаты)
             for (int x = 0; x < 2; x++) {
@@ -61,7 +61,7 @@ public class ExampleMultiblockBlock extends Block implements IMultiblock {
             structure.place(world);
             
             // Регистрируем структуру в менеджере
-            MultiblockManager.getInstance().registerStructure(structure);
+            MultiblockManager.getInstance(world).registerStructure(structure);
             
             if (placer instanceof PlayerEntity player) {
                 player.sendMessage(Text.literal("Большое бревно 2x2x2 создано!"), true);
@@ -72,12 +72,12 @@ public class ExampleMultiblockBlock extends Block implements IMultiblock {
     @Override
     @Nullable
     public BlockPos getOriginPos(World world, BlockPos pos, BlockState state) {
-        return MultiblockManager.getInstance().getOriginPos(pos);
+        return world.isClient() ? null : MultiblockManager.getInstance(world).getOriginPos(pos);
     }
     
     @Override
     public VoxelShape getFullOutlineShape(World world, BlockPos pos, BlockState state) {
-        MultiblockStructure structure = MultiblockManager.getInstance().getStructureByOrigin(pos);
+        MultiblockStructure structure = world.isClient() ? null : MultiblockManager.getInstance(world).getStructureByOrigin(pos);
         if (structure != null) {
             return structure.getOutlineShape();
         }

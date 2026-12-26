@@ -15,6 +15,7 @@
     "TimeStopScheduleMixin",
     "TimeStopNeighborMixin",
     "ItemEntityMixin",
+    "HopperBlockEntityMixin",
     "LivingEntityMixin",
     "BloodMoonHealthMixin",
     "CreeperEntityMixin",

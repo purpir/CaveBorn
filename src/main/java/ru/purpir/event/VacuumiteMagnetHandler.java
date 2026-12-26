@@ -77,6 +77,8 @@ public class VacuumiteMagnetHandler {
         Box searchBox = player.getBoundingBox().expand(stats.radius());
 
         for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, searchBox, ItemEntity::isAlive)) {
+            var recipient = item.getAttached(ru.purpir.eventaltar.AltarRewards.RECIPIENT);
+            if (recipient != null && (!recipient.equals(player.getUuid()) || item.cannotPickup())) continue;
             if (TimeStop.frozen(item)) continue;
             Vec3d target = new Vec3d(player.getX(), player.getY() + 0.75, player.getZ());
             Vec3d itemPos = new Vec3d(item.getX(), item.getY(), item.getZ());

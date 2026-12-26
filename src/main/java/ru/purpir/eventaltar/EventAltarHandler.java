@@ -1,5 +1,8 @@
 package ru.purpir.eventaltar;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -7,16 +10,12 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.SkeletonEntity;
-import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -27,115 +26,107 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.registry.RegistryKey;
 import net.minecraft.world.World;
 import ru.purpir.block.ModBlocks;
-import ru.purpir.eventaltar.util.AltarMobAiUtil;
 import ru.purpir.multiblock.MultiblockManager;
 import ru.purpir.multiblock.MultiblockStructure;
 import ru.purpir.network.ModPackets;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public final class EventAltarHandler {
     private static final int SCAN_INTERVAL_TICKS = 20;
     private static final int SCAN_RADIUS = 6;
-    private static final Set<AltarKey> KNOWN_ALTARS = new HashSet<>();
-    private static final Map<ChallengeCooldownKey, Long> CHALLENGE_COOLDOWNS = new HashMap<>();
-    private static final List<ActiveChallenge> ACTIVE_CHALLENGES = new ArrayList<>();
-    private static int tickTimer;
+    private static final AttachmentType<Set<BlockPos>> KNOWN = AttachmentRegistry.create(
+        Identifier.of("caveborn", "loaded_altars"));
+    private static final AttachmentType<Interaction> OPEN = AttachmentRegistry.create(
+        Identifier.of("caveborn", "altar_interaction"));
+    private record Interaction(ServerWorld world, BlockPos origin, BlockPos part, long board) {}
 
-    private EventAltarHandler() {
-    }
+    private EventAltarHandler() {}
 
     public static void register() {
+        AltarRewards.register();
+        AltarChallenges.register();
         ServerTickEvents.END_WORLD_TICK.register(EventAltarHandler::tickWorld);
         UseBlockCallback.EVENT.register(EventAltarHandler::onUseBlock);
-        ServerPlayNetworking.registerGlobalReceiver(ModPackets.SubmitAltarTaskPayload.ID, (payload, context) ->
-            context.server().execute(() -> openScreen(context.player(), new BlockPos(payload.x(), payload.y(), payload.z()))));
-        ServerPlayNetworking.registerGlobalReceiver(ModPackets.AltarActionPayload.ID, (payload, context) ->
-            context.server().execute(() -> handleAction(context.player(), payload.data())));
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.AltarActionPayload.ID,
+            (payload, context) -> handleAction(context.player(), payload.data()));
     }
 
     private static void tickWorld(ServerWorld world) {
-        tickChallenges(world);
-        // Если алтарь разобрали любым способом (не только обычным ударом
-        // игрока), забываем его активацию. После восстановления он сможет
-        // активироваться заново вместе со всеми эффектами.
-        KNOWN_ALTARS.removeIf(key -> key.worldKey.equals(world.getRegistryKey()) && !isValidAltar(world, key.origin));
-
-        if (++tickTimer < SCAN_INTERVAL_TICKS) {
-            return;
-        }
-        tickTimer = 0;
-
-        for (ServerPlayerEntity player : world.getPlayers()) {
+        if (world.getTime() % SCAN_INTERVAL_TICKS != 0) return;
+        var known = world.getAttachedOrCreate(KNOWN, HashSet::new);
+        known.removeIf(origin -> {
+            if (!loaded(world, origin)) return true;
+            if (isValidAltar(world, origin)) return false;
+            unregisterAltar(world, origin);
+            return true;
+        });
+        for (var player : world.getPlayers()) {
+            if (player.isSpectator()) continue;
             BlockPos center = player.getBlockPos();
-            BlockPos.iterate(center.add(-SCAN_RADIUS, -SCAN_RADIUS, -SCAN_RADIUS), center.add(SCAN_RADIUS, SCAN_RADIUS, SCAN_RADIUS))
-                .forEach(pos -> {
-                    if (world.getBlockState(pos).isOf(Blocks.RESPAWN_ANCHOR) && isValidAltar(world, pos)) {
-                        activateAltar(world, pos.toImmutable());
-                    }
-                });
+            for (var pos : BlockPos.iterate(center.add(-SCAN_RADIUS, -SCAN_RADIUS, -SCAN_RADIUS),
+                    center.add(SCAN_RADIUS, SCAN_RADIUS, SCAN_RADIUS))) {
+                if (world.isChunkLoaded(pos) && world.getBlockState(pos).isOf(Blocks.RESPAWN_ANCHOR)
+                        && !known.contains(pos) && isValidAltar(world, pos)) {
+                    activateAltar(world, pos.toImmutable());
+                }
+            }
         }
     }
 
+    private static boolean canAccess(ServerPlayerEntity player, ServerWorld world, BlockPos part) {
+        return player.isAlive() && !player.isSpectator() && player.getEntityWorld() == world
+            && world.getWorldBorder().contains(part) && player.canInteractWithBlockAt(part, 0)
+            && world.isChunkLoaded(part);
+    }
+
     private static ActionResult onUseBlock(net.minecraft.entity.player.PlayerEntity player, World world, Hand hand, BlockHitResult hit) {
-        if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
-            return ActionResult.PASS;
-        }
-
-        BlockPos origin = getAltarOrigin(world, hit.getBlockPos());
-        if (origin == null) {
-            return ActionResult.PASS;
-        }
-
-        openScreen(serverPlayer, origin);
+        if (!(world instanceof ServerWorld server) || !(player instanceof ServerPlayerEntity user)
+                || !canAccess(user, server, hit.getBlockPos())) return ActionResult.PASS;
+        BlockPos origin = findValidAltarOrigin(world, hit.getBlockPos());
+        if (origin == null) return ActionResult.PASS;
+        activateAltar(server, origin);
+        openScreen(user, origin, hit.getBlockPos().toImmutable());
         return ActionResult.SUCCESS;
     }
 
     public static void activateAltar(ServerWorld world, BlockPos origin) {
-        AltarKey altarKey = new AltarKey(world.getRegistryKey(), origin.toImmutable());
-        MultiblockManager manager = MultiblockManager.getInstance();
-        boolean structureCreated = false;
-        if (manager.getStructureByOrigin(origin) == null) {
-            MultiblockStructure structure = manager.createStructure(origin);
-            addAltarLayer(world, structure, -2);
-            addAltarLayer(world, structure, 2);
-            addIfPresent(world, structure, new BlockPos(0, -1, 0));
-            addIfPresent(world, structure, BlockPos.ORIGIN);
-            addIfPresent(world, structure, new BlockPos(0, 1, 0));
-            manager.registerStructure(structure);
-            structureCreated = true;
-        }
-
-        // Старая отметка не должна блокировать повторную активацию после
-        // разрушения и восстановления алтаря. Если структура уже существует,
-        // повторный эффект не запускаем; если её нет — это новая активация.
-        if (!structureCreated && KNOWN_ALTARS.contains(altarKey)) {
-            return;
-        }
-
-        KNOWN_ALTARS.add(altarKey);
+        if (!isValidAltar(world, origin)) return;
+        world.getAttachedOrCreate(KNOWN, HashSet::new).add(origin.toImmutable());
+        var manager = MultiblockManager.getInstance(world);
+        var previous = manager.getStructureByOrigin(origin);
+        if (previous != null && previous.getBlockState(BlockPos.ORIGIN).isOf(Blocks.RESPAWN_ANCHOR)) return;
+        var structure = manager.createStructure(origin.toImmutable());
+        addAltarLayer(world, structure, -2);
+        addAltarLayer(world, structure, 2);
+        addIfPresent(world, structure, BlockPos.ORIGIN.down());
+        addIfPresent(world, structure, BlockPos.ORIGIN);
+        addIfPresent(world, structure, BlockPos.ORIGIN.up());
+        manager.registerStructure(structure);
         strikeLightning(world, origin);
         world.spawnParticles(ParticleTypes.END_ROD, origin.getX() + 0.5, origin.getY() + 1.4, origin.getZ() + 0.5, 70, 1.1, 0.8, 1.1, 0.08);
         world.spawnParticles(ParticleTypes.FIREWORK, origin.getX() + 0.5, origin.getY() + 1.2, origin.getZ() + 0.5, 35, 0.9, 0.55, 0.9, 0.08);
         world.playSound(null, origin, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.BLOCKS, 1.2F, 0.75F);
     }
 
-    /**
-     * Разрешить повторную активацию алтаря после разрушения его мультиблока.
-     */
     public static void forgetAltar(World world, BlockPos origin) {
-        RegistryKey<World> worldKey = world.getRegistryKey();
-        KNOWN_ALTARS.remove(new AltarKey(worldKey, origin.toImmutable()));
+        if (!(world instanceof ServerWorld server)) return;
+        var known = server.getAttached(KNOWN);
+        if (known != null) known.remove(origin);
+        AltarChallenges.cancelAt(server, origin);
+    }
+
+    private static void unregisterAltar(ServerWorld world, BlockPos origin) {
+        var manager = MultiblockManager.getInstance(world);
+        var structure = manager.getStructureByOrigin(origin);
+        if (structure != null && structure.getBlockState(BlockPos.ORIGIN).isOf(Blocks.RESPAWN_ANCHOR)) {
+            manager.unregisterStructure(origin);
+        }
     }
 
     private static void addAltarLayer(ServerWorld world, MultiblockStructure structure, int y) {
@@ -159,13 +150,24 @@ public final class EventAltarHandler {
         String action = parts[0];
         BlockPos origin = new BlockPos(parseInt(parts[1]), parseInt(parts[2]), parseInt(parts[3]));
         int arg = parseInt(parts[4]);
-        ServerWorld world = (ServerWorld) player.getEntityWorld();
-        if (!isValidAltar(world, origin)) {
+        var session = player.getAttached(OPEN);
+        if (session == null || !session.origin.equals(origin)) return;
+        if (action.equals("close")) {
+            player.removeAttached(OPEN);
+            return;
+        }
+        ServerWorld world = session.world;
+        if (!canAccess(player, world, session.part) || !isValidAltar(world, origin)) {
+            player.removeAttached(OPEN);
             player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.message.broken"), true);
             return;
         }
 
         EventAltarSavedData data = EventAltarSavedData.get(world.getServer());
+        if (session.board != data.boardId()) {
+            openScreen(player, origin, session.part);
+            return;
+        }
         EventAltarSavedData.QuestState quest = data.getQuest(arg);
         switch (action) {
             case "claim" -> {
@@ -182,21 +184,21 @@ public final class EventAltarHandler {
                 if (quest != null && quest.isClaimedBy(player.getUuid()) && quest.rewardReady() && !quest.completed()) {
                     int xp = EventAltarQuestPool.xp(quest);
                     data.completeQuest(quest, xp);
-                    playCompletion(world, origin, EventAltarQuestPool.rewards(quest, data.getAltarLevel(), world.random));
+                    player.removeAttached(OPEN);
+                    ServerPlayNetworking.send(player, new ModPackets.AltarScenePayload("reward"));
+                    AltarRewards.deliver(player, world, origin, EventAltarQuestPool.rewards(quest, data.getAltarLevel(), world.random));
+                    return;
                 }
             }
-            case "wave" -> {
-                startWaveChallenge(player, world, origin, data);
+            case "wave", "defend" -> {
+                if (AltarChallenges.start(player, origin, data.getAltarLevel(), action.equals("defend"))) {
+                    player.removeAttached(OPEN);
+                }
                 return;
             }
-            case "defend" -> {
-                startDefendChallenge(player, world, origin, data);
-                return;
-            }
-            default -> {
-            }
+            default -> { return; }
         }
-        openScreen(player, origin);
+        openScreen(player, origin, session.part);
     }
 
     private static int parseInt(String value) {
@@ -266,283 +268,10 @@ public final class EventAltarHandler {
         }
     }
 
-    private static void startWaveChallenge(ServerPlayerEntity player, ServerWorld world, BlockPos origin, EventAltarSavedData data) {
-        if (isChallengeActiveAt(world, origin)) {
-            player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.challenge.active"), true);
-            return;
-        }
-        if (isOnChallengeCooldown(player, world, 0)) {
-            player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.challenge.cooldown"), true);
-            return;
-        }
-        CHALLENGE_COOLDOWNS.put(new ChallengeCooldownKey(player.getUuid(), 0), world.getTime() + 2400);
-        sendScene(player, "wave|10|Испытание начнется через 10");
-        ACTIVE_CHALLENGES.add(new ActiveChallenge(0, player.getUuid(), world.getRegistryKey(), origin, data.getAltarLevel()));
-    }
-
-    private static void startDefendChallenge(ServerPlayerEntity player, ServerWorld world, BlockPos origin, EventAltarSavedData data) {
-        if (isChallengeActiveAt(world, origin)) {
-            player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.challenge.active"), true);
-            return;
-        }
-        if (isOnChallengeCooldown(player, world, 1)) {
-            player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.challenge.cooldown"), true);
-            return;
-        }
-        CHALLENGE_COOLDOWNS.put(new ChallengeCooldownKey(player.getUuid(), 1), world.getTime() + 2400);
-        sendScene(player, "defend|5|Защита начнется через 5");
-        ACTIVE_CHALLENGES.add(new ActiveChallenge(1, player.getUuid(), world.getRegistryKey(), origin, data.getAltarLevel()));
-    }
-
-    private static boolean isOnChallengeCooldown(ServerPlayerEntity player, ServerWorld world, int challengeType) {
-        return CHALLENGE_COOLDOWNS.getOrDefault(new ChallengeCooldownKey(player.getUuid(), challengeType), 0L) > world.getTime();
-    }
-
-    private static int getChallengeCooldownSeconds(ServerPlayerEntity player, ServerWorld world, int challengeType) {
-        long until = CHALLENGE_COOLDOWNS.getOrDefault(new ChallengeCooldownKey(player.getUuid(), challengeType), 0L);
-        return (int) Math.max(0L, (until - world.getTime() + 19L) / 20L);
-    }
-
-    private static boolean isChallengeActiveAt(ServerWorld world, BlockPos origin) {
-        for (ActiveChallenge challenge : ACTIVE_CHALLENGES) {
-            if (challenge.worldKey.equals(world.getRegistryKey()) && challenge.origin.equals(origin)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void tickChallenges(ServerWorld world) {
-        List<ActiveChallenge> finished = new ArrayList<>();
-        for (ActiveChallenge challenge : ACTIVE_CHALLENGES) {
-            if (!challenge.worldKey.equals(world.getRegistryKey())) {
-                continue;
-            }
-            ServerPlayerEntity player = world.getServer().getPlayerManager().getPlayer(challenge.playerUuid);
-            if (player == null) {
-                finished.add(challenge);
-                continue;
-            }
-
-            if (--challenge.countdown > 0) {
-                continue;
-            }
-
-            if (challenge.spawned.isEmpty()) {
-                spawnChallengeWave(world, challenge, player);
-                continue;
-            }
-
-            int alive = 0;
-            for (UUID uuid : new ArrayList<>(challenge.spawned)) {
-                net.minecraft.entity.Entity entity = world.getEntity(uuid);
-                if (entity instanceof MobEntity mob && mob.isAlive()) {
-                    alive++;
-                    if (challenge.type == 1) {
-                        if (AltarMobAiUtil.isNearBlock(mob, challenge.origin, 2.2)) {
-                            tickAltarAttack(world, challenge, mob);
-                        } else {
-                            AltarMobAiUtil.moveToBlock(mob, challenge.origin, 0.62 + challenge.level * 0.012);
-                            challenge.altarAttackCooldowns.remove(uuid);
-                        }
-                    }
-                } else {
-                    challenge.altarAttackCooldowns.remove(uuid);
-                }
-            }
-
-            if (challenge.type == 1 && challenge.hp <= 0) {
-                player.sendMessage(net.minecraft.text.Text.translatable("event_altar.caveborn.challenge.failed"), true);
-                cleanupChallenge(world, challenge);
-                finished.add(challenge);
-                continue;
-            }
-
-            player.sendMessage(net.minecraft.text.Text.literal((challenge.type == 1 ? "HP " + challenge.hp + "/100, " : "") + "Волна " + challenge.wave + "/" + challenge.maxWaves + ": осталось " + alive), true);
-            if (alive <= 0) {
-                challenge.spawned.clear();
-                if (challenge.wave >= challenge.maxWaves) {
-                    EventAltarSavedData data = EventAltarSavedData.get(world.getServer());
-                    playCompletion(world, challenge.origin, challenge.type == 0
-                        ? EventAltarChallengeRewards.waveRewards(data.getAltarLevel(), world.random)
-                        : EventAltarChallengeRewards.defendRewards(data.getAltarLevel(), world.random));
-                    data.addAltarXp((challenge.type == 0 ? 45 : 55) + data.getAltarLevel() * 5);
-                    finished.add(challenge);
-                } else {
-                    challenge.countdown = 100;
-                    sendScene(player, "wave|5|Следующая волна через 5");
-                }
-            }
-        }
-        ACTIVE_CHALLENGES.removeAll(finished);
-    }
-
-    private static void tickAltarAttack(ServerWorld world, ActiveChallenge challenge, MobEntity mob) {
-        UUID uuid = mob.getUuid();
-        int cooldown = challenge.altarAttackCooldowns.getOrDefault(uuid, 0);
-        if (cooldown > 0) {
-            challenge.altarAttackCooldowns.put(uuid, cooldown - 1);
-            return;
-        }
-
-        challenge.hp -= 5;
-        challenge.altarAttackCooldowns.put(uuid, 60);
-        mob.swingHand(Hand.MAIN_HAND);
-        mob.getNavigation().stop();
-        world.playSound(null, challenge.origin, SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, SoundCategory.HOSTILE, 0.75F, 0.85F);
-        world.spawnParticles(ParticleTypes.CRIT, challenge.origin.getX() + 0.5, challenge.origin.getY() + 0.9, challenge.origin.getZ() + 0.5, 8, 0.35, 0.35, 0.35, 0.05);
-    }
-
-    private static void spawnChallengeWave(ServerWorld world, ActiveChallenge challenge, ServerPlayerEntity player) {
-        challenge.wave++;
-        int count = 3 + challenge.level + challenge.wave * 2;
-        int spawned = 0;
-        for (int i = 0; i < count; i++) {
-            MobEntity mob = (i + challenge.wave + challenge.level) % 3 == 0
-                ? EntityType.SKELETON.create(world, SpawnReason.TRIGGERED)
-                : EntityType.ZOMBIE.create(world, SpawnReason.TRIGGERED);
-            if (mob == null) {
-                continue;
-            }
-            double angle = (Math.PI * 2.0 * i) / Math.max(1, count);
-            double radius = 8.0 + world.random.nextDouble() * 4.0;
-            BlockPos spawnPos = findChallengeSpawnPos(world, challenge.origin, angle, radius);
-            mob.refreshPositionAndAngles(
-                spawnPos.getX() + 0.5,
-                spawnPos.getY(),
-                spawnPos.getZ() + 0.5,
-                world.random.nextFloat() * 360.0F,
-                0.0F
-            );
-            if (mob instanceof SkeletonEntity skeleton) {
-                skeleton.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.BOW));
-            }
-            mob.setGlowing(true);
-            mob.setHealth(Math.min(mob.getMaxHealth(), mob.getHealth() + challenge.level * 1.5F));
-            if (challenge.type == 0) {
-                mob.setTarget(player);
-            }
-            if (world.spawnEntity(mob)) {
-                spawned++;
-                challenge.spawned.add(mob.getUuid());
-            }
-        }
-        if (spawned == 0) {
-            challenge.wave--;
-            challenge.countdown = 20;
-            return;
-        }
-        sendScene(player, "wave|1|Волна " + challenge.wave);
-    }
-
-    private static BlockPos findChallengeSpawnPos(ServerWorld world, BlockPos origin, double angle, double radius) {
-        int baseX = origin.getX() + (int) Math.round(Math.cos(angle) * radius);
-        int baseZ = origin.getZ() + (int) Math.round(Math.sin(angle) * radius);
-        for (int dy = 8; dy >= -5; dy--) {
-            BlockPos pos = new BlockPos(baseX, origin.getY() + dy, baseZ);
-            if (world.getBlockState(pos.down()).isSolidBlock(world, pos.down()) &&
-                world.getBlockState(pos).isAir() &&
-                world.getBlockState(pos.up()).isAir()) {
-                return pos;
-            }
-        }
-        return new BlockPos(baseX, origin.getY(), baseZ);
-    }
-
-    private static void cleanupChallenge(ServerWorld world, ActiveChallenge challenge) {
-        for (UUID uuid : challenge.spawned) {
-            net.minecraft.entity.Entity entity = world.getEntity(uuid);
-            if (entity instanceof MobEntity mob) {
-                mob.discard();
-            }
-        }
-        challenge.altarAttackCooldowns.clear();
-    }
-
-    private static void sendScene(ServerPlayerEntity player, String data) {
-        ServerPlayNetworking.send(player, new ModPackets.AltarScenePayload(data));
-    }
-
-    private static class ActiveChallenge {
-        private final int type;
-        private final UUID playerUuid;
-        private final RegistryKey<World> worldKey;
-        private final BlockPos origin;
-        private final int level;
-        private final int maxWaves;
-        private final List<UUID> spawned = new ArrayList<>();
-        private final Map<UUID, Integer> altarAttackCooldowns = new HashMap<>();
-        private int wave;
-        private int countdown;
-        private int hp = 100;
-
-        private ActiveChallenge(int type, UUID playerUuid, RegistryKey<World> worldKey, BlockPos origin, int level) {
-            this.type = type;
-            this.playerUuid = playerUuid;
-            this.worldKey = worldKey;
-            this.origin = origin.toImmutable();
-            this.level = level;
-            this.maxWaves = Math.min(4, 2 + level / 4);
-            this.countdown = 20;
-        }
-    }
-
-    private record ChallengeCooldownKey(UUID playerUuid, int challengeType) {
-    }
-
-    private record AltarKey(RegistryKey<World> worldKey, BlockPos origin) {
-    }
-
-    private static void playCompletion(ServerWorld world, BlockPos origin, List<ItemStack> rewards) {
-        world.spawnParticles(ParticleTypes.END_ROD, origin.getX() + 0.5, origin.getY() + 1.2, origin.getZ() + 0.5, 90, 1.2, 1.0, 1.2, 0.12);
-        world.spawnParticles(ParticleTypes.GLOW, origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5, 55, 1.0, 0.7, 1.0, 0.08);
-        world.playSound(null, origin, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.BLOCKS, 1.0F, 1.05F);
-        world.playSound(null, origin, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, SoundCategory.BLOCKS, 1.0F, 1.45F);
-
-        for (ItemStack reward : rewards) {
-            Vec3d rewardPos = chooseRewardDropPos(world, origin);
-            ItemEntity rewardEntity = new ItemEntity(world, rewardPos.x, rewardPos.y, rewardPos.z, reward);
-            rewardEntity.setVelocity(0.0, -0.08, 0.0);
-            rewardEntity.setGlowing(true);
-            world.spawnEntity(rewardEntity);
-        }
-    }
-
-    private static Vec3d chooseRewardDropPos(ServerWorld world, BlockPos origin) {
-        Random random = world.random;
-        for (int attempt = 0; attempt < 24; attempt++) {
-            int dx = random.nextBetween(-5, 5);
-            int dz = random.nextBetween(-5, 5);
-            int distanceSquared = dx * dx + dz * dz;
-            if (distanceSquared < 9 || distanceSquared > 25) {
-                continue;
-            }
-
-            double x = origin.getX() + 0.5 + dx;
-            double y = origin.getY() + 9.0;
-            double z = origin.getZ() + 0.5 + dz;
-            if (!isTooCloseToPlayer(world, x, z)) {
-                return new Vec3d(x, y, z);
-            }
-        }
-
-        return new Vec3d(origin.getX() + 5.5, origin.getY() + 9.0, origin.getZ() + 0.5);
-    }
-
-    private static boolean isTooCloseToPlayer(ServerWorld world, double x, double z) {
-        for (ServerPlayerEntity player : world.getPlayers()) {
-            double dx = player.getX() - x;
-            double dz = player.getZ() - z;
-            if (dx * dx + dz * dz < 6.25) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static void openScreen(ServerPlayerEntity player, BlockPos origin) {
-        ServerWorld world = (ServerWorld) player.getEntityWorld();
+    private static void openScreen(ServerPlayerEntity player, BlockPos origin, BlockPos part) {
+        ServerWorld world = player.getEntityWorld();
         EventAltarSavedData data = EventAltarSavedData.get(world.getServer());
+        player.setAttached(OPEN, new Interaction(world, origin, part, data.boardId()));
         ServerPlayNetworking.send(player, new ModPackets.OpenAltarScreenPayload(encodeScreenData(world, origin, data, player)));
     }
 
@@ -571,9 +300,9 @@ public final class EventAltarHandler {
         }
         builder.append(';')
             .append(data.getBoardRefreshRemainingSeconds()).append(';')
-            .append(getChallengeCooldownSeconds(viewer, world, 0)).append(';')
-            .append(getChallengeCooldownSeconds(viewer, world, 1)).append(';')
-            .append(isChallengeActiveAt(world, origin) ? 1 : 0);
+            .append(AltarChallenges.seconds(viewer, false)).append(';')
+            .append(AltarChallenges.seconds(viewer, true)).append(';')
+            .append(AltarChallenges.activeAt(world, origin) ? 1 : 0);
         return builder.toString();
     }
 
@@ -585,42 +314,32 @@ public final class EventAltarHandler {
         }
     }
 
-    private static BlockPos getAltarOrigin(World world, BlockPos partPos) {
-        MultiblockStructure structure = MultiblockManager.getInstance().getStructureAt(partPos);
-        if (structure != null && isValidAltar(world, structure.getOrigin())) {
-            return structure.getOrigin();
+    public static BlockPos findValidAltarOrigin(World world, BlockPos part) {
+        if (!world.isChunkLoaded(part)) return null;
+        var state = world.getBlockState(part);
+        if (state.isOf(Blocks.RESPAWN_ANCHOR)) return isValidAltar(world, part) ? part.toImmutable() : null;
+        if (isCrimsonWood(world, part)) {
+            if (isValidAltar(world, part.up())) return part.up();
+            if (isValidAltar(world, part.down())) return part.down();
         }
-
-        for (BlockPos pos : BlockPos.iterate(partPos.add(-2, -2, -2), partPos.add(2, 2, 2))) {
-            if (world.getBlockState(pos).isOf(Blocks.RESPAWN_ANCHOR) && isValidAltar(world, pos)) {
-                if (world instanceof ServerWorld serverWorld) {
-                    activateAltar(serverWorld, pos.toImmutable());
+        if (state.isOf(Blocks.GOLD_BLOCK) || state.isOf(ModBlocks.BRONZE_BLOCK)) {
+            for (int dy = -2; dy <= 2; dy += 4) {
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                    var origin = part.add(x, dy, z);
+                    if (isValidAltar(world, origin)) return origin;
                 }
-                return pos.toImmutable();
             }
         }
         return null;
     }
 
-    public static boolean isEventAltarOrigin(World world, BlockPos origin) {
-        return origin != null && isValidAltar(world, origin);
-    }
-
-    /**
-     * Найти валидный алтарь рядом с указанной позицией без изменения состояния
-     * мира. Используется клиентом для отрисовки обводки.
-     */
-    public static BlockPos findValidAltarOrigin(World world, BlockPos partPos) {
-        for (BlockPos pos : BlockPos.iterate(partPos.add(-2, -2, -2), partPos.add(2, 2, 2))) {
-            if (world.getBlockState(pos).isOf(Blocks.RESPAWN_ANCHOR) && isValidAltar(world, pos)) {
-                return pos.toImmutable();
-            }
-        }
-        return null;
+    static boolean loaded(World world, BlockPos origin) {
+        return world.isChunkLoaded(origin.add(-1, 0, -1)) && world.isChunkLoaded(origin.add(1, 0, -1))
+            && world.isChunkLoaded(origin.add(-1, 0, 1)) && world.isChunkLoaded(origin.add(1, 0, 1));
     }
 
     public static boolean isValidAltar(World world, BlockPos origin) {
-        if (!world.getBlockState(origin).isOf(Blocks.RESPAWN_ANCHOR)) {
+        if (!loaded(world, origin) || !world.getBlockState(origin).isOf(Blocks.RESPAWN_ANCHOR)) {
             return false;
         }
 

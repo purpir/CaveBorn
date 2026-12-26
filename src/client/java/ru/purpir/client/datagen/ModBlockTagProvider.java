@@ -60,17 +60,19 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
             .add(ModBlocks.ZINC.all())
             .add(ModBlocks.NETHERITE_TITANIUM.all());
 
-        valueLookupBuilder(BlockTags.INCORRECT_FOR_STONE_TOOL)
-            .add(ModBlocks.BRONZE_ORE)
-            .add(ModBlocks.BRONZE.all())
-            .add(ModBlocks.TITANIUM_ORE)
-            .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
-            .add(ModBlocks.TITANIUM.all())
-            .add(ModBlocks.COBALT_ORE)
-            .add(ModBlocks.DEEPSLATE_COBALT_ORE)
-            .add(ModBlocks.COBALT.all())
-            .add(ModBlocks.COBALT_CASING)
-            .add(ModBlocks.NETHERITE_TITANIUM.all());
+        for (var tier : java.util.List.of(BlockTags.INCORRECT_FOR_STONE_TOOL, BlockTags.INCORRECT_FOR_COPPER_TOOL)) {
+            valueLookupBuilder(tier)
+                .add(ModBlocks.BRONZE_ORE)
+                .add(ModBlocks.BRONZE.all())
+                .add(ModBlocks.TITANIUM_ORE)
+                .add(ModBlocks.DEEPSLATE_TITANIUM_ORE)
+                .add(ModBlocks.TITANIUM.all())
+                .add(ModBlocks.COBALT_ORE)
+                .add(ModBlocks.DEEPSLATE_COBALT_ORE)
+                .add(ModBlocks.COBALT.all())
+                .add(ModBlocks.COBALT_CASING)
+                .add(ModBlocks.NETHERITE_TITANIUM.all());
+        }
 
         valueLookupBuilder(BlockTags.INCORRECT_FOR_GOLD_TOOL)
             .add(ModBlocks.BRONZE_ORE)

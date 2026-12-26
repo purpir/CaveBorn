@@ -11,17 +11,19 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 import ru.purpir.enchantment.SolarInfusionSystem;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.UUID;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
 
 public class SolarTotemHandler {
     private static final int IMMORTAL_TICKS = 40;
     private static final int FIRE_HIT_TICKS = 100;
     private static final float BONUS_DAMAGE = 2.0F;
-    private static final Map<UUID, Long> FIRE_HIT_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> IMMORTAL_UNTIL = new HashMap<>();
+    private static final AttachmentType<Long> FIRE_HIT_UNTIL = AttachmentRegistry.create(
+        Identifier.of("caveborn", "totem_fire_hit_until"), b -> b.persistent(Codec.LONG));
+    private static final AttachmentType<Long> IMMORTAL_UNTIL = AttachmentRegistry.create(
+        Identifier.of("caveborn", "totem_immortal_until"), b -> b.persistent(Codec.LONG));
 
     public static void register() {
     }
@@ -37,8 +39,8 @@ public class SolarTotemHandler {
 
         long now = world.getTime();
         player.setHealth(player.getMaxHealth());
-        IMMORTAL_UNTIL.put(player.getUuid(), now + IMMORTAL_TICKS);
-        FIRE_HIT_UNTIL.put(player.getUuid(), now + FIRE_HIT_TICKS);
+        player.setAttached(IMMORTAL_UNTIL, now + IMMORTAL_TICKS);
+        player.setAttached(FIRE_HIT_UNTIL, now + FIRE_HIT_TICKS);
 
         world.spawnParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 28, 0.55, 0.55, 0.55, 0.04);
         world.spawnParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.45, 0.5, 0.45, 0.05);
@@ -46,14 +48,13 @@ public class SolarTotemHandler {
     }
 
     public static float getAttackBonus(PlayerEntity player, ServerWorld world) {
-        cleanup(world);
         float bonus = 0.0F;
 
         if (isSolarTotem(player.getStackInHand(Hand.OFF_HAND))) {
             bonus += BONUS_DAMAGE;
         }
 
-        if (FIRE_HIT_UNTIL.getOrDefault(player.getUuid(), 0L) > world.getTime()) {
+        if (player.getAttachedOrElse(FIRE_HIT_UNTIL, 0L) > world.getTime()) {
             bonus += BONUS_DAMAGE;
         }
 
@@ -61,13 +62,11 @@ public class SolarTotemHandler {
     }
 
     public static boolean isImmortal(PlayerEntity player, ServerWorld world) {
-        cleanup(world);
-        return IMMORTAL_UNTIL.getOrDefault(player.getUuid(), 0L) > world.getTime();
+        return player.getAttachedOrElse(IMMORTAL_UNTIL, 0L) > world.getTime();
     }
 
     public static void applyFireHit(PlayerEntity player, ServerWorld world, LivingEntity target) {
-        cleanup(world);
-        if (FIRE_HIT_UNTIL.getOrDefault(player.getUuid(), 0L) <= world.getTime()) {
+        if (player.getAttachedOrElse(FIRE_HIT_UNTIL, 0L) <= world.getTime()) {
             return;
         }
 
@@ -77,22 +76,5 @@ public class SolarTotemHandler {
 
     private static boolean isSolarTotem(ItemStack stack) {
         return stack.isOf(Items.TOTEM_OF_UNDYING) && SolarInfusionSystem.isInfused(stack);
-    }
-
-    private static void cleanup(ServerWorld world) {
-        long now = world.getTime();
-        Iterator<Map.Entry<UUID, Long>> iterator = FIRE_HIT_UNTIL.entrySet().iterator();
-        while (iterator.hasNext()) {
-            if (iterator.next().getValue() <= now) {
-                iterator.remove();
-            }
-        }
-
-        Iterator<Map.Entry<UUID, Long>> immortalIterator = IMMORTAL_UNTIL.entrySet().iterator();
-        while (immortalIterator.hasNext()) {
-            if (immortalIterator.next().getValue() <= now) {
-                immortalIterator.remove();
-            }
-        }
     }
 }

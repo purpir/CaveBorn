@@ -98,7 +98,7 @@ public class CrusherBlock extends BlockWithEntity implements IMultiblock {
         }
 
         Direction facing = state.get(FACING);
-        MultiblockStructure structure = MultiblockManager.getInstance().createStructure(pos);
+        MultiblockStructure structure = MultiblockManager.getInstance(world).createStructure(pos);
         for (CrusherPart part : CrusherPart.values()) {
             BlockPos relativePos = getPartPos(BlockPos.ORIGIN, facing, part);
             BlockState partState = getDefaultState().with(FACING, facing).with(PART, part);
@@ -106,7 +106,7 @@ public class CrusherBlock extends BlockWithEntity implements IMultiblock {
             world.setBlockState(pos.add(relativePos), partState, Block.NOTIFY_ALL);
         }
 
-        MultiblockManager.getInstance().registerStructure(structure);
+        MultiblockManager.getInstance(world).registerStructure(structure);
     }
 
     @Override
@@ -119,7 +119,7 @@ public class CrusherBlock extends BlockWithEntity implements IMultiblock {
                 world.updateComparators(origin, this);
             }
 
-            MultiblockManager.getInstance().unregisterStructure(origin);
+            MultiblockManager.getInstance(world).unregisterStructure(origin);
             removingStructure = true;
             try {
                 for (CrusherPart part : CrusherPart.values()) {
@@ -152,15 +152,6 @@ public class CrusherBlock extends BlockWithEntity implements IMultiblock {
     @Override
     @Nullable
     public BlockPos getOriginPos(World world, BlockPos pos, BlockState state) {
-        BlockPos registered = MultiblockManager.getInstance().getOriginPos(pos);
-        if (registered != null) {
-            return registered;
-        }
-
-        // После разрушения структуры менеджер больше не содержит origin.
-        // Не считаем одиночный блок частью мультиблока только по его
-        // свойствам: иначе поставленный на освободившееся место Crusher
-        // наследует старую обводку и снова ломает соседние блоки.
         BlockPos origin = getOriginFromState(pos, state);
         for (CrusherPart part : CrusherPart.values()) {
             BlockPos partPos = getPartPos(origin, state.get(FACING), part);
@@ -177,15 +168,10 @@ public class CrusherBlock extends BlockWithEntity implements IMultiblock {
 
     @Override
     public VoxelShape getFullOutlineShape(World world, BlockPos pos, BlockState state) {
-        BlockPos origin = getOriginPos(world, pos, state);
-        if (origin != null) {
-            MultiblockStructure structure = MultiblockManager.getInstance().getStructureByOrigin(origin);
-            if (structure != null) {
-                return structure.getOutlineShape();
-            }
-        }
-
-        return state.getOutlineShape(world, pos);
+        Direction side = state.get(FACING).rotateYCounterclockwise();
+        int x = side.getOffsetX(), z = side.getOffsetZ();
+        return net.minecraft.util.shape.VoxelShapes.cuboid(Math.min(0, x), 0, Math.min(0, z),
+            1 + Math.max(0, x), 2, 1 + Math.max(0, z));
     }
 
     public static BlockPos getOriginFromState(BlockPos pos, BlockState state) {
