@@ -64,6 +64,14 @@ public class SolarInfusionSystem {
 
         if (ru.purpir.solar.ArmorSet.of(result) != null) return result;
 
+        if (result.isOf(net.minecraft.item.Items.GOAT_HORN)) {
+            if (!result.contains(DataComponentTypes.INSTRUMENT)) {
+                result.set(DataComponentTypes.INSTRUMENT,
+                    new net.minecraft.component.type.InstrumentComponent(net.minecraft.item.Instruments.PONDER_GOAT_HORN));
+            }
+            result.set(DataComponentTypes.USE_COOLDOWN, ru.purpir.event.SolarHornAbility.COOLDOWN_COMPONENT);
+        }
+
         if (result.isOf(net.minecraft.item.Items.CLOCK)) {
             result.setCount(1);
             return result;
@@ -181,9 +189,8 @@ public class SolarInfusionSystem {
             return 0.0f;
         }
 
-        float apiBonus = SolarInfusionApi.getRegisteredAttackDamageBonus(stack);
-        if (apiBonus > 0.0F) {
-            return isInfused(stack) ? apiBonus : 0.0F;
+        if (SolarInfusionApi.isRegisteredInfusable(stack)) {
+            return isInfused(stack) ? SolarInfusionApi.getRegisteredAttackDamageBonus(stack) : 0.0F;
         }
 
         return isInfused(stack) ? 2.0f : 0.0f;

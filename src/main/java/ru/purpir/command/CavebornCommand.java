@@ -62,6 +62,8 @@ public class CavebornCommand {
         // These timers belong to the caster even if the item is thrown, consumed or put away.
         SolarArmor.clearCooldowns(player);
         TimeStop.clearCooldown(player);
+        ru.purpir.event.SolarHornAbility.clearCooldown(player);
+        ru.purpir.event.SolarArsenal.clearCooldowns(player);
         SolarTridentHandler.clearCooldown(player);
         MaceAbility.clearCooldowns(player);
         SolarZincKnifeHandler.clearCooldown(player);

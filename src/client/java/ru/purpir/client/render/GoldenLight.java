@@ -25,9 +25,13 @@ abstract class GoldenLight {
     }
 
     static RenderLayer layer(String name, DepthTestFunction depth) {
+        return layer(name, depth, BlendFunction.TRANSLUCENT);
+    }
+
+    static RenderLayer layer(String name, DepthTestFunction depth, BlendFunction blend) {
         var pipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
             .withLocation(Identifier.of(Caveborn.MOD_ID, "pipeline/" + name))
-            .withBlend(BlendFunction.TRANSLUCENT).withCull(false).withDepthWrite(false)
+            .withBlend(blend).withCull(false).withDepthWrite(false)
             .withDepthTestFunction(depth).build());
         return RenderLayer.of(name, 65536, pipeline, RenderLayer.MultiPhaseParameters.builder().build(false));
     }

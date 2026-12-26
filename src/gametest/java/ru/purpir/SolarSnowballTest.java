@@ -68,9 +68,9 @@ public class SolarSnowballTest {
     public void ignition(TestContext context) {
         hitTarget(context, EntityType.PIG, new ItemStack(Items.SNOWBALL), 1.5, 0.0F, false);
         hitTarget(context, EntityType.PIG, infused(), 3.5, 2.0F, true);
-        // Keep the vanilla blaze weakness and apply only one hit; blazes cannot burn.
+        // Vanilla retains its blaze bonus. Solar throws deal a fixed two damage.
         hitTarget(context, EntityType.BLAZE, new ItemStack(Items.SNOWBALL), 1.5, 3.0F, false);
-        hitTarget(context, EntityType.BLAZE, infused(), 3.5, 5.0F, false);
+        hitTarget(context, EntityType.BLAZE, infused(), 3.5, 2.0F, false);
         context.complete();
     }
 

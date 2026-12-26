@@ -18,23 +18,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** A transient cast snapshot, not an entity or a stream of per-tick particles. */
-public record SolarCastVisual(Vec3d origin, Vec3d axis, int length, long start) {
-    public static final int HORN_DURATION = 30;
+public record SolarCastVisual(Kind kind, Vec3d origin, Vec3d axis, int length, long start) {
+    public enum Kind { HORN, FLINT, NOVA, BEAM }
     private static final int MAX_ACTIVE = 96;
     private static final AttachmentType<List<SolarCastVisual>> CASTS = AttachmentRegistry.create(
         Identifier.of(Caveborn.MOD_ID, "solar_cast_visuals"), b -> b.syncWith(PacketCodec.tuple(
+            PacketCodecs.indexed(i -> Kind.values()[i], Kind::ordinal), SolarCastVisual::kind,
             Vec3d.PACKET_CODEC, SolarCastVisual::origin,
             Vec3d.PACKET_CODEC, SolarCastVisual::axis,
             PacketCodecs.VAR_INT, SolarCastVisual::length,
             PacketCodecs.VAR_LONG, SolarCastVisual::start,
             SolarCastVisual::new).collect(PacketCodecs.toList(MAX_ACTIVE)), AttachmentSyncPredicate.all()));
 
-    public boolean horn() {
-        return length == 0;
-    }
-
     public int duration() {
-        return horn() ? HORN_DURATION : 16 + 2 * length;
+        return switch (kind) {
+            case HORN -> SolarHornAbility.TRAVEL + 10;
+            case FLINT -> 16 + 2 * length;
+            case NOVA -> 16;
+            case BEAM -> 24;
+        };
     }
 
     public static void register() {
@@ -46,12 +48,16 @@ public record SolarCastVisual(Vec3d origin, Vec3d axis, int length, long start) 
     }
 
     public static void horn(ServerWorld world, Vec3d center) {
-        emit(world, new SolarCastVisual(center, Vec3d.ZERO, 0, world.getTime()));
+        burst(world, Kind.HORN, center);
+    }
+
+    public static void burst(ServerWorld world, Kind kind, Vec3d center) {
+        emit(world, new SolarCastVisual(kind, center, Vec3d.ZERO, 0, world.getTime()));
     }
 
     public static void flint(ServerWorld world, BlockPos first, Direction direction, int length) {
         if (length <= 0 || length > 7 || !direction.getAxis().isHorizontal()) return;
-        emit(world, new SolarCastVisual(first.toBottomCenterPos(), Vec3d.of(direction.getVector()), length, world.getTime()));
+        emit(world, new SolarCastVisual(Kind.FLINT, first.toBottomCenterPos(), Vec3d.of(direction.getVector()), length, world.getTime()));
     }
 
     private static void emit(ServerWorld world, SolarCastVisual cast) {

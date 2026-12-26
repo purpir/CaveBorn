@@ -126,6 +126,7 @@ public class CavebornClient implements ClientModInitializer {
         ru.purpir.client.render.ArmorEffects.register();
         TitaniumArcRenderer.register();
         ru.purpir.client.render.MinerKeyRenderer.register();
+        ru.purpir.client.render.SolarCastRenderer.register();
         ru.purpir.client.render.AltarRewardRenderer.register();
         EventHorizonRenderer.register();
         SolarBurnOverlay.register();

@@ -42,13 +42,13 @@ public abstract class SnowballEntityMixin extends ThrownItemEntity {
         return SolarInfusionSystem.isInfused(getStack()) ? gravity * 0.5 : gravity;
     }
 
-    // Keep the vanilla damage source and single hit, including its extra damage against blazes.
+    // Keep the vanilla damage source and single hit, with fixed damage for solar throws.
     @WrapOperation(method = "onEntityHit", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/entity/Entity;serverDamage(Lnet/minecraft/entity/damage/DamageSource;F)V"))
     private void caveborn$damageSolarSnowballTarget(Entity target, DamageSource source, float damage,
                                                    Operation<Void> original) {
         if (caveborn$canAffectTarget(target)) {
-            damage += 2.0F;
+            damage = 2.0F;
         }
         original.call(target, source, damage);
     }

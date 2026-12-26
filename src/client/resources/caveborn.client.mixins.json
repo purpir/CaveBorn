@@ -8,6 +8,7 @@
     "SolarGlintDrawMixin",
     "SolarItemModelMixin",
     "SolarItemLayerMixin",
+    "SolarFishingLineMixin",
     "ElementalKeysMixin",
     "LivingReactionRendererMixin",
     "BloodMoonSkyMixin",

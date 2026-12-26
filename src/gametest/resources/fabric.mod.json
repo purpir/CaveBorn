@@ -3,7 +3,7 @@
   "id": "caveborn_test",
   "version": "1.0.0",
   "entrypoints": {
-    "fabric-gametest": ["ru.purpir.CaveRopeTest", "ru.purpir.ChocolateBarTest", "ru.purpir.world.RiverBridgeTest",
+    "fabric-gametest": ["ru.purpir.SolarSnowballTest", "ru.purpir.SolarArsenalTest", "ru.purpir.CaveRopeTest", "ru.purpir.ChocolateBarTest", "ru.purpir.world.RiverBridgeTest",
       "ru.purpir.world.LocateFeatureTest", "ru.purpir.EnrichmentTableTest", "ru.purpir.factory.FactoryTest",
       "ru.purpir.engineering.EngineeringTest", "ru.purpir.BlastTest", "ru.purpir.TumbleweedTest",
       "ru.purpir.world.WindTest", "ru.purpir.multiblock.PersistenceTest", "ru.purpir.eventaltar.ChallengeTest"]
